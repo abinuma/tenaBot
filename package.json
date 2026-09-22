@@ -1,27 +1,30 @@
 {
-  "name": "bot",
+  "name": "tenalink",
   "version": "1.0.0",
   "description": "Multilingual health information and assistance Telegram platform",
-  "type": "module",
-  "main": "src/index.js",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "dependencies": {
-    "@neondatabase/serverless": "^1.1.0",
-    "@prisma/adapter-neon": "^7.10.0",
-    "@prisma/client": "^7.10.0",
-    "dotenv": "^17.4.2",
-    "telegraf": "^4.16.3"
+    "dev:api": "npm run dev --workspace=packages/api",
+    "dev:bot": "npm run dev --workspace=packages/bot",
+    "dev:dashboard": "npm run dev --workspace=packages/dashboard",
+    "db:migrate": "npm run db:migrate --workspace=packages/api",
+    "db:seed": "npm run db:seed --workspace=packages/api",
+    "lint": "npm run lint --workspaces",
+    "test": "npm run test --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "install:all": "npm install"
   },
   "devDependencies": {
+    "eslint": "^9.20.0",
+    "prettier": "^3.4.2",
+    "vitest": "^3.0.0",
     "prisma": "^7.10.0"
   },
-  "repository": {
-    "type": "git"
+  "engines": {
+    "node": ">=20.0.0"
   },
-  "author": "",
-  "license": "ISC"
+  "packageManager": "npm@10.8.2"
 }

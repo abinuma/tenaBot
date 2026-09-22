@@ -1,6 +1,6 @@
 import { Telegraf, Markup } from 'telegraf';
 import dotenv from 'dotenv';
-import healthContent from './src/data/healthInfo.js';
+import healthContent from './data/healthInfo.js';
 
 dotenv.config();
 
@@ -38,7 +38,7 @@ const persistentKeyboard = Markup.keyboard([
 
 bot.start(async (ctx) => {
   try {
-    await ctx.replyWithPhoto({ source: './src/assets/tena.jpg' }, {
+    await ctx.replyWithPhoto({ source: './assets/tena.jpg' }, {
       caption: "Welcome to TenaLink, your Health Education Bot.",
       ...persistentKeyboard
     });

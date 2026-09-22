@@ -1,0 +1,219 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum Role {
+  CONTENT_MANAGER
+  SUPER_ADMIN
+  SUPPORT_AGENT
+  HEALTH_REVIEWER
+  TRANSLATOR
+  ANALYST
+}
+
+enum ContentStatus {
+  DRAFT
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+}
+
+enum TranslationStatus {
+  DRAFT
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  PUBLISHED
+}
+
+enum QuestionStatus {
+  PENDING
+  ANSWERED
+  ESCALATED
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model Language {
+  code      String   @id // ISO 639-1 / 639-3 (e.g. en, am, om, ti, sid, ktb, wal)
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users                User[]
+  categoryTranslations CategoryTranslation[]
+  contentTranslations  ContentTranslation[]
+  questions            Question[]
+}
+
+model User {
+  id             String   @id @default(uuid())
+  telegramChatId String   @unique
+  langCode       String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  language  Language     @relation(fields: [langCode], references: [code])
+  profile   UserProfile?
+  questions Question[]
+}
+
+model UserProfile {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  gender    String?
+  audience  String? // target audience / for whom the info is intended
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Staff {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  roles             StaffRole[]
+  sessions          StaffSession[]
+  createdContents   Content[]          @relation("ContentAuthor")
+  reviewedContents  Content[]          @relation("ContentReviewer")
+  questionResponses QuestionResponse[]
+}
+
+model StaffRole {
+  id        String   @id @default(uuid())
+  staffId   String
+  role      Role
+  createdAt DateTime @default(now())
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, role])
+}
+
+model StaffSession {
+  id               String    @id @default(uuid())
+  staffId          String
+  refreshTokenHash String
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  translations CategoryTranslation[]
+  contents     Content[]
+}
+
+model CategoryTranslation {
+  id          String   @id @default(uuid())
+  categoryId  String
+  langCode    String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  language Language @relation(fields: [langCode], references: [code])
+
+  @@unique([categoryId, langCode])
+}
+
+model Content {
+  id          String        @id @default(uuid())
+  status      ContentStatus @default(DRAFT)
+  categoryId  String
+  authorId    String
+  reviewerId  String?
+  reviewedAt  DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  category     Category             @relation(fields: [categoryId], references: [id])
+  author       Staff                @relation("ContentAuthor", fields: [authorId], references: [id])
+  reviewer     Staff?               @relation("ContentReviewer", fields: [reviewerId], references: [id])
+  translations ContentTranslation[]
+}
+
+model ContentTranslation {
+  id        String            @id @default(uuid())
+  contentId String
+  langCode  String
+  title     String
+  body      String
+  mediaUrl  String?
+  status    TranslationStatus @default(DRAFT)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  content  Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  language Language @relation(fields: [langCode], references: [code])
+
+  @@unique([contentId, langCode])
+}
+
+model Question {
+  id        String         @id @default(uuid())
+  userId    String
+  langCode  String
+  body      String
+  status    QuestionStatus @default(PENDING)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  user      User               @relation(fields: [userId], references: [id])
+  language  Language           @relation(fields: [langCode], references: [code])
+  responses QuestionResponse[]
+}
+
+model QuestionResponse {
+  id         String   @id @default(uuid())
+  questionId String
+  staffId    String
+  body       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  staff    Staff    @relation(fields: [staffId], references: [id])
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  actorId      String?
+  action       String
+  resourceType String
+  resourceId   String?
+  metadata     Json?
+  timestamp    DateTime @default(now())
+}

@@ -1,7 +1,7 @@
 node_modules/
-.env
-/src/generated/prisma
+**/.env
+packages/api/src/generated/
 .agents/
 .claude/
 .windsurf/
-
+docs/plan.md
