@@ -1,6 +1,8 @@
 import 'dotenv/config'
 import bcrypt from 'bcrypt'
 import prisma from '../src/config/database.js'
+import healthContent from '../../bot/src/data/healthInfo.js'
+
 // ==========================================
 // 1. LANGUAGES
 // ==========================================
@@ -48,6 +50,7 @@ async function seedSuperAdmin() {
   })
 
   console.log(`Seeded super admin: ${admin.email}`)
+  return admin
 }
 
 // ==========================================
@@ -109,61 +112,92 @@ async function seedCategories() {
 }
 
 // ==========================================
-// 4. SAMPLE CONTENT (from healthInfo.js)
+// 4. CONTENT FROM healthInfo.js
 // ==========================================
-async function seedContent() {
-  // Look up the admin to use as author
-  const admin = await prisma.staff.findUnique({
-    where: { email: 'admin@tenalink.local' },
-  })
-  if (!admin) throw new Error('Super admin missing — run seedSuperAdmin first.')
+const CATEGORY_SLUG_MAP = {
+  menstrualCycle: 'menstrual-cycle',
+  familyPlanning: 'family-planning',
+  maternalHealth: 'maternal-health',
+  reproductiveHealth: 'reproductive-health',
+  products: 'products',
+}
 
-  // Look up a category
-  const category = await prisma.category.findUnique({
-    where: { slug: 'family-planning' },
+async function seedContent(admin) {
+  const categories = await prisma.category.findMany({
+    where: { slug: { in: Object.values(CATEGORY_SLUG_MAP) } },
   })
-  if (!category) throw new Error('Category missing — run seedCategories first.')
+  const categoryBySlug = Object.fromEntries(categories.map(c => [c.slug, c]))
 
-  // A sample piece of content with two translations
-  const existing = await prisma.content.findFirst({
-    where: {
-      categoryId: category.id,
-      authorId: admin.id,
-      translations: { some: { title: 'What is family planning?' } },
-    },
-  })
+  let totalCreated = 0
+  let totalSkipped = 0
 
-  if (existing) {
-    console.log('Sample content already exists, skipping.')
-    return
+  for (const [healthInfoKey, categorySlug] of Object.entries(CATEGORY_SLUG_MAP)) {
+    const category = categoryBySlug[categorySlug]
+    if (!category) {
+      console.warn(`Category not found for slug: ${categorySlug}`)
+      continue
+    }
+
+    const enData = healthContent.en[healthInfoKey]
+    const amData = healthContent.am[healthInfoKey]
+
+    if (!enData || !amData) {
+      console.warn(`Missing language data for ${healthInfoKey}`)
+      continue
+    }
+
+    for (const enSubtopic of enData.subtopics) {
+      const amSubtopic = amData.subtopics.find(s => s.id === enSubtopic.id)
+      if (!amSubtopic) {
+        console.warn(`Missing Amharic translation for subtopic: ${enSubtopic.id}`)
+        continue
+      }
+
+      const existing = await prisma.content.findFirst({
+        where: {
+          categoryId: category.id,
+          authorId: admin.id,
+          translations: { some: { title: enSubtopic.title, langCode: 'en' } },
+        },
+      })
+
+      if (existing) {
+        totalSkipped++
+        continue
+      }
+
+      await prisma.content.create({
+        data: {
+          status: 'PUBLISHED',
+          categoryId: category.id,
+          authorId: admin.id,
+          publishedAt: new Date(),
+          translations: {
+            create: [
+              {
+                langCode: 'en',
+                title: enSubtopic.title,
+                body: enSubtopic.description,
+                mediaUrl: enSubtopic.videoUrl,
+                status: 'PUBLISHED',
+              },
+              {
+                langCode: 'am',
+                title: amSubtopic.title,
+                body: amSubtopic.description,
+                mediaUrl: amSubtopic.videoUrl,
+                status: 'PUBLISHED',
+              },
+            ],
+          },
+        },
+      })
+      totalCreated++
+      console.log(`  Created: ${enSubtopic.title} (${categorySlug})`)
+    }
   }
 
-  await prisma.content.create({
-    data: {
-      status: 'PUBLISHED',
-      categoryId: category.id,
-      authorId: admin.id,
-      publishedAt: new Date(),
-      translations: {
-        create: [
-          {
-            langCode: 'en',
-            title: 'What is family planning?',
-            body: 'Family planning allows individuals and couples to anticipate and attain their desired number of children, and the spacing and timing of their births.',
-            status: 'PUBLISHED',
-          },
-          {
-            langCode: 'am',
-            title: 'የቤተሰብ ምጠባ ምንድን ነው?',
-            body: 'የቤተሰብ ምጠባ ግለሰቦች እና ጥንዶች የሚፈልጉትን የልጆች ቁጥር እንዲያቅዱ ያስችላል።',
-            status: 'PUBLISHED',
-          },
-        ],
-      },
-    },
-  })
-
-  console.log('Seeded sample content.')
+  console.log(`Content seeding complete. Created: ${totalCreated}, Skipped: ${totalSkipped}`)
 }
 
 // ==========================================
@@ -172,9 +206,9 @@ async function seedContent() {
 async function main() {
   console.log('Starting seed...')
   await seedLanguages()
-  await seedSuperAdmin()
+  const admin = await seedSuperAdmin()
   await seedCategories()
-  await seedContent()
+  await seedContent(admin)
   console.log('Seed complete.')
 }
 
