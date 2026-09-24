@@ -9,6 +9,7 @@ const log = createLogger('authenticate');
 
 const ACCESS_TOKEN_TYPE = 'access';
 const BEARER_PATTERN = /^Bearer\s+(.+)$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function extractBearerToken(req) {
   const header = req.headers?.authorization;
@@ -39,6 +40,10 @@ export async function authenticate(req, res, next) {
 
     if (payload.type !== ACCESS_TOKEN_TYPE) {
       throw new AuthenticationError('Invalid token type');
+    }
+
+    if (typeof payload.sub !== 'string' || !UUID_PATTERN.test(payload.sub)) {
+      throw new AuthenticationError('Invalid token subject');
     }
 
     const staff = await db.staff.findUnique({

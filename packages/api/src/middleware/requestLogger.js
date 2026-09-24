@@ -5,13 +5,17 @@ import logger from '../config/logger.js';
 
 const IGNORED_PATHS = new Set(['/health', '/ready']);
 
+function requestPath(req) {
+  if (typeof req.path === 'string') return req.path;
+  return (req.url ?? '').split('?')[0];
+}
+
 function requestLogLevel(req, res, err) {
+  if (config.nodeEnv === 'test') return 'silent';
   if (err) return 'error';
   if (res.statusCode >= 500) return 'error';
   if (res.statusCode >= 400) return 'warn';
-  if (config.isProduction) return config.logLevel;
-  if (config.isDevelopment) return 'debug';
-  return 'silent';
+  return 'info';
 }
 
 export const requestLogger = pinoHttp({
@@ -23,7 +27,7 @@ export const requestLogger = pinoHttp({
   },
   customLogLevel: requestLogLevel,
   autoLogging: {
-    ignore: req => IGNORED_PATHS.has(req.url),
+    ignore: req => IGNORED_PATHS.has(requestPath(req)),
   },
   customProps: req => ({ requestId: req.id }),
 });

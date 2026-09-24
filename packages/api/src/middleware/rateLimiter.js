@@ -6,13 +6,14 @@ const SWEEP_INTERVAL_MS = 10 * 60 * 1000;
 const stores = new Map();
 
 function getStore(name, windowMs) {
-  let store = stores.get(name);
-  if (!store) {
-    store = { windowMs, timestamps: new Map() };
-    stores.set(name, store);
+  const existing = stores.get(name);
+  if (existing && existing.windowMs !== windowMs) {
+    throw new Error(`Rate limiter "${name}" is already configured with a different windowMs`);
   }
-  store.windowMs = windowMs;
-  return store;
+  if (!existing) {
+    stores.set(name, { windowMs, timestamps: new Map() });
+  }
+  return stores.get(name);
 }
 
 function keyByIp(req) {
@@ -23,7 +24,10 @@ function keyByUser(req) {
   if (req.staff) return `staff:${req.staff.id}`;
 
   const chatId =
-    req.validated?.telegramChatId ?? req.body?.telegramChatId ?? req.query?.telegramChatId;
+    req.validated?.body?.telegramChatId ??
+    req.validated?.query?.telegramChatId ??
+    req.body?.telegramChatId ??
+    req.query?.telegramChatId;
   if (chatId !== undefined && chatId !== null && chatId !== '') {
     return `user:${String(chatId)}`;
   }
@@ -79,6 +83,10 @@ export function clearRateLimiters() {
   for (const store of stores.values()) {
     store.timestamps.clear();
   }
+}
+
+export function resetRateLimiter(name) {
+  stores.get(name)?.timestamps.clear();
 }
 
 export const loginRateLimiter = createRateLimiter({

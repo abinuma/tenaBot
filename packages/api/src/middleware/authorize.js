@@ -1,8 +1,14 @@
 import { AuthenticationError, AuthorizationError } from '../utils/apiError.js';
+import { ROLE_SET } from '../utils/constants.js';
 
 export function authorize(...allowedRoles) {
   if (allowedRoles.length === 0) {
     throw new TypeError('authorize() requires at least one allowed role');
+  }
+
+  const unknownRoles = [...new Set(allowedRoles.filter(role => !ROLE_SET.has(role)))];
+  if (unknownRoles.length > 0) {
+    throw new TypeError(`authorize() received unknown role(s): ${unknownRoles.join(', ')}`);
   }
 
   return (req, res, next) => {

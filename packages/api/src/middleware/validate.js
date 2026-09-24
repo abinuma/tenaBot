@@ -26,7 +26,8 @@ export function validate(schema, source = 'body') {
         return;
       }
 
-      req.validated = result.data;
+      req.validated = req.validated ?? {};
+      req.validated[source] = result.data;
       next();
     } catch (err) {
       next(err);

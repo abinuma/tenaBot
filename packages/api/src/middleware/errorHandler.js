@@ -51,7 +51,9 @@ function toApiError(err) {
   }
 
   if (isBodyParserError(err)) {
-    return new ValidationError('Invalid JSON in request body.');
+    return new ValidationError('Invalid JSON in request body.', [
+      { field: 'body', message: 'The request body could not be parsed as valid JSON.' },
+    ]);
   }
 
   if (TOKEN_ERROR_NAMES.has(err?.name)) {
@@ -122,6 +124,11 @@ export function notFound(req, res, next) {
 }
 
 export function errorHandler(err, req, res, next) {
+  if (!err) {
+    next();
+    return;
+  }
+
   if (res.headersSent) {
     next(err);
     return;
