@@ -22,6 +22,8 @@ const logger = pino({
       '*.refreshToken',
       'authorization',
       'req.headers.authorization',
+      'x-api-key',
+      'req.headers.x-api-key',
       'req.headers.cookie',
     ],
   },

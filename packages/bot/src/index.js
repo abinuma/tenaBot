@@ -11,7 +11,7 @@ const LANGUAGES = {
   sid: 'Sidama',
   ti: 'Tigrigna',
   kam: 'Kambatissa',
-  wol: 'Wolaita'
+  wol: 'Wolaita',
 };
 
 const TOPIC_KEYS = [
@@ -19,7 +19,7 @@ const TOPIC_KEYS = [
   'familyPlanning',
   'maternalHealth',
   'reproductiveHealth',
-  'products'
+  'products',
 ];
 
 const userLanguages = {};
@@ -32,31 +32,37 @@ function getUserLang(ctx) {
 const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN);
 
 // Persistent keyboard underneath text input
-const persistentKeyboard = Markup.keyboard([
-  ['🌐 Language / ቋንቋ', '📚 Learn']
-]).resize();
+const persistentKeyboard = Markup.keyboard([['🌐 Language / ቋንቋ', '📚 Learn']]).resize();
 
-bot.start(async (ctx) => {
+bot.start(async ctx => {
   try {
-    await ctx.replyWithPhoto({ source: './assets/tena.jpg' }, {
-      caption: "Welcome to TenaLink, your Health Education Bot.",
-      ...persistentKeyboard
-    });
-  } catch (error) {
+    await ctx.replyWithPhoto(
+      { source: './assets/tena.jpg' },
+      {
+        caption: 'Welcome to TenaLink, your Health Education Bot.',
+        ...persistentKeyboard,
+      }
+    );
+  } catch {
     // Fallback if image fails
-    await ctx.reply("Welcome to TenaLink, your Health Education Bot.", persistentKeyboard);
+    await ctx.reply('Welcome to TenaLink, your Health Education Bot.', persistentKeyboard);
   }
 });
 
 // Handlers for persistent keyboard buttons
-bot.hears('🌐 Language / ቋንቋ', (ctx) => showLanguageMenu(ctx));
-bot.hears('📚 Learn', (ctx) => showLearnMenu(ctx));
+bot.hears('🌐 Language / ቋንቋ', ctx => showLanguageMenu(ctx));
+bot.hears('📚 Learn', ctx => showLearnMenu(ctx));
 
 // Function to show language menu
 function showLanguageMenu(ctx) {
-  const buttons = Object.entries(LANGUAGES).map(([code, name]) => [Markup.button.callback(name, `set_lang_${code}`)]);
+  const buttons = Object.entries(LANGUAGES).map(([code, name]) => [
+    Markup.button.callback(name, `set_lang_${code}`),
+  ]);
   // Use inline buttons for language options
-  return ctx.reply("Please select your language:\nእባክዎ ቋንቋዎን ይምረጡ፡", Markup.inlineKeyboard(buttons));
+  return ctx.reply(
+    'Please select your language:\nእባክዎ ቋንቋዎን ይምረጡ፡',
+    Markup.inlineKeyboard(buttons)
+  );
 }
 
 // Function to show learn menu
@@ -70,46 +76,58 @@ function showLearnMenu(ctx) {
     return [Markup.button.callback(title, `topic_${key}`)];
   });
 
-  return ctx.reply("Please select a topic:", Markup.inlineKeyboard(buttons));
+  return ctx.reply('Please select a topic:', Markup.inlineKeyboard(buttons));
 }
 
 // Inline callbacks for backwards compatibility and menu navigation
-bot.action('lang_menu', (ctx) => {
-  ctx.answerCbQuery().catch(() => { });
+bot.action('lang_menu', ctx => {
+  ctx.answerCbQuery().catch(() => {});
   showLanguageMenu(ctx);
 });
 
-bot.action('learn', (ctx) => {
-  ctx.answerCbQuery().catch(() => { });
+bot.action('learn', ctx => {
+  ctx.answerCbQuery().catch(() => {});
   showLearnMenu(ctx);
 });
 
-bot.action('main_menu', (ctx) => {
-  ctx.answerCbQuery().catch(() => { });
-  ctx.reply("Welcome back to TenaLink main menu. Please use the buttons below.", persistentKeyboard);
+bot.action('main_menu', ctx => {
+  ctx.answerCbQuery().catch(() => {});
+  ctx.reply(
+    'Welcome back to TenaLink main menu. Please use the buttons below.',
+    persistentKeyboard
+  );
 });
 
-bot.action(/^set_lang_(.+)$/, (ctx) => {
+bot.action(/^set_lang_(.+)$/, ctx => {
   const langCode = ctx.match[1];
   const chatId = ctx.chat?.id || ctx.from?.id;
   userLanguages[chatId] = langCode;
 
-  ctx.answerCbQuery(`Language set to ${LANGUAGES[langCode]}`).catch(() => { });
-  ctx.reply(`Language changed to ${LANGUAGES[langCode]}.\n\nWelcome to TenaLink Health Education Bot.`, persistentKeyboard);
+  ctx.answerCbQuery(`Language set to ${LANGUAGES[langCode]}`).catch(() => {});
+  ctx.reply(
+    `Language changed to ${LANGUAGES[langCode]}.\n\nWelcome to TenaLink Health Education Bot.`,
+    persistentKeyboard
+  );
 });
 
-bot.action(/^topic_(.+)$/, (ctx) => {
+bot.action(/^topic_(.+)$/, ctx => {
   const topicKey = ctx.match[1];
   const lang = getUserLang(ctx);
 
-  ctx.answerCbQuery().catch(() => { });
+  ctx.answerCbQuery().catch(() => {});
 
   if (lang !== 'en' && lang !== 'am') {
     const topicNameEn = healthContent['en'][topicKey].title;
     const langName = LANGUAGES[lang];
-    ctx.reply(`Content under ${topicNameEn} is coming soon in ${langName}.`, Markup.inlineKeyboard([
-      [Markup.button.callback('⬅ Back', 'learn'), Markup.button.callback('🏠 Main Menu', 'main_menu')]
-    ]));
+    ctx.reply(
+      `Content under ${topicNameEn} is coming soon in ${langName}.`,
+      Markup.inlineKeyboard([
+        [
+          Markup.button.callback('⬅ Back', 'learn'),
+          Markup.button.callback('🏠 Main Menu', 'main_menu'),
+        ],
+      ])
+    );
     return;
   }
 
@@ -118,16 +136,19 @@ bot.action(/^topic_(.+)$/, (ctx) => {
     return [Markup.button.callback(sub.title, `subtopic_${topicKey}_${index}`)];
   });
 
-  buttons.push([Markup.button.callback('⬅ Back', 'learn'), Markup.button.callback('🏠 Main Menu', 'main_menu')]);
+  buttons.push([
+    Markup.button.callback('⬅ Back', 'learn'),
+    Markup.button.callback('🏠 Main Menu', 'main_menu'),
+  ]);
   ctx.reply(`📚 ${topicData.title}\n\nPlease select a subtopic:`, Markup.inlineKeyboard(buttons));
 });
 
-bot.action(/^subtopic_(.+)_(.+)$/, (ctx) => {
+bot.action(/^subtopic_(.+)_(.+)$/, ctx => {
   const topicKey = ctx.match[1];
   const subIndex = parseInt(ctx.match[2]);
   const lang = getUserLang(ctx);
 
-  ctx.answerCbQuery().catch(() => { });
+  ctx.answerCbQuery().catch(() => {});
 
   if (lang !== 'en' && lang !== 'am') {
     return;
@@ -138,7 +159,10 @@ bot.action(/^subtopic_(.+)_(.+)$/, (ctx) => {
 
   const buttons = [
     [Markup.button.url('▶ Watch Video', subtopic.videoUrl)],
-    [Markup.button.callback('⬅ Back', `topic_${topicKey}`), Markup.button.callback('🏠 Main Menu', 'main_menu')]
+    [
+      Markup.button.callback('⬅ Back', `topic_${topicKey}`),
+      Markup.button.callback('🏠 Main Menu', 'main_menu'),
+    ],
   ];
 
   const messageText = `*${subtopic.title}*\n\n${subtopic.description}`;
@@ -150,11 +174,14 @@ bot.catch((err, ctx) => {
   console.error(`Ooops, encountered an error for ${ctx.updateType}`, err);
 });
 
-bot.launch().then(() => {
-  console.log("TenaLink Health Education Bot started successfully.");
-}).catch(err => {
-  console.error("Failed to start the bot:", err);
-});
+bot
+  .launch()
+  .then(() => {
+    console.log('TenaLink Health Education Bot started successfully.');
+  })
+  .catch(err => {
+    console.error('Failed to start the bot:', err);
+  });
 
 process.once('SIGINT', () => bot.stop('SIGINT'));
 process.once('SIGTERM', () => bot.stop('SIGTERM'));

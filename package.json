@@ -14,14 +14,14 @@
     "db:seed": "npm run db:seed --workspace=packages/api",
     "lint": "npm run lint --workspaces",
     "test": "npm run test --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
     "install:all": "npm install"
   },
   "devDependencies": {
     "eslint": "^9.20.0",
+    "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.4.2",
-    "vitest": "^3.0.0",
-    "prisma": "^7.10.0"
+    "prisma": "^7.10.0",
+    "vitest": "^3.0.0"
   },
   "engines": {
     "node": ">=20.0.0"
