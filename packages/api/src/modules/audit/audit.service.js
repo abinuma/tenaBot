@@ -1,3 +1,4 @@
+import { parsePagination } from '../../utils/pagination.js';
 import auditRepository from './audit.repository.js';
 
 export class AuditService {
@@ -9,6 +10,19 @@ export class AuditService {
       resourceId,
       metadata,
     });
+  }
+
+  async list(query) {
+    const pagination = parsePagination(query);
+    const [auditLogs, total] = await auditRepository.findMany({
+      ...query,
+      skip: pagination.skip,
+      take: pagination.take,
+    });
+    return {
+      auditLogs,
+      pagination: { page: pagination.page, limit: pagination.limit, total },
+    };
   }
 }
 

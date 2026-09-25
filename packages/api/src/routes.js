@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import auditRouter from './modules/audit/audit.routes.js';
 import authRouter from './modules/auth/auth.routes.js';
 import categoryRouter from './modules/category/category.routes.js';
 import contentRouter from './modules/content/content.routes.js';
@@ -20,6 +21,6 @@ apiRouter.use('/categories', categoryRouter);
 apiRouter.use('/content', contentRouter);
 apiRouter.use('/translations', translationRouter);
 apiRouter.use('/questions', questionRouter);
-// apiRouter.use('/audit-logs', auditRouter);  // Part 7
+apiRouter.use('/audit-logs', auditRouter);
 
 export default apiRouter;

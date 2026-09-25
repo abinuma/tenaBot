@@ -15,7 +15,10 @@ import {
 const translationRouter = Router();
 
 // Translators, Content Managers, and Super Admins can manage translations
-const manageTranslation = [authenticate, authorize('TRANSLATOR', 'CONTENT_MANAGER', 'SUPER_ADMIN')];
+const manageTranslation = [
+  authenticate,
+  authorize('TRANSLATOR', 'HEALTH_REVIEWER', 'CONTENT_MANAGER', 'SUPER_ADMIN'),
+];
 
 // Status changes require authenticate only — role checked per transition in service
 const statusChange = [authenticate];

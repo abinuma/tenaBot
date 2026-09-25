@@ -16,9 +16,9 @@ const questionRouter = Router();
 // Bot-facing: user submits a question (rate-limited per user at 10/min)
 questionRouter.post(
   '/',
-  questionRateLimiter,
   authenticateBot,
   validate(createQuestionSchema),
+  questionRateLimiter,
   create
 );
 

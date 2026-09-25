@@ -14,8 +14,7 @@ export const createQuestionSchema = z
     telegramChatId: z
       .string()
       .trim()
-      .min(1)
-      .regex(/^\d+$/, 'telegramChatId must be a positive integer'),
+      .regex(/^[1-9]\d{0,19}$/, 'telegramChatId must be a positive integer'),
     langCode: languageCode,
     body: z.string().trim().min(1).max(5_000),
   })
