@@ -2,6 +2,7 @@ import { Router } from 'express';
 import authRouter from './modules/auth/auth.routes.js';
 import languageRouter from './modules/language/language.routes.js';
 import staffRouter from './modules/staff/staff.routes.js';
+import userRouter from './modules/user/user.routes.js';
 
 const apiRouter = Router();
 
@@ -10,7 +11,7 @@ const apiRouter = Router();
 apiRouter.use('/languages', languageRouter);
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/staff', staffRouter);
-// apiRouter.use('/users', userRouter);
+apiRouter.use('/users', userRouter);
 // apiRouter.use('/categories', categoryRouter);
 // apiRouter.use('/content', contentRouter);
 // apiRouter.use('/translations', translationRouter);

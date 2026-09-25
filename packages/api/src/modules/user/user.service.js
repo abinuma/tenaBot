@@ -1,0 +1,35 @@
+import { NotFoundError, ValidationError } from '../../utils/apiError.js';
+import userRepository from './user.repository.js';
+
+export class UserService {
+  async register(data) {
+    await this.requireActiveLanguage(data.langCode);
+    return userRepository.upsertByTelegramChatId(data);
+  }
+
+  async getProfile(telegramChatId) {
+    return this.requireUser(telegramChatId);
+  }
+
+  async updateProfile(telegramChatId, profileData) {
+    await this.requireUser(telegramChatId);
+    return userRepository.upsertProfile(telegramChatId, profileData);
+  }
+
+  async requireUser(telegramChatId) {
+    const user = await userRepository.findByTelegramChatId(telegramChatId);
+    if (!user) throw new NotFoundError('User not found.');
+    return user;
+  }
+
+  async requireActiveLanguage(code) {
+    const language = await userRepository.isLanguageActive(code);
+    if (!language) {
+      throw new ValidationError('langCode must reference an active language.', [
+        { field: 'langCode', message: 'Unsupported or inactive language code.' },
+      ]);
+    }
+  }
+}
+
+export default new UserService();

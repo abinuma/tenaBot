@@ -1,0 +1,56 @@
+import db from '../../config/database.js';
+
+const USER_SELECTION = Object.freeze({
+  id: true,
+  telegramChatId: true,
+  langCode: true,
+  createdAt: true,
+  updatedAt: true,
+  profile: {
+    select: {
+      gender: true,
+      audience: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  },
+});
+
+export class UserRepository {
+  async findByTelegramChatId(telegramChatId) {
+    return db.user.findUnique({ where: { telegramChatId }, select: USER_SELECTION });
+  }
+
+  async upsertByTelegramChatId({ telegramChatId, langCode }) {
+    return db.user.upsert({
+      where: { telegramChatId },
+      update: { langCode },
+      create: { telegramChatId, langCode },
+      select: USER_SELECTION,
+    });
+  }
+
+  async upsertProfile(telegramChatId, profileData) {
+    return db.user.update({
+      where: { telegramChatId },
+      data: {
+        profile: {
+          upsert: {
+            create: profileData,
+            update: profileData,
+          },
+        },
+      },
+      select: USER_SELECTION,
+    });
+  }
+
+  async isLanguageActive(code) {
+    return db.language.findFirst({
+      where: { code, isActive: true },
+      select: { code: true },
+    });
+  }
+}
+
+export default new UserRepository();
