@@ -1,0 +1,111 @@
+import bcrypt from 'bcrypt';
+import { ConflictError, NotFoundError, ValidationError } from '../../utils/apiError.js';
+import { parsePagination } from '../../utils/pagination.js';
+import auditService from '../audit/audit.service.js';
+import authRepository from '../auth/auth.repository.js';
+import staffRepository from './staff.repository.js';
+
+const BCRYPT_COST = 12;
+
+function toStaffDto(staff) {
+  return {
+    ...staff,
+    roles: staff.roles.map(({ role }) => role),
+  };
+}
+
+export class StaffService {
+  async list(query) {
+    const pagination = parsePagination(query);
+    const [staff, total] = await Promise.all([
+      staffRepository.findMany(pagination),
+      staffRepository.count(),
+    ]);
+
+    return {
+      staff: staff.map(toStaffDto),
+      pagination: { page: pagination.page, limit: pagination.limit, total },
+    };
+  }
+
+  async create(data, actorId) {
+    const passwordHash = await bcrypt.hash(data.password, BCRYPT_COST);
+    const staffData = {
+      email: data.email,
+      name: data.name,
+      roles: data.roles,
+    };
+
+    try {
+      const staff = await staffRepository.create({ ...staffData, passwordHash });
+      await auditService.log(actorId, 'STAFF_CREATED', 'Staff', staff.id, {
+        email: staff.email,
+        roles: staff.roles.map(({ role }) => role),
+      });
+      return toStaffDto(staff);
+    } catch (err) {
+      if (err?.code === 'P2002') {
+        throw new ConflictError('A staff account with this email already exists.');
+      }
+      throw err;
+    }
+  }
+
+  async update(id, data, actorId) {
+    const existing = await this.requireStaff(id);
+    this.ensureAdminKeepsAdminRole(existing, data, actorId);
+
+    try {
+      const staff = await staffRepository.update(id, data);
+      await auditService.log(actorId, 'STAFF_UPDATED', 'Staff', staff.id, {
+        changedFields: Object.keys(data),
+      });
+      return toStaffDto(staff);
+    } catch (err) {
+      if (err?.code === 'P2002') {
+        throw new ConflictError('A staff account with this email already exists.');
+      }
+      throw err;
+    }
+  }
+
+  async setActive(id, isActive, actorId) {
+    const existing = await this.requireStaff(id);
+    if (!isActive && existing.id === actorId) {
+      throw new ValidationError('You cannot deactivate your own account.');
+    }
+
+    const staff = await staffRepository.update(id, { isActive });
+    await auditService.log(actorId, isActive ? 'STAFF_ACTIVATED' : 'STAFF_DEACTIVATED', 'Staff', staff.id, {
+      isActive,
+    });
+    return toStaffDto(staff);
+  }
+
+  async updatePassword(id, password, actorId) {
+    const staff = await this.requireStaff(id);
+    const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+    await staffRepository.updatePassword(id, passwordHash);
+    await authRepository.revokeAllStaffSessions(staff.id);
+    await auditService.log(actorId, 'STAFF_PASSWORD_RESET', 'Staff', id);
+  }
+
+  async requireStaff(id) {
+    const staff = await staffRepository.findById(id);
+    if (!staff) throw new NotFoundError('Staff account not found.');
+    return staff;
+  }
+
+  ensureAdminKeepsAdminRole(existing, data, actorId) {
+    if (
+      existing.id === actorId &&
+      data.roles &&
+      existing.roles.some(({ role }) => role === 'SUPER_ADMIN') &&
+      !data.roles.includes('SUPER_ADMIN')
+    ) {
+      throw new ValidationError('You cannot remove your own Super Admin role.');
+    }
+  }
+}
+
+export default new StaffService();

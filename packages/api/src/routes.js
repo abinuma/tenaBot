@@ -1,13 +1,15 @@
 import { Router } from 'express';
+import authRouter from './modules/auth/auth.routes.js';
 import languageRouter from './modules/language/language.routes.js';
+import staffRouter from './modules/staff/staff.routes.js';
 
 const apiRouter = Router();
 
 // Phase 4 modules register here under `/api/v1`, in dependency order:
 // language → auth → staff → user → category → content → translation → question → audit → notification
 apiRouter.use('/languages', languageRouter);
-// apiRouter.use('/auth', authRouter);
-// apiRouter.use('/staff', staffRouter);
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/staff', staffRouter);
 // apiRouter.use('/users', userRouter);
 // apiRouter.use('/categories', categoryRouter);
 // apiRouter.use('/content', contentRouter);
