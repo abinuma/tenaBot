@@ -1,18 +1,67 @@
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { authApi, getSessionTokens, setUnauthorizedHandler } from '../api/client.js';
 
 const AuthContext = createContext(null);
 
-/**
- * Part 1 provides the auth boundary consumed by protected routes and the shell.
- * Real session state and API login are wired in Phase 6 Part 2.
- */
 export function AuthProvider({ children }) {
+  const [status, setStatus] = useState(getSessionTokens() ? 'loading' : 'signed-out');
+  const [staff, setStaff] = useState(null);
+  const [error, setError] = useState(null);
+
+  const loadStaff = useCallback(async () => {
+    const currentStaff = await authApi.me();
+    setStaff(currentStaff);
+    setStatus('signed-in');
+    setError(null);
+    return currentStaff;
+  }, []);
+
+  const clearStaff = useCallback(() => {
+    setStaff(null);
+    setStatus('signed-out');
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(clearStaff);
+    if (!getSessionTokens()) return () => setUnauthorizedHandler(null);
+    loadStaff().catch(() => clearStaff());
+    return () => setUnauthorizedHandler(null);
+  }, [clearStaff, loadStaff]);
+
+  const login = useCallback(async credentials => {
+    setStatus('authenticating');
+    setError(null);
+    try {
+      await authApi.login(credentials);
+      await loadStaff();
+      return true;
+    } catch (loginError) {
+      setStaff(null);
+      setStatus('signed-out');
+      setError(loginError);
+      throw loginError;
+    }
+  }, [loadStaff]);
+
+  const logout = useCallback(async () => {
+    setStatus('signing-out');
+    try {
+      await authApi.logout();
+    } finally {
+      clearStaff();
+    }
+  }, [clearStaff]);
+
   const value = useMemo(() => ({
-    status: 'signed-out',
-    staff: null,
-    roles: [],
-    isAuthenticated: false,
-  }), []);
+    status,
+    staff,
+    roles: staff?.roles ?? [],
+    isAuthenticated: status === 'signed-in' && Boolean(staff),
+    isLoading: status === 'loading' || status === 'authenticating',
+    error,
+    login,
+    logout,
+  }), [status, staff, error, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

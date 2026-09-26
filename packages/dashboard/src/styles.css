@@ -84,6 +84,18 @@ a { color: inherit; text-decoration: none; }
 .auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
 .auth-card h1 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 32px; font-weight: 500; }
 .auth-copy, .placeholder-page > p:not(.eyebrow) { color: #748196; font-size: 13px; line-height: 1.7; }
+.login-form { display: grid; gap: 9px; margin-top: 23px; }
+.login-form label { margin-top: 8px; color: #364457; font-size: 11px; font-weight: 700; }
+.login-form input { width: 100%; height: 43px; border: 1px solid #dce3eb; border-radius: 8px; outline: none; padding: 0 12px; background: #fff; color: #172338; font-size: 13px; }
+.login-form input:focus { border-color: #55a38d; box-shadow: 0 0 0 3px #edf8f5; }
+.login-form input:disabled { background: #f5f7fb; }
+.login-submit { margin-top: 12px; width: 100%; cursor: pointer; }
+.login-submit:disabled { cursor: wait; opacity: .7; }
+.form-error { margin: 5px 0 0; padding: 10px 12px; border: 1px solid #f2d1ce; border-radius: 8px; background: #fff6f5; color: #a03d36; font-size: 11px; line-height: 1.5; }
+.login-back { margin: 17px 0 0; text-align: center; color: #718096; font-size: 11px; }
+.login-back a:hover { color: #155c4d; text-decoration: underline; }
+.logout-button { border: 0; background: transparent; color: #65738a; cursor: pointer; font-size: 10px; font-weight: 700; padding: 7px; border-radius: 6px; }
+.logout-button:hover { background: #f5f7fb; color: #155c4d; }
 .auth-notice, .placeholder-note { padding: 13px 14px; border: 1px solid #e9e4d7; border-radius: 9px; background: #fbf8ef; color: #766444; font-size: 12px; line-height: 1.6; margin: 20px 0; }
 .button-primary { min-height: 42px; display: inline-flex; justify-content: center; align-items: center; border: 0; border-radius: 8px; padding: 0 16px; background: #1b735f; color: #fff; font-size: 12px; font-weight: 700; }
 .button-primary:hover { background: #155c4d; }

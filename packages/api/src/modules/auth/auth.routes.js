@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import { loginRateLimiter } from '../../middleware/rateLimiter.js';
 import validate from '../../middleware/validate.js';
-import { login, logout, refresh } from './auth.controller.js';
+import { login, logout, me, refresh } from './auth.controller.js';
+import { authenticate } from '../../middleware/authenticate.js';
 import { loginSchema, logoutSchema, refreshSchema } from './auth.validation.js';
 
 const authRouter = Router();
+
+authRouter.get('/me', authenticate, me);
 
 /**
  * @openapi

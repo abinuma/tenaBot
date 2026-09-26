@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NAVIGATION } from './navigation.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { hasAnyRole, ROLE_LABELS } from '../../utils/roles.js';
@@ -8,8 +8,14 @@ function BrandMark() {
 }
 
 export default function AppLayout() {
-  const { roles } = useAuth();
+  const { roles, staff, logout } = useAuth();
+  const location = useLocation();
   const visibleItems = NAVIGATION.filter(item => hasAnyRole(roles, item.roles));
+  const currentItem = NAVIGATION.find(item => item.to === location.pathname);
+
+  async function handleLogout() {
+    try { await logout(); } catch { /* Local session is cleared even if the server cannot be reached. */ }
+  }
 
   return (
     <div className="app-shell">
@@ -34,10 +40,10 @@ export default function AppLayout() {
 
       <div className="main-column">
         <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><span className="crumb-divider">/</span><strong>Overview</strong></div>
+          <div className="breadcrumb"><span>Workspace</span><span className="crumb-divider">/</span><strong>{currentItem?.label ?? 'Overview'}</strong></div>
           <div className="topbar-actions">
             <span className="environment-pill"><span /> Administration</span>
-            <div className="user-chip" aria-label="Signed out"><span className="avatar">?</span><span className="user-chip-copy"><strong>Not signed in</strong><small>{roles.length ? roles.map(role => ROLE_LABELS[role] ?? role).join(', ') : 'Staff account'}</small></span></div>
+            <div className="user-chip"><span className="avatar">{(staff?.name || staff?.email || '?').slice(0, 1).toUpperCase()}</span><span className="user-chip-copy"><strong>{staff?.name || staff?.email}</strong><small>{roles.map(role => ROLE_LABELS[role] ?? role).join(', ')}</small></span><button className="logout-button" type="button" onClick={handleLogout}>Sign out</button></div>
           </div>
         </header>
         <main className="page-content"><Outlet /></main>

@@ -27,3 +27,12 @@ export async function logout(req, res, next) {
     next(err);
   }
 }
+
+export function me(req, res) {
+  success(res, {
+    id: req.staff.id,
+    email: req.staff.email,
+    name: req.staff.name,
+    roles: req.staff.roles,
+  });
+}

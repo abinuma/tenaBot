@@ -1,0 +1,147 @@
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const API_PREFIX = '/api/v1';
+const AUTH_STORAGE_KEY = 'tenalink.dashboard.auth.v1';
+let accessToken = null;
+let refreshToken = null;
+let refreshPromise = null;
+let unauthorizedHandler = null;
+
+export class ApiError extends Error {
+  constructor(message, { status = 0, code = 'NETWORK_ERROR', details = null } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+function readStoredTokens() {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(AUTH_STORAGE_KEY) || 'null');
+    return stored && typeof stored.accessToken === 'string' && typeof stored.refreshToken === 'string'
+      ? stored
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+const storedTokens = typeof window === 'undefined' ? null : readStoredTokens();
+accessToken = storedTokens?.accessToken ?? null;
+refreshToken = storedTokens?.refreshToken ?? null;
+
+function persistTokens(tokens) {
+  accessToken = tokens?.accessToken ?? null;
+  refreshToken = tokens?.refreshToken ?? null;
+  if (typeof window === 'undefined') return;
+  if (accessToken && refreshToken) {
+    window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ accessToken, refreshToken }));
+  } else {
+    window.localStorage.removeItem(AUTH_STORAGE_KEY);
+  }
+}
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
+export function getSessionTokens() {
+  return accessToken && refreshToken ? { accessToken, refreshToken } : null;
+}
+
+export function clearSessionTokens() {
+  persistTokens(null);
+}
+
+async function parseResponse(response) {
+  if (response.status === 204) return null;
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    if (response.ok) return null;
+    throw new ApiError(`Request failed (${response.status})`, { status: response.status });
+  }
+  const payload = await response.json();
+  if (!response.ok || payload?.success === false) {
+    const apiError = payload?.error;
+    throw new ApiError(apiError?.message || `Request failed (${response.status})`, {
+      status: response.status,
+      code: apiError?.code || 'REQUEST_FAILED',
+      details: apiError?.details ?? null,
+    });
+  }
+  return payload?.data ?? payload;
+}
+
+async function rawRequest(path, { body, headers = {}, token = accessToken, ...options } = {}) {
+  const requestHeaders = new Headers(headers);
+  if (body !== undefined && !(body instanceof FormData)) requestHeaders.set('Content-Type', 'application/json');
+  if (token) requestHeaders.set('Authorization', `Bearer ${token}`);
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${API_PREFIX}${path}`, {
+      ...options,
+      headers: requestHeaders,
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+    });
+  } catch (error) {
+    throw new ApiError('Unable to reach the server. Check your connection and try again.', { details: error });
+  }
+  return parseResponse(response);
+}
+
+async function renewSession() {
+  if (!refreshToken) throw new ApiError('Your session has expired. Sign in again.', { status: 401, code: 'SESSION_EXPIRED' });
+  if (!refreshPromise) {
+    refreshPromise = rawRequest('/auth/refresh', { method: 'POST', body: { refreshToken }, token: null })
+      .then(tokens => {
+        if (!tokens?.accessToken || !tokens?.refreshToken) throw new ApiError('The server returned an invalid session.', { code: 'INVALID_SESSION' });
+        persistTokens(tokens);
+        return tokens.accessToken;
+      })
+      .catch(error => {
+        clearSessionTokens();
+        unauthorizedHandler?.();
+        throw error;
+      })
+      .finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
+export async function apiRequest(path, options = {}) {
+  try {
+    return await rawRequest(path, options);
+  } catch (error) {
+    if (error.status !== 401 || options.skipRefresh || path === '/auth/login' || path === '/auth/refresh') throw error;
+    const token = await renewSession();
+    return rawRequest(path, { ...options, token, skipRefresh: true });
+  }
+}
+
+export const authApi = {
+  async login({ email, password }) {
+    const tokens = await rawRequest('/auth/login', { method: 'POST', body: { email, password }, token: null });
+    if (!tokens?.accessToken || !tokens?.refreshToken) throw new ApiError('The server returned an invalid session.', { code: 'INVALID_SESSION' });
+    persistTokens(tokens);
+    return tokens;
+  },
+  async refresh() {
+    return renewSession();
+  },
+  async me() {
+    return apiRequest('/auth/me');
+  },
+  async logout() {
+    const token = refreshToken;
+    clearSessionTokens();
+    if (!token) return;
+    try {
+      await rawRequest('/auth/logout', { method: 'POST', body: { refreshToken: token }, token: null });
+    } catch (error) {
+      if (error.status !== 401) throw error;
+    }
+  },
+};
+
+export { API_BASE_URL };
