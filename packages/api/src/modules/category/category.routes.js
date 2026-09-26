@@ -27,11 +27,163 @@ import {
 const categoryRouter = Router();
 const manageCategory = [authenticate, authorize('CONTENT_MANAGER', 'SUPER_ADMIN')];
 
+/**
+ * @openapi
+ * /api/v1/categories:
+ *   get:
+ *     tags: [Categories]
+ *     summary: List active categories in one language
+ *     description: >
+ *       Bot-facing listing of active categories that have a translation in the
+ *       requested language, ordered by slug. Rate limited to 100 requests per
+ *       minute per IP.
+ *     security:
+ *       - BotApiKey: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/LangParam'
+ *     responses:
+ *       200:
+ *         description: Localized active categories.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/LocalizedCategoryListEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       429:
+ *         $ref: '#/components/responses/RateLimited'
+ */
 categoryRouter.get('/', botRateLimiter, authenticateBot, validate(getLocalizedCategoriesSchema, 'query'), listLocalized);
 
+/**
+ * @openapi
+ * /api/v1/categories/admin:
+ *   get:
+ *     tags: [Categories]
+ *     summary: List every category
+ *     description: >
+ *       Admin listing of all categories, active or not, ordered by slug, each with
+ *       all of its translations ordered by language code. Requires
+ *       CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: All categories.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CategoryListEnvelope'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ */
 categoryRouter.get('/admin', ...manageCategory, list);
+/**
+ * @openapi
+ * /api/v1/categories:
+ *   post:
+ *     tags: [Categories]
+ *     summary: Create a category
+ *     description: >
+ *       Creates the category together with at least one translation, then writes a
+ *       `CATEGORY_CREATED` audit entry. Slugs are unique, and every translation
+ *       language code must reference an active language. Requires
+ *       CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/CategoryCreateRequest'
+ *     responses:
+ *       201:
+ *         description: The created category.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CategoryEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       409:
+ *         $ref: '#/components/responses/Conflict'
+ */
 categoryRouter.post('/', ...manageCategory, validate(createCategorySchema), create);
+/**
+ * @openapi
+ * /api/v1/categories/{id}:
+ *   get:
+ *     tags: [Categories]
+ *     summary: Get a category
+ *     description: Returns one category with all of its translations. Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     responses:
+ *       200:
+ *         description: The requested category.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CategoryEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 categoryRouter.get('/:id', ...manageCategory, validate(categoryIdParamsSchema, 'params'), get);
+/**
+ * @openapi
+ * /api/v1/categories/{id}:
+ *   put:
+ *     tags: [Categories]
+ *     summary: Update a category
+ *     description: >
+ *       Updates the slug and/or active flag, then writes a `CATEGORY_UPDATED` audit
+ *       entry with the changed fields. At least one field must be provided.
+ *       Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/CategoryUpdateRequest'
+ *     responses:
+ *       200:
+ *         description: The updated category.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CategoryEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       409:
+ *         $ref: '#/components/responses/Conflict'
+ */
 categoryRouter.put(
   '/:id',
   ...manageCategory,
@@ -39,7 +191,73 @@ categoryRouter.put(
   validate(updateCategorySchema),
   update
 );
+/**
+ * @openapi
+ * /api/v1/categories/{id}:
+ *   delete:
+ *     tags: [Categories]
+ *     summary: Delete a category
+ *     description: >
+ *       Deletes the category with all of its translations and writes a
+ *       `CATEGORY_DELETED` audit entry. Categories that still own content cannot
+ *       be deleted — deactivate them instead. Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     responses:
+ *       204:
+ *         description: The category was deleted.
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       409:
+ *         $ref: '#/components/responses/Conflict'
+ */
 categoryRouter.delete('/:id', ...manageCategory, validate(categoryIdParamsSchema, 'params'), remove);
+/**
+ * @openapi
+ * /api/v1/categories/{id}/translations:
+ *   post:
+ *     tags: [Categories]
+ *     summary: Add a category translation
+ *     description: >
+ *       Adds the translation for one language code and writes a
+ *       `CATEGORY_TRANSLATION_CREATED` audit entry. The category can only have one
+ *       translation per language. Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/CategoryTranslationInput'
+ *     responses:
+ *       201:
+ *         description: The created translation.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CategoryTranslationEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       409:
+ *         $ref: '#/components/responses/Conflict'
+ */
 categoryRouter.post(
   '/:id/translations',
   ...manageCategory,
@@ -47,6 +265,43 @@ categoryRouter.post(
   validate(createTranslationSchema),
   createTranslation
 );
+/**
+ * @openapi
+ * /api/v1/categories/{id}/translations/{langCode}:
+ *   put:
+ *     tags: [Categories]
+ *     summary: Update a category translation
+ *     description: >
+ *       Updates the name and/or description of one language and writes a
+ *       `CATEGORY_TRANSLATION_UPDATED` audit entry. At least one field must be
+ *       provided. Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *       - $ref: '#/components/parameters/LangCodePathParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/CategoryTranslationUpdateRequest'
+ *     responses:
+ *       200:
+ *         description: The updated translation.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/CategoryTranslationEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 categoryRouter.put(
   '/:id/translations/:langCode',
   ...manageCategory,
@@ -54,6 +309,33 @@ categoryRouter.put(
   validate(updateTranslationSchema),
   updateTranslation
 );
+/**
+ * @openapi
+ * /api/v1/categories/{id}/translations/{langCode}:
+ *   delete:
+ *     tags: [Categories]
+ *     summary: Delete a category translation
+ *     description: >
+ *       Removes the translation for one language and writes a
+ *       `CATEGORY_TRANSLATION_DELETED` audit entry. Requires CONTENT_MANAGER or
+ *       SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *       - $ref: '#/components/parameters/LangCodePathParam'
+ *     responses:
+ *       204:
+ *         description: The translation was deleted.
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 categoryRouter.delete(
   '/:id/translations/:langCode',
   ...manageCategory,

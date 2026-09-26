@@ -11,6 +11,26 @@ async function pingDatabase() {
   await db.$queryRaw`SELECT 1`;
 }
 
+/**
+ * @openapi
+ * /health:
+ *   get:
+ *     tags: [Health]
+ *     summary: Liveness and database check
+ *     description: >
+ *       Probes the database with `SELECT 1`. Responds without the standard
+ *       `{ success, data }` envelope.
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: The process is running and the database is reachable.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/HealthStatus'
+ *       500:
+ *         $ref: '#/components/responses/InternalError'
+ */
 healthRouter.get('/health', async (req, res, next) => {
   try {
     await pingDatabase();
@@ -25,6 +45,26 @@ healthRouter.get('/health', async (req, res, next) => {
   }
 });
 
+/**
+ * @openapi
+ * /ready:
+ *   get:
+ *     tags: [Health]
+ *     summary: Readiness check
+ *     description: >
+ *       Verifies that the required database configuration is present. Responds
+ *       without the standard `{ success, data }` envelope.
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: The service is configured and ready to accept traffic.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ReadyStatus'
+ *       500:
+ *         $ref: '#/components/responses/InternalError'
+ */
 healthRouter.get('/ready', (req, res, next) => {
   try {
     if (!config.databaseUrl) {

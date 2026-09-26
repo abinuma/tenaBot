@@ -22,15 +22,180 @@ const staffRouter = Router();
 
 staffRouter.use(authenticate, authorize('SUPER_ADMIN'));
 
+/**
+ * @openapi
+ * /api/v1/staff:
+ *   get:
+ *     tags: [Staff]
+ *     summary: List staff accounts
+ *     description: Paginated staff directory, newest first. Requires SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/PageParam'
+ *       - $ref: '#/components/parameters/LimitParam'
+ *     responses:
+ *       200:
+ *         description: A page of staff accounts.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StaffListEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ */
 staffRouter.get('/', validate(listStaffSchema, 'query'), list);
+/**
+ * @openapi
+ * /api/v1/staff:
+ *   post:
+ *     tags: [Staff]
+ *     summary: Create a staff account
+ *     description: >
+ *       Creates the account with the given roles and writes a `STAFF_CREATED` audit
+ *       entry. Passwords must be 12 to 128 characters. Requires SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/StaffCreateRequest'
+ *     responses:
+ *       201:
+ *         description: The created staff account.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StaffEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       409:
+ *         $ref: '#/components/responses/Conflict'
+ */
 staffRouter.post('/', validate(createStaffSchema), create);
+/**
+ * @openapi
+ * /api/v1/staff/{id}:
+ *   put:
+ *     tags: [Staff]
+ *     summary: Update a staff account
+ *     description: >
+ *       Updates the email, name and/or replaces the role set, then writes a
+ *       `STAFF_UPDATED` audit entry. A Super Admin cannot remove their own
+ *       SUPER_ADMIN role. Requires SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/StaffUpdateRequest'
+ *     responses:
+ *       200:
+ *         description: The updated staff account.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StaffEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       409:
+ *         $ref: '#/components/responses/Conflict'
+ */
 staffRouter.put('/:id', validate(staffIdParamsSchema, 'params'), validate(updateStaffSchema), update);
+/**
+ * @openapi
+ * /api/v1/staff/{id}/active:
+ *   patch:
+ *     tags: [Staff]
+ *     summary: Activate or deactivate a staff account
+ *     description: >
+ *       Flips the account state and writes a `STAFF_ACTIVATED` or
+ *       `STAFF_DEACTIVATED` audit entry. A Super Admin cannot deactivate their own
+ *       account. Requires SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/StaffActiveUpdateRequest'
+ *     responses:
+ *       200:
+ *         description: The updated staff account.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StaffEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 staffRouter.patch(
   '/:id/active',
   validate(staffIdParamsSchema, 'params'),
   validate(updateStaffActiveSchema),
   setActive
 );
+/**
+ * @openapi
+ * /api/v1/staff/{id}/password:
+ *   put:
+ *     tags: [Staff]
+ *     summary: Reset a staff password
+ *     description: >
+ *       Stores the new password hash, revokes every active session of that staff
+ *       member and writes a `STAFF_PASSWORD_RESET` audit entry. The new password
+ *       must be 12 to 128 characters. Requires SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/PasswordResetRequest'
+ *     responses:
+ *       204:
+ *         description: Password updated and sessions revoked.
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 staffRouter.put(
   '/:id/password',
   validate(staffIdParamsSchema, 'params'),

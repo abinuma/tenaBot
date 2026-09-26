@@ -24,6 +24,37 @@ import {
 const contentRouter = Router();
 const manageContent = [authenticate, authorize('CONTENT_MANAGER', 'SUPER_ADMIN')];
 
+/**
+ * @openapi
+ * /api/v1/content/published:
+ *   get:
+ *     tags: [Content]
+ *     summary: List published content for the bot
+ *     description: >
+ *       Returns PUBLISHED content of one category with a PUBLISHED translation in
+ *       the requested language, newest publication first. The language must
+ *       reference an active language. Rate limited to 100 requests per minute per IP.
+ *     security:
+ *       - BotApiKey: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/CategoryIdQueryParam'
+ *       - $ref: '#/components/parameters/LangParam'
+ *       - $ref: '#/components/parameters/PageParam'
+ *       - $ref: '#/components/parameters/LimitParam'
+ *     responses:
+ *       200:
+ *         description: A page of published content.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PublishedContentListEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       429:
+ *         $ref: '#/components/responses/RateLimited'
+ */
 contentRouter.get(
   '/published',
   botRateLimiter,
@@ -32,9 +63,136 @@ contentRouter.get(
   listPublished
 );
 
+/**
+ * @openapi
+ * /api/v1/content:
+ *   get:
+ *     tags: [Content]
+ *     summary: List all content
+ *     description: >
+ *       Admin listing of every content item regardless of status, most recently
+ *       updated first, each with its category reference and all translations.
+ *       Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/PageParam'
+ *       - $ref: '#/components/parameters/LimitParam'
+ *     responses:
+ *       200:
+ *         description: A page of content items.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ContentListEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ */
 contentRouter.get('/', ...manageContent, validate(listContentSchema, 'query'), list);
+/**
+ * @openapi
+ * /api/v1/content:
+ *   post:
+ *     tags: [Content]
+ *     summary: Create content
+ *     description: >
+ *       Creates a DRAFT content item authored by the calling staff member, with at
+ *       least one translation whose language codes must be unique, and writes a
+ *       `CONTENT_CREATED` audit entry. Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/ContentCreateRequest'
+ *     responses:
+ *       201:
+ *         description: The created content item.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ContentEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ */
 contentRouter.post('/', ...manageContent, validate(createContentSchema), create);
+/**
+ * @openapi
+ * /api/v1/content/{id}:
+ *   get:
+ *     tags: [Content]
+ *     summary: Get a content item
+ *     description: >
+ *       Returns one content item with its category reference and all translations.
+ *       Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     responses:
+ *       200:
+ *         description: The requested content item.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ContentEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 contentRouter.get('/:id', ...manageContent, validate(contentIdParamsSchema, 'params'), get);
+/**
+ * @openapi
+ * /api/v1/content/{id}:
+ *   put:
+ *     tags: [Content]
+ *     summary: Update a content item
+ *     description: >
+ *       Reassigns the content to another category and writes a `CONTENT_UPDATED`
+ *       audit entry with the changed fields. Translations are managed through the
+ *       translations endpoints. At least one field must be provided. Requires
+ *       CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/ContentUpdateRequest'
+ *     responses:
+ *       200:
+ *         description: The updated content item.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ContentEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 contentRouter.put(
   '/:id',
   ...manageContent,
@@ -42,6 +200,55 @@ contentRouter.put(
   validate(updateContentSchema),
   update
 );
+/**
+ * @openapi
+ * /api/v1/content/{id}/status:
+ *   put:
+ *     tags: [Content]
+ *     summary: Move content through the publication workflow
+ *     description: >
+ *       Applies a status transition and writes a `CONTENT_STATUS_CHANGED` audit entry.
+ *       Only these transitions are allowed, and the calling staff account must hold
+ *       one of the listed roles:
+ *
+ *       | From | To | Roles |
+ *       | --- | --- | --- |
+ *       | DRAFT | UNDER_REVIEW | CONTENT_MANAGER, SUPER_ADMIN |
+ *       | UNDER_REVIEW | APPROVED | HEALTH_REVIEWER, SUPER_ADMIN |
+ *       | UNDER_REVIEW | REJECTED (stored as DRAFT) | HEALTH_REVIEWER, SUPER_ADMIN |
+ *       | APPROVED | PUBLISHED | CONTENT_MANAGER, SUPER_ADMIN |
+ *       | PUBLISHED | UNPUBLISHED | CONTENT_MANAGER, SUPER_ADMIN |
+ *       | PUBLISHED | ARCHIVED | CONTENT_MANAGER, SUPER_ADMIN |
+ *       | UNPUBLISHED | DRAFT | CONTENT_MANAGER, SUPER_ADMIN |
+ *
+ *       Approving records `reviewerId` and `reviewedAt`; publishing records
+ *       `publishedAt`; rejecting clears the review fields.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/ContentStatusUpdateRequest'
+ *     responses:
+ *       200:
+ *         description: The content item after the transition.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ContentEnvelope'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 contentRouter.put(
   '/:id/status',
   authenticate,
@@ -49,6 +256,31 @@ contentRouter.put(
   validate(updateContentStatusSchema),
   updateStatus
 );
+/**
+ * @openapi
+ * /api/v1/content/{id}:
+ *   delete:
+ *     tags: [Content]
+ *     summary: Delete a content item
+ *     description: >
+ *       Deletes the content item with all of its translations and writes a
+ *       `CONTENT_DELETED` audit entry. Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     responses:
+ *       204:
+ *         description: The content item was deleted.
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ */
 contentRouter.delete('/:id', ...manageContent, validate(contentIdParamsSchema, 'params'), remove);
 
 export default contentRouter;

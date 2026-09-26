@@ -1,0 +1,32 @@
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'node:url';
+
+dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
+
+const required = ['TELEGRAM_BOT_TOKEN', 'API_BASE_URL', 'BOT_API_KEY'];
+const missing = required.filter(name => !process.env[name]?.trim());
+
+if (missing.length > 0) {
+  throw new Error(`Missing required bot environment variable(s): ${missing.join(', ')}`);
+}
+
+let apiBaseUrl;
+try {
+  apiBaseUrl = new URL(process.env.API_BASE_URL.trim());
+  if (!['http:', 'https:'].includes(apiBaseUrl.protocol)) throw new Error('Unsupported protocol');
+} catch {
+  throw new Error('API_BASE_URL must be a valid http or https URL');
+}
+
+const config = Object.freeze({
+  telegramBotToken: process.env.TELEGRAM_BOT_TOKEN.trim(),
+  apiBaseUrl: apiBaseUrl.toString().replace(/\/$/, ''),
+  botApiKey: process.env.BOT_API_KEY.trim(),
+  apiTimeoutMs: Number(process.env.API_TIMEOUT_MS || 10_000),
+});
+
+if (!Number.isInteger(config.apiTimeoutMs) || config.apiTimeoutMs < 1) {
+  throw new Error('API_TIMEOUT_MS must be a positive integer');
+}
+
+export default config;

@@ -6,6 +6,7 @@ import requestLogger from './middleware/requestLogger.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 import healthRouter from './health.js';
 import apiRouter from './routes.js';
+import { setupSwagger } from './config/swaggerMiddleware.js';
 
 const app = express();
 
@@ -26,6 +27,8 @@ app.use(
 
 app.use(express.json({ limit: '1mb' }));
 app.use(requestLogger);
+
+setupSwagger(app);
 
 app.use(healthRouter); // GET /health, GET /ready
 app.use('/api/v1', apiRouter);

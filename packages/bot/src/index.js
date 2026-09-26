@@ -1,18 +1,10 @@
 import { Telegraf, Markup } from 'telegraf';
-import dotenv from 'dotenv';
+import config from './config.js';
+import apiClient from './apiClient.js';
+import userContext from './middleware/userContext.js';
 import healthContent from './data/healthInfo.js';
-
-dotenv.config();
-
-const LANGUAGES = {
-  en: 'English',
-  am: 'አማርኛ',
-  om: 'Afaan Oromo',
-  sid: 'Sidama',
-  ti: 'Tigrigna',
-  kam: 'Kambatissa',
-  wol: 'Wolaita',
-};
+import registerStartHandler from './handlers/start.js';
+import { registerLanguageHandlers, showLanguageMenu } from './handlers/language.js';
 
 const TOPIC_KEYS = [
   'menstrualCycle',
@@ -22,48 +14,19 @@ const TOPIC_KEYS = [
   'products',
 ];
 
-const userLanguages = {};
-
 function getUserLang(ctx) {
-  const chatId = ctx.chat?.id || ctx.from?.id;
-  return userLanguages[chatId] || 'en';
+  return ctx.state.user?.langCode || 'en';
 }
 
-const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN);
+const bot = new Telegraf(config.telegramBotToken);
 
 // Persistent keyboard underneath text input
 const persistentKeyboard = Markup.keyboard([['🌐 Language / ቋንቋ', '📚 Learn']]).resize();
 
-bot.start(async ctx => {
-  try {
-    await ctx.replyWithPhoto(
-      { source: './assets/tena.jpg' },
-      {
-        caption: 'Welcome to TenaLink, your Health Education Bot.',
-        ...persistentKeyboard,
-      }
-    );
-  } catch {
-    // Fallback if image fails
-    await ctx.reply('Welcome to TenaLink, your Health Education Bot.', persistentKeyboard);
-  }
-});
-
-// Handlers for persistent keyboard buttons
-bot.hears('🌐 Language / ቋንቋ', ctx => showLanguageMenu(ctx));
+bot.use(userContext);
+registerStartHandler(bot, { persistentKeyboard, showLanguageMenu });
+registerLanguageHandlers(bot, { persistentKeyboard });
 bot.hears('📚 Learn', ctx => showLearnMenu(ctx));
-
-// Function to show language menu
-function showLanguageMenu(ctx) {
-  const buttons = Object.entries(LANGUAGES).map(([code, name]) => [
-    Markup.button.callback(name, `set_lang_${code}`),
-  ]);
-  // Use inline buttons for language options
-  return ctx.reply(
-    'Please select your language:\nእባክዎ ቋንቋዎን ይምረጡ፡',
-    Markup.inlineKeyboard(buttons)
-  );
-}
 
 // Function to show learn menu
 function showLearnMenu(ctx) {
@@ -80,11 +43,6 @@ function showLearnMenu(ctx) {
 }
 
 // Inline callbacks for backwards compatibility and menu navigation
-bot.action('lang_menu', ctx => {
-  ctx.answerCbQuery().catch(() => {});
-  showLanguageMenu(ctx);
-});
-
 bot.action('learn', ctx => {
   ctx.answerCbQuery().catch(() => {});
   showLearnMenu(ctx);
@@ -98,18 +56,6 @@ bot.action('main_menu', ctx => {
   );
 });
 
-bot.action(/^set_lang_(.+)$/, ctx => {
-  const langCode = ctx.match[1];
-  const chatId = ctx.chat?.id || ctx.from?.id;
-  userLanguages[chatId] = langCode;
-
-  ctx.answerCbQuery(`Language set to ${LANGUAGES[langCode]}`).catch(() => {});
-  ctx.reply(
-    `Language changed to ${LANGUAGES[langCode]}.\n\nWelcome to TenaLink Health Education Bot.`,
-    persistentKeyboard
-  );
-});
-
 bot.action(/^topic_(.+)$/, ctx => {
   const topicKey = ctx.match[1];
   const lang = getUserLang(ctx);
@@ -118,7 +64,7 @@ bot.action(/^topic_(.+)$/, ctx => {
 
   if (lang !== 'en' && lang !== 'am') {
     const topicNameEn = healthContent['en'][topicKey].title;
-    const langName = LANGUAGES[lang];
+    const langName = lang;
     ctx.reply(
       `Content under ${topicNameEn} is coming soon in ${langName}.`,
       Markup.inlineKeyboard([
@@ -174,14 +120,29 @@ bot.catch((err, ctx) => {
   console.error(`Ooops, encountered an error for ${ctx.updateType}`, err);
 });
 
-bot
-  .launch()
-  .then(() => {
-    console.log('TenaLink Health Education Bot started successfully.');
-  })
-  .catch(err => {
-    console.error('Failed to start the bot:', err);
-  });
+let stopping = false;
 
-process.once('SIGINT', () => bot.stop('SIGINT'));
-process.once('SIGTERM', () => bot.stop('SIGTERM'));
+async function shutdown(signal) {
+  if (stopping) return;
+  stopping = true;
+  console.info(`Stopping TenaLink bot (${signal}).`);
+  bot.stop(signal);
+}
+
+process.once('SIGINT', () => void shutdown('SIGINT'));
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
+
+const apiHealthy = await apiClient.health();
+if (apiHealthy) {
+  console.info('TenaLink API health check passed.');
+} else {
+  console.warn('TenaLink API is unavailable; the bot will start and API-backed actions may fail.');
+}
+
+try {
+  await bot.launch();
+  console.info('TenaLink Health Education Bot started successfully.');
+} catch (error) {
+  console.error('Failed to start the bot:', error);
+  process.exitCode = 1;
+}
