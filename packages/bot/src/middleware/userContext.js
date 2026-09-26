@@ -1,6 +1,9 @@
 import { ApiClientError } from '../apiClient.js';
 import apiClient from '../apiClient.js';
 import { MAX_TRACKED_CHATS } from '../utils/constants.js';
+import { createLogger } from '../utils/logger.js';
+
+const log = createLogger('user-context');
 
 const usersByChatId = new Map();
 
@@ -59,9 +62,7 @@ export async function userContext(ctx, next) {
     ctx.state.user = user;
   } catch (error) {
     noteFailure();
-    console.warn(
-      `Could not load the profile for chat ${telegramChatId}: ${error?.message ?? error}`
-    );
+    log.warn({ err: error }, 'Could not load user context; API retry is temporarily backed off');
   }
 
   return next();

@@ -12,6 +12,7 @@ export const LANGUAGES_CACHE_MS = 5 * 60 * 1000;
 
 export const TELEGRAM_MESSAGE_LIMIT = 4096;
 export const TELEGRAM_CALLBACK_DATA_LIMIT = 64;
+export const TELEGRAM_SEND_INTERVAL_MS = 1000;
 
 export const WELCOME_IMAGE_PATH = fileURLToPath(new URL('../assets/tena.jpg', import.meta.url));
 

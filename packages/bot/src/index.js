@@ -9,6 +9,9 @@ import { registerContentHandlers } from './handlers/content.js';
 import { registerQuestionHandlers } from './handlers/question.js';
 import { registerAssistanceHandlers } from './handlers/assistance.js';
 import { registerProfileHandlers } from './handlers/profile.js';
+import { createLogger } from './utils/logger.js';
+
+const log = createLogger('runtime');
 
 const bot = new Telegraf(config.telegramBotToken);
 
@@ -27,15 +30,13 @@ let stopping = false;
 function shutdown(signal) {
   if (stopping) return;
   stopping = true;
-  console.info(`Stopping TenaLink bot (${signal}).`);
+  log.info({ signal }, 'Stopping TenaLink bot');
 
   try {
     bot.stop(signal);
   } catch (error) {
-    console.warn('Bot was not running, nothing to stop:', error?.message ?? error);
+    log.warn({ err: error }, 'Bot was not running when shutdown was requested');
   }
-
-  process.exit(0);
 }
 
 process.once('SIGINT', () => shutdown('SIGINT'));
@@ -43,15 +44,15 @@ process.once('SIGTERM', () => shutdown('SIGTERM'));
 
 const apiHealthy = await apiClient.health();
 if (apiHealthy) {
-  console.info('TenaLink API health check passed.');
+  log.info('TenaLink API health check passed');
 } else {
-  console.warn('TenaLink API is unavailable; the bot will start and API-backed actions may fail.');
+  log.warn('TenaLink API is unavailable; bot will start and API-backed actions may fail');
 }
 
 try {
   await bot.launch();
-  console.info('TenaLink Health Education Bot started successfully.');
+  log.info('TenaLink Health Education Bot started successfully');
 } catch (error) {
-  console.error('Failed to start the bot:', error);
+  log.fatal({ err: error }, 'Failed to start the bot');
   process.exitCode = 1;
 }

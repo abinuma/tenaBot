@@ -20,6 +20,10 @@ import {
   FALLBACK_LANGUAGE_LABEL,
 } from '../utils/constants.js';
 import { getLanguageName } from '../utils/languages.js';
+import { replySequentially } from '../utils/telegram.js';
+import { createLogger } from '../utils/logger.js';
+
+const log = createLogger('content');
 import {
   formatContentListMessage,
   formatContentMessage,
@@ -34,7 +38,7 @@ import {
 
 function answerQuietly(ctx, text) {
   return ctx.answerCbQuery(text).catch(error => {
-    console.warn('Failed to answer the callback query:', error?.message ?? error);
+    log.warn({ err: error }, 'Failed to answer a callback query');
   });
 }
 
@@ -186,8 +190,7 @@ export async function showContentItem(ctx, contentId) {
   });
 
   const chunks = splitForTelegram(formatContentMessage(content));
-  await ctx.reply(chunks[0], keyboard);
-  for (const chunk of chunks.slice(1)) await ctx.reply(chunk);
+  await replySequentially(ctx, chunks, keyboard);
 }
 
 export function showMainMenu(ctx) {

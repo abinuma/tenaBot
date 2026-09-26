@@ -6,7 +6,7 @@ import { BUTTON } from '../utils/constants.js';
 
 const ACCEPT_QUESTION = 'question_disclaimer_accept';
 const CANCEL_QUESTION = 'question_disclaimer_cancel';
-const QUESTION_MAX_LENGTH = 5_000;
+const QUESTION_MAX_LENGTH = 4_096;
 
 function sessionOf(ctx) {
   return getChatSession(ctx.chat?.id) ?? {};
@@ -68,7 +68,7 @@ export function registerQuestionHandlers(bot, { healthDisclaimer }) {
       const body = ctx.message.text.trim();
       if (!body) return ctx.reply('Please type a question, or use /cancel to stop.');
       if (body.length > QUESTION_MAX_LENGTH) {
-        return ctx.reply('Your question is too long. Please keep it under 5,000 characters.');
+        return ctx.reply('Your question is too long. Please keep it under 4,096 characters.');
       }
 
       await apiClient.createQuestion({

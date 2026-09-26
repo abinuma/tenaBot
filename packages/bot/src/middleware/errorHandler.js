@@ -1,4 +1,7 @@
 import { ApiClientError } from '../apiClient.js';
+import { createLogger } from '../utils/logger.js';
+
+const log = createLogger('errors');
 
 export const FRIENDLY_ERROR =
   'Sorry, TenaLink cannot reach its service right now. Please try again in a moment. 🙏';
@@ -30,12 +33,12 @@ export async function replySafely(ctx, text, extra) {
   try {
     await ctx.reply(text, extra);
   } catch (sendError) {
-    console.warn('Failed to send a message to Telegram:', sendError?.message ?? sendError);
+    log.warn({ err: sendError }, 'Failed to send a Telegram reply');
   }
 }
 
 export function friendlyErrorHandler(error, ctx) {
-  console.error(`Bot error while handling ${ctx?.updateType ?? 'unknown'}:`, error);
+  log.error({ err: error, updateType: ctx?.updateType ?? 'unknown' }, 'Unhandled bot update error');
   return replySafely(ctx, describeApiError(error));
 }
 
@@ -45,7 +48,7 @@ export function withFriendlyErrors(handler) {
     try {
       return await handler(ctx, next);
     } catch (error) {
-      console.error(`Bot error while handling ${ctx?.updateType ?? 'unknown'}:`, error);
+      log.error({ err: error, updateType: ctx?.updateType ?? 'unknown' }, 'Bot handler failed');
       return replySafely(ctx, describeApiError(error));
     }
   };

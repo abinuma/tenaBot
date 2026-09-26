@@ -1,6 +1,9 @@
 import persistentKeyboard from '../keyboards/persistent.js';
 import { WELCOME_IMAGE_PATH } from '../utils/constants.js';
 import { replySafely } from '../middleware/errorHandler.js';
+import { createLogger } from '../utils/logger.js';
+
+const log = createLogger('start');
 
 const WELCOME_TEXT = 'Welcome to TenaLink, your Health Education Bot. Please choose your language.';
 
@@ -12,7 +15,7 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
         ...persistentKeyboard,
       });
     } catch (error) {
-      console.warn('Could not send the welcome image:', error?.message ?? error);
+      log.warn({ err: error }, 'Could not send the welcome image');
       await replySafely(ctx, WELCOME_TEXT, persistentKeyboard);
     }
 
@@ -21,7 +24,7 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
     try {
       await showLanguageMenu(ctx);
     } catch (error) {
-      console.error('Could not show the language menu:', error);
+      log.error({ err: error }, 'Could not show the language menu');
       await replySafely(
         ctx,
         'The language list is unavailable right now. Please try again in a moment. 🙏'

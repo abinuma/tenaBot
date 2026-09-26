@@ -18,12 +18,19 @@ try {
   throw new Error('API_BASE_URL must be a valid http or https URL');
 }
 
+const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
+const logLevel = process.env.LOG_LEVEL?.trim() || 'info';
+if (!LOG_LEVELS.includes(logLevel)) {
+  throw new Error(`LOG_LEVEL must be one of: ${LOG_LEVELS.join(', ')}`);
+}
+
 const config = Object.freeze({
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN.trim(),
   apiBaseUrl: apiBaseUrl.toString().replace(/\/$/, ''),
   botApiKey: process.env.BOT_API_KEY.trim(),
   healthDisclaimer: process.env.HEALTH_DISCLAIMER.trim(),
   apiTimeoutMs: Number(process.env.API_TIMEOUT_MS || 10_000),
+  logLevel,
 });
 
 if (!Number.isInteger(config.apiTimeoutMs) || config.apiTimeoutMs < 1) {
