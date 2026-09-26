@@ -1,0 +1,33 @@
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import AppLayout from './components/layout/AppLayout.jsx';
+import ProtectedRoute from './components/layout/ProtectedRoute.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Forbidden from './pages/Forbidden.jsx';
+import Login from './pages/Login.jsx';
+import PlaceholderPage from './pages/PlaceholderPage.jsx';
+
+const workspaceRoles = {
+  content: ['CONTENT_MANAGER', 'HEALTH_REVIEWER', 'SUPER_ADMIN'],
+  questions: ['SUPPORT_AGENT', 'SUPER_ADMIN'],
+  categories: ['CONTENT_MANAGER', 'SUPER_ADMIN'],
+  staff: ['SUPER_ADMIN'],
+  languages: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR', 'HEALTH_REVIEWER', 'ANALYST'],
+  'audit-logs': ['SUPER_ADMIN', 'ANALYST'],
+};
+
+export const router = createBrowserRouter([
+  { path: '/login', element: <Login /> },
+  { path: '/forbidden', element: <Forbidden /> },
+  {
+    element: <ProtectedRoute />,
+    children: [{ element: <AppLayout />, children: [
+      { index: true, element: <Dashboard /> },
+      ...Object.entries(workspaceRoles).map(([path, roles]) => ({
+        path,
+        element: <ProtectedRoute roles={roles} />,
+        children: [{ index: true, element: <PlaceholderPage /> }],
+      })),
+      { path: '*', element: <Navigate to="/" replace /> },
+    ] }],
+  },
+]);
