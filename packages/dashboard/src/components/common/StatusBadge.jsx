@@ -6,5 +6,11 @@ const STATUS_LABELS = Object.freeze({
 
 export default function StatusBadge({ status }) {
   const normalized = String(status ?? 'UNKNOWN').toUpperCase();
-  return <span className={`status-badge status-${normalized.toLowerCase().replaceAll('_', '-')}`}>{STATUS_LABELS[normalized] ?? normalized.replaceAll('_', ' ')}</span>;
+  const tones = {
+    PUBLISHED: 'bg-emerald-50 text-emerald-800', APPROVED: 'bg-emerald-50 text-emerald-800', ANSWERED: 'bg-emerald-50 text-emerald-800', ACTIVE: 'bg-emerald-50 text-emerald-800',
+    UNDER_REVIEW: 'bg-amber-50 text-amber-800', PENDING: 'bg-amber-50 text-amber-800',
+    REJECTED: 'bg-rose-50 text-rose-800', ESCALATED: 'bg-rose-50 text-rose-800',
+    ARCHIVED: 'bg-slate-100 text-slate-600', UNPUBLISHED: 'bg-slate-100 text-slate-600', INACTIVE: 'bg-slate-100 text-slate-600',
+  };
+  return <span className={`inline-flex min-h-[22px] items-center whitespace-nowrap rounded-full px-2 text-[9px] font-bold ${tones[normalized] ?? 'bg-slate-100 text-slate-600'}`}>{STATUS_LABELS[normalized] ?? normalized.replaceAll('_', ' ')}</span>;
 }

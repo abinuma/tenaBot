@@ -1,18 +1,18 @@
 export function FormField({ label, id, hint, error, className = '', children, ...props }) {
   return (
-    <div className={`form-field ${className}`}>
-      <label htmlFor={id}>{label}</label>
-      {children ?? <input id={id} aria-invalid={Boolean(error)} aria-describedby={[hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined} {...props} />}
-      {hint && <small id={`${id}-hint`}>{hint}</small>}
-      {error && <small id={`${id}-error`} className="field-error" role="alert">{error}</small>}
+    <div className={`grid gap-1.5 ${className}`}>
+      <label className="text-[11px] font-bold text-slate-700" htmlFor={id}>{label}</label>
+      {children ?? <input className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50" id={id} aria-invalid={Boolean(error)} aria-describedby={[hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined} {...props} />}
+      {hint && <small className="text-[10px] leading-relaxed text-slate-400" id={`${id}-hint`}>{hint}</small>}
+      {error && <small id={`${id}-error`} className="text-[10px] text-rose-700" role="alert">{error}</small>}
     </div>
   );
 }
 
 export function SelectField({ label, id, options, placeholder, ...props }) {
-  return <FormField label={label} id={id}><select id={id} {...props}>{placeholder && <option value="">{placeholder}</option>}{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></FormField>;
+  return <FormField label={label} id={id}><select className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50" id={id} {...props}>{placeholder && <option value="">{placeholder}</option>}{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></FormField>;
 }
 
 export function TextAreaField({ label, id, ...props }) {
-  return <FormField label={label} id={id}><textarea id={id} {...props} /></FormField>;
+  return <FormField label={label} id={id}><textarea className="min-h-24 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50" id={id} {...props} /></FormField>;
 }

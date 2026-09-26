@@ -12,7 +12,7 @@ function formatDate(value) {
 }
 
 function ResourceError({ error, retry }) {
-  return <div className="resource-error" role="alert"><span>{error?.message || 'This summary is temporarily unavailable.'}</span><button type="button" onClick={retry}>Retry</button></div>;
+  return <div className="mt-4 grid gap-1 text-[10px] leading-relaxed text-rose-700" role="alert"><span>{error?.message || 'This summary is temporarily unavailable.'}</span><button className="w-fit p-0 text-[10px] font-bold text-brand-700 hover:underline" type="button" onClick={retry}>Retry</button></div>;
 }
 
 export default function Dashboard() {
@@ -31,15 +31,15 @@ export default function Dashboard() {
   const greeting = staff?.name?.trim().split(/\s+/)[0] || 'there';
 
   const contentColumns = useMemo(() => [
-    { key: 'title', label: 'Content item', render: item => <span className="table-primary">{item.translations?.[0]?.title || 'Untitled content'}</span> },
+    { key: 'title', label: 'Content item', render: item => <span className="text-[11px] font-semibold text-slate-700">{item.translations?.[0]?.title || 'Untitled content'}</span> },
     { key: 'category', label: 'Category', render: item => item.category?.slug || 'Unassigned' },
     { key: 'status', label: 'Status', render: item => <StatusBadge status={item.status} /> },
     { key: 'updatedAt', label: 'Last updated', render: item => formatDate(item.updatedAt) },
   ], []);
 
   const questionColumns = useMemo(() => [
-    { key: 'question', label: 'Question', render: item => <span className="table-primary question-preview">{item.body}</span> },
-    { key: 'language', label: 'Language', render: item => <span className="language-code">{item.langCode?.toUpperCase() || '—'}</span> },
+    { key: 'question', label: 'Question', render: item => <span className="block max-w-[440px] overflow-hidden text-ellipsis whitespace-nowrap text-[11px] font-semibold text-slate-700">{item.body}</span> },
+    { key: 'language', label: 'Language', render: item => <span className="text-[10px] font-bold tracking-wide text-slate-600">{item.langCode?.toUpperCase() || '—'}</span> },
     { key: 'createdAt', label: 'Received', render: item => formatDate(item.createdAt) },
   ], []);
 
@@ -54,46 +54,46 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="dashboard-page">
-      <section className="welcome-row">
+    <div>
+      <section className="relative flex min-h-[235px] items-center overflow-hidden rounded-[18px] bg-[#eaf4f1] px-6 py-8 sm:min-h-[248px] sm:px-11 sm:py-10">
         <div>
-          <p className="eyebrow">TENALINK ADMINISTRATION</p>
-          <h1>Welcome, {greeting}.<br /><span>Your work matters.</span></h1>
-          <p className="welcome-copy">A shared space for the people bringing trusted, multilingual health information to more communities.</p>
+          <p className="mb-3 text-[9px] font-extrabold tracking-[1.65px] text-brand-600">TENALINK ADMINISTRATION</p>
+          <h1 className="m-0 font-serif text-[32px] font-medium leading-[1.11] tracking-tight text-[#172c37] sm:text-[43px]">Welcome, {greeting}.<br /><span className="text-brand-600">Your work matters.</span></h1>
+          <p className="mt-3.5 max-w-[430px] text-xs leading-relaxed text-[#64776f]">A shared space for the people bringing trusted, multilingual health information to more communities.</p>
         </div>
-        <div className="welcome-art" aria-hidden="true">
-          <div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" />
-          <div className="art-card"><span className="art-spark">✳</span><span className="art-line line-long" /><span className="art-line" /><div className="art-check">✓</div></div>
-          <span className="art-leaf leaf-one">✦</span><span className="art-leaf leaf-two">✧</span>
+        <div className="pointer-events-none absolute -right-40 top-0 h-full w-[340px] opacity-30 sm:right-0 sm:opacity-80" aria-hidden="true">
+          <div className="absolute left-2.5 top-7 h-[185px] w-[310px] rotate-[-25deg] rounded-[50%] border border-[#c7e2da]" /><div className="absolute left-[42px] top-[54px] h-[145px] w-[245px] rotate-[-25deg] rounded-[50%] border border-[#c7e2da]" />
+          <div className="absolute left-[118px] top-[50px] h-[139px] w-[111px] rotate-[7deg] rounded-xl bg-white p-4 shadow-xl"><span className="mb-4 block text-xl text-emerald-600">✳</span><span className="mb-2 block h-1 w-20 rounded-full bg-slate-100" /><span className="block h-1 w-14 rounded-full bg-slate-100" /><div className="absolute -right-3 bottom-5 grid h-8 w-8 place-items-center rounded-full border-4 border-[#eaf4f1] bg-brand-500 text-xs text-white">✓</div></div>
+          <span className="absolute right-4 top-12 text-3xl text-emerald-700">✦</span><span className="absolute bottom-8 left-12 text-3xl text-emerald-700">✧</span>
         </div>
       </section>
 
-      <section className="overview-heading">
-        <div><p className="eyebrow">YOUR WORKSPACE</p><h2>Today at TenaLink</h2></div>
-        <button type="button" className="button-secondary" onClick={refreshAll}>↻ <span>Refresh overview</span></button>
+      <section className="mb-4 mt-7 flex items-end justify-between gap-3 sm:mb-5 sm:mt-9">
+        <div><p className="mb-1.5 text-[9px] font-extrabold tracking-[1.65px] text-brand-600">YOUR WORKSPACE</p><h2 className="m-0 font-serif text-xl font-medium tracking-tight text-slate-700 sm:text-[22px]">Today at TenaLink</h2></div>
+        <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:border-brand-100 hover:bg-brand-50/40 hover:text-brand-700 sm:px-3" onClick={refreshAll}>↻ <span className="hidden sm:inline">Refresh overview</span></button>
       </section>
 
       {metrics.length > 0 ? (
-        <section className="metric-grid" aria-label="Workspace summary">
-          {metrics.map(metric => <article className={`metric-card metric-${metric.tone}`} key={metric.label}>
-            <div className="metric-top"><span>{metric.label}</span><span className="metric-icon" aria-hidden="true">{metric.icon}</span></div>
-            {metric.error ? <ResourceError error={metric.error} retry={() => (metric.label === 'Content items' ? content.reload() : metric.label === 'Categories' ? categories.reload() : questions.reload()).catch(() => {})} /> : <><strong className="metric-value">{metric.loading ? <span className="skeleton skeleton-value" /> : metric.value.toLocaleString()}</strong><span className="metric-note">{metric.note}</span></>}
+        <section className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3.5" aria-label="Workspace summary">
+          {metrics.map(metric => <article className="flex min-h-[112px] flex-col rounded-xl border border-slate-200 bg-white p-4 sm:min-h-[130px] sm:p-[18px]" key={metric.label}>
+            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500"><span>{metric.label}</span><span className={`grid h-[30px] w-[30px] place-items-center rounded-lg text-base ${metric.tone === 'peach' ? 'bg-orange-50 text-orange-800' : metric.tone === 'blue' ? 'bg-sky-50 text-sky-800' : 'bg-brand-50 text-brand-700'}`} aria-hidden="true">{metric.icon}</span></div>
+            {metric.error ? <ResourceError error={metric.error} retry={() => (metric.label === 'Content items' ? content.reload() : metric.label === 'Categories' ? categories.reload() : questions.reload()).catch(() => {})} /> : <><strong className="mt-3 font-serif text-[27px] font-semibold leading-none text-slate-700">{metric.loading ? <span className="inline-block h-6 w-14 animate-pulse rounded bg-slate-100" /> : metric.value.toLocaleString()}</strong><span className="mt-1.5 text-[10px] text-slate-400">{metric.note}</span></>}
           </article>)}
         </section>
-      ) : <section className="welcome-permission-note">Your account is active. Your workspace summaries will appear here as your staff responsibilities are assigned.</section>}
+      ) : <section className="rounded-xl border border-slate-200 bg-white p-5 text-xs leading-relaxed text-slate-500">Your account is active. Your workspace summaries will appear here as your staff responsibilities are assigned.</section>}
 
-      <section className="overview-tables">
-        {canManageContent && <article className="panel-card">
-          <div className="panel-heading"><div><p className="eyebrow">CONTENT WORKFLOW</p><h2>Recently updated content</h2></div><Link to="/content" className="text-link">View all <span aria-hidden="true">→</span></Link></div>
+      <section className="mt-5 grid gap-4">
+        {canManageContent && <article className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 pb-1.5 pt-4 sm:px-5 sm:pt-5">
+          <div className="mb-3 flex items-center justify-between gap-3"><div><p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">CONTENT WORKFLOW</p><h2 className="m-0 max-w-[210px] font-serif text-[15px] font-medium text-slate-700 sm:max-w-none sm:text-[17px]">Recently updated content</h2></div><Link to="/content" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-brand-700 hover:underline sm:text-[11px]">View all <span aria-hidden="true">→</span></Link></div>
           <DataTable columns={contentColumns} rows={contentItems} loading={content.loading} error={content.error} onRetry={() => content.reload().catch(() => {})} emptyTitle="No content yet" emptyDescription="Content records will show up here once they’re created." />
         </article>}
-        {canSupportUsers && <article className="panel-card">
-          <div className="panel-heading"><div><p className="eyebrow">SUPPORT QUEUE</p><h2>Questions waiting for a response</h2></div><Link to="/questions" className="text-link">Open queue <span aria-hidden="true">→</span></Link></div>
+        {canSupportUsers && <article className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 pb-1.5 pt-4 sm:px-5 sm:pt-5">
+          <div className="mb-3 flex items-center justify-between gap-3"><div><p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">SUPPORT QUEUE</p><h2 className="m-0 max-w-[210px] font-serif text-[15px] font-medium text-slate-700 sm:max-w-none sm:text-[17px]">Questions waiting for a response</h2></div><Link to="/questions" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-brand-700 hover:underline sm:text-[11px]">Open queue <span aria-hidden="true">→</span></Link></div>
           <DataTable columns={questionColumns} rows={pendingQuestions} loading={questions.loading} error={questions.error} onRetry={() => questions.reload().catch(() => {})} emptyTitle="You’re all caught up" emptyDescription="New pending questions will appear here." />
         </article>}
       </section>
 
-      <section className="principle-banner"><span className="principle-icon" aria-hidden="true">♡</span><div><p className="principle-label">OUR SHARED PRINCIPLE</p><p className="principle-text">Clear information. Respectful support. <span>Every language matters.</span></p></div><span className="banner-decoration" aria-hidden="true">✳</span></section>
+      <section className="relative mt-5 flex min-h-[91px] items-center gap-4 overflow-hidden rounded-xl border border-slate-200 bg-white px-5 py-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-xl text-orange-800" aria-hidden="true">♡</span><div><p className="mb-1.5 text-[8px] font-extrabold tracking-[1.3px] text-amber-900/60">OUR SHARED PRINCIPLE</p><p className="m-0 max-w-[265px] font-serif text-[13px] leading-relaxed text-slate-700 sm:max-w-none sm:text-[15px]">Clear information. Respectful support. <span className="text-brand-600">Every language matters.</span></p></div><span className="pointer-events-none absolute right-7 text-6xl text-emerald-50" aria-hidden="true">✳</span></section>
     </div>
   );
 }
