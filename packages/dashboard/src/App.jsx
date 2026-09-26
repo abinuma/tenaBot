@@ -2,6 +2,8 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import AppLayout from './components/layout/AppLayout.jsx';
 import ProtectedRoute from './components/layout/ProtectedRoute.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Categories from './pages/Categories.jsx';
+import Content from './pages/Content.jsx';
 import Forbidden from './pages/Forbidden.jsx';
 import Login from './pages/Login.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
@@ -25,7 +27,7 @@ export const router = createBrowserRouter([
       ...Object.entries(workspaceRoles).map(([path, roles]) => ({
         path,
         element: <ProtectedRoute roles={roles} />,
-        children: [{ index: true, element: <PlaceholderPage /> }],
+        children: [{ index: true, element: path === 'content' ? <Content /> : path === 'categories' ? <Categories /> : <PlaceholderPage /> }],
       })),
       { path: '*', element: <Navigate to="/" replace /> },
     ] }],

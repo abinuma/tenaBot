@@ -23,6 +23,7 @@ import {
 
 const contentRouter = Router();
 const manageContent = [authenticate, authorize('CONTENT_MANAGER', 'SUPER_ADMIN')];
+const readContent = [authenticate, authorize('CONTENT_MANAGER', 'HEALTH_REVIEWER', 'SUPER_ADMIN')];
 
 /**
  * @openapi
@@ -72,7 +73,7 @@ contentRouter.get(
  *     description: >
  *       Admin listing of every content item regardless of status, most recently
  *       updated first, each with its category reference and all translations.
- *       Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *       Requires CONTENT_MANAGER, HEALTH_REVIEWER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:
@@ -92,7 +93,7 @@ contentRouter.get(
  *       403:
  *         $ref: '#/components/responses/AuthorizationError'
  */
-contentRouter.get('/', ...manageContent, validate(listContentSchema, 'query'), list);
+contentRouter.get('/', ...readContent, validate(listContentSchema, 'query'), list);
 /**
  * @openapi
  * /api/v1/content:
@@ -134,7 +135,7 @@ contentRouter.post('/', ...manageContent, validate(createContentSchema), create)
  *     summary: Get a content item
  *     description: >
  *       Returns one content item with its category reference and all translations.
- *       Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *       Requires CONTENT_MANAGER, HEALTH_REVIEWER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:
@@ -155,7 +156,7 @@ contentRouter.post('/', ...manageContent, validate(createContentSchema), create)
  *       404:
  *         $ref: '#/components/responses/NotFound'
  */
-contentRouter.get('/:id', ...manageContent, validate(contentIdParamsSchema, 'params'), get);
+contentRouter.get('/:id', ...readContent, validate(contentIdParamsSchema, 'params'), get);
 /**
  * @openapi
  * /api/v1/content/{id}:

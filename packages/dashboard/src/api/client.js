@@ -70,6 +70,9 @@ async function parseResponse(response) {
       details: apiError?.details ?? null,
     });
   }
+  if (Object.hasOwn(payload ?? {}, 'meta')) {
+    return { items: payload.data, pagination: payload.meta };
+  }
   return payload?.data ?? payload;
 }
 

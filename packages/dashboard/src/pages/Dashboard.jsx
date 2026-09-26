@@ -23,8 +23,8 @@ export default function Dashboard() {
   const questions = useApiResource('/questions?status=PENDING&page=1&limit=5', { enabled: canSupportUsers });
   const categories = useApiResource('/categories/admin', { enabled: canManageContent, initialValue: [] });
 
-  const contentItems = content.data?.content ?? [];
-  const pendingQuestions = questions.data?.questions ?? [];
+  const contentItems = content.data?.items ?? [];
+  const pendingQuestions = questions.data?.items ?? [];
   const contentTotal = content.data?.pagination?.total ?? 0;
   const questionTotal = questions.data?.pagination?.total ?? 0;
   const categoryTotal = Array.isArray(categories.data) ? categories.data.length : 0;
@@ -77,7 +77,7 @@ export default function Dashboard() {
         <section className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3.5" aria-label="Workspace summary">
           {metrics.map(metric => <article className="flex min-h-[112px] flex-col rounded-xl border border-slate-200 bg-white p-4 sm:min-h-[130px] sm:p-[18px]" key={metric.label}>
             <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500"><span>{metric.label}</span><span className={`grid h-[30px] w-[30px] place-items-center rounded-lg text-base ${metric.tone === 'peach' ? 'bg-orange-50 text-orange-800' : metric.tone === 'blue' ? 'bg-sky-50 text-sky-800' : 'bg-brand-50 text-brand-700'}`} aria-hidden="true">{metric.icon}</span></div>
-            {metric.error ? <ResourceError error={metric.error} retry={() => (metric.label === 'Content items' ? content.reload() : metric.label === 'Categories' ? categories.reload() : questions.reload()).catch(() => {})} /> : <><strong className="mt-3 font-serif text-[27px] font-semibold leading-none text-slate-700">{metric.loading ? <span className="inline-block h-6 w-14 animate-pulse rounded bg-slate-100" /> : metric.value.toLocaleString()}</strong><span className="mt-1.5 text-[10px] text-slate-400">{metric.note}</span></>}
+            {metric.error ? <ResourceError error={metric.error} retry={() => (metric.label === 'Content items' ? content.reload() : metric.label === 'Categories' ? categories.reload() : questions.reload()).catch(() => { })} /> : <><strong className="mt-3 font-serif text-[27px] font-semibold leading-none text-slate-700">{metric.loading ? <span className="inline-block h-6 w-14 animate-pulse rounded bg-slate-100" /> : metric.value.toLocaleString()}</strong><span className="mt-1.5 text-[10px] text-slate-400">{metric.note}</span></>}
           </article>)}
         </section>
       ) : <section className="rounded-xl border border-slate-200 bg-white p-5 text-xs leading-relaxed text-slate-500">Your account is active. Your workspace summaries will appear here as your staff responsibilities are assigned.</section>}
@@ -85,11 +85,11 @@ export default function Dashboard() {
       <section className="mt-5 grid gap-4">
         {canManageContent && <article className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 pb-1.5 pt-4 sm:px-5 sm:pt-5">
           <div className="mb-3 flex items-center justify-between gap-3"><div><p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">CONTENT WORKFLOW</p><h2 className="m-0 max-w-[210px] font-serif text-[15px] font-medium text-slate-700 sm:max-w-none sm:text-[17px]">Recently updated content</h2></div><Link to="/content" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-brand-700 hover:underline sm:text-[11px]">View all <span aria-hidden="true">→</span></Link></div>
-          <DataTable columns={contentColumns} rows={contentItems} loading={content.loading} error={content.error} onRetry={() => content.reload().catch(() => {})} emptyTitle="No content yet" emptyDescription="Content records will show up here once they’re created." />
+          <DataTable columns={contentColumns} rows={contentItems} loading={content.loading} error={content.error} onRetry={() => content.reload().catch(() => { })} emptyTitle="No content yet" emptyDescription="Content records will show up here once they’re created." />
         </article>}
         {canSupportUsers && <article className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 pb-1.5 pt-4 sm:px-5 sm:pt-5">
           <div className="mb-3 flex items-center justify-between gap-3"><div><p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">SUPPORT QUEUE</p><h2 className="m-0 max-w-[210px] font-serif text-[15px] font-medium text-slate-700 sm:max-w-none sm:text-[17px]">Questions waiting for a response</h2></div><Link to="/questions" className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-brand-700 hover:underline sm:text-[11px]">Open queue <span aria-hidden="true">→</span></Link></div>
-          <DataTable columns={questionColumns} rows={pendingQuestions} loading={questions.loading} error={questions.error} onRetry={() => questions.reload().catch(() => {})} emptyTitle="You’re all caught up" emptyDescription="New pending questions will appear here." />
+          <DataTable columns={questionColumns} rows={pendingQuestions} loading={questions.loading} error={questions.error} onRetry={() => questions.reload().catch(() => { })} emptyTitle="You’re all caught up" emptyDescription="New pending questions will appear here." />
         </article>}
       </section>
 

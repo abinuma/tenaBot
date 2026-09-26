@@ -1,0 +1,138 @@
+import { useMemo, useState } from 'react';
+import DataTable from '../components/common/DataTable.jsx';
+import Pagination from '../components/common/Pagination.jsx';
+import StatusBadge from '../components/common/StatusBadge.jsx';
+import { apiRequest } from '../api/client.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
+import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
+
+const LANGUAGES = [
+  { code: 'en', label: 'English' }, { code: 'am', label: 'Amharic' }, { code: 'om', label: 'Afaan Oromo' },
+  { code: 'ti', label: 'Tigrinya' }, { code: 'sid', label: 'Sidama' }, { code: 'ktb', label: 'Kambaata' }, { code: 'wal', label: 'Wolaita' },
+];
+const INITIAL_FORM = { categoryId: '', langCode: 'en', title: '', body: '', mediaUrl: '' };
+const WORKFLOW = {
+  DRAFT: [{ status: 'UNDER_REVIEW', label: 'Submit for review', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] }],
+  UNDER_REVIEW: [{ status: 'APPROVED', label: 'Approve', roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'] }, { status: 'REJECTED', label: 'Request changes', roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'] }],
+  APPROVED: [{ status: 'PUBLISHED', label: 'Publish', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] }],
+  PUBLISHED: [{ status: 'UNPUBLISHED', label: 'Unpublish', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] }, { status: 'ARCHIVED', label: 'Archive', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] }],
+  UNPUBLISHED: [{ status: 'DRAFT', label: 'Return to draft', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] }],
+};
+
+function titleOf(content) { return content.translations?.find(item => item.langCode === 'en')?.title || content.translations?.[0]?.title || 'Untitled content'; }
+
+export default function Content() {
+  const { roles } = useAuth();
+  const canEdit = roles.includes('CONTENT_MANAGER') || roles.includes('SUPER_ADMIN');
+  const canReview = roles.includes('HEALTH_REVIEWER') || roles.includes('SUPER_ADMIN');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [query, setQuery] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(INITIAL_FORM);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const list = usePaginatedResource('/content', { initialPage: 1, limit: 10, enabled: true });
+  const categoryResource = useApiResource('/categories/admin', { enabled: canEdit, initialValue: [] });
+  const categories = Array.isArray(categoryResource.data) ? categoryResource.data : [];
+  const records = list.data?.items ?? [];
+  const visibleRecords = useMemo(() => records.filter(item => {
+    const matchesStatus = !statusFilter || item.status === statusFilter;
+    const haystack = `${titleOf(item)} ${item.category?.slug ?? ''} ${item.translations?.map(t => t.title).join(' ') ?? ''}`.toLowerCase();
+    return matchesStatus && (!query.trim() || haystack.includes(query.trim().toLowerCase()));
+  }), [records, statusFilter, query]);
+  const pagination = list.data?.pagination ?? {};
+
+  function closeForm() { setFormOpen(false); setEditing(null); setForm(INITIAL_FORM); setError(''); }
+
+  function beginCreate() {
+    setEditing(null); setForm({ ...INITIAL_FORM, categoryId: categories[0]?.id ?? '' }); setError(''); setFormOpen(true);
+  }
+
+  function beginEdit(item) {
+    const translation = item.translations?.find(entry => entry.langCode === 'en') ?? item.translations?.[0];
+    setEditing(item);
+    setForm({ categoryId: item.categoryId, langCode: translation?.langCode ?? 'en', title: translation?.title ?? '', body: translation?.body ?? '', mediaUrl: translation?.mediaUrl ?? '' });
+    setError(''); setFormOpen(true);
+  }
+
+  async function saveContent(event) {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      const translationBody = { langCode: form.langCode, title: form.title, body: form.body, mediaUrl: form.mediaUrl || null };
+      if (!editing) {
+        await apiRequest('/content', { method: 'POST', body: { categoryId: form.categoryId, translations: [translationBody] } });
+      } else {
+        if (editing.categoryId !== form.categoryId) await apiRequest(`/content/${editing.id}`, { method: 'PUT', body: { categoryId: form.categoryId } });
+        const existing = editing.translations?.find(entry => entry.langCode === form.langCode);
+        if (existing) {
+          await apiRequest(`/translations/content/${editing.id}/${form.langCode}`, { method: 'PUT', body: { title: form.title, body: form.body, mediaUrl: form.mediaUrl || null } });
+        } else {
+          await apiRequest(`/translations/content/${editing.id}`, { method: 'POST', body: translationBody });
+        }
+      }
+      closeForm(); await list.reload();
+    } catch (saveError) { setError(saveError.message); }
+    finally { setBusy(false); }
+  }
+
+  async function changeStatus(item, status) {
+    const action = WORKFLOW[item.status]?.find(transition => transition.status === status);
+    if (!action || !action.roles.some(role => roles.includes(role))) return;
+    setBusy(true); setError('');
+    try {
+      await apiRequest(`/content/${item.id}/status`, { method: 'PUT', body: { status } });
+      await list.reload();
+    } catch (statusError) { setError(statusError.message); }
+    finally { setBusy(false); }
+  }
+
+  async function changeTranslationStatus(contentId, translation) {
+    const transition = translation.status === 'DRAFT' && (roles.includes('TRANSLATOR') || roles.includes('SUPER_ADMIN')) ? 'UNDER_REVIEW'
+      : translation.status === 'UNDER_REVIEW' && canReview ? 'APPROVED'
+        : translation.status === 'APPROVED' && canEdit ? 'PUBLISHED' : null;
+    if (!transition) return;
+    setBusy(true); setError('');
+    try {
+      await apiRequest(`/translations/content/${contentId}/${translation.langCode}/status`, { method: 'PUT', body: { status: transition } });
+      await list.reload();
+    } catch (statusError) { setError(statusError.message); }
+    finally { setBusy(false); }
+  }
+
+  const columns = [
+    { key: 'title', label: 'Content', render: item => <><strong className="block text-xs font-semibold text-slate-700">{titleOf(item)}</strong><span className="text-[10px] text-slate-400">{item.translations?.length ?? 0} translation{item.translations?.length === 1 ? '' : 's'}</span></> },
+    { key: 'category', label: 'Category', render: item => item.category?.slug ?? 'Unassigned' },
+    { key: 'status', label: 'Workflow status', render: item => <StatusBadge status={item.status} /> },
+    { key: 'updatedAt', label: 'Updated', render: item => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(item.updatedAt)) },
+    { key: 'actions', label: 'Actions', align: 'right', render: item => <div className="flex flex-wrap justify-end gap-2"><button className="text-[10px] font-bold text-brand-700 hover:underline disabled:opacity-40" type="button" onClick={() => beginEdit(item)} disabled={!canEdit}>Edit</button>{item.translations?.map(translation => {
+      const translationNext = translation.status === 'DRAFT' && (roles.includes('TRANSLATOR') || roles.includes('SUPER_ADMIN')) ? 'UNDER_REVIEW' : translation.status === 'UNDER_REVIEW' && canReview ? 'APPROVED' : translation.status === 'APPROVED' && canEdit ? 'PUBLISHED' : null;
+      return translationNext ? <button className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40" type="button" key={translation.langCode} disabled={busy} onClick={() => changeTranslationStatus(item.id, translation)}>{translation.langCode.toUpperCase()}: {translationNext === 'UNDER_REVIEW' ? 'Submit' : translationNext === 'APPROVED' ? 'Review' : 'Publish'} translation</button> : null;
+    })}{(WORKFLOW[item.status] ?? []).filter(transition => transition.roles.some(role => roles.includes(role))).map(transition => <button className="text-[10px] font-bold text-brand-700 hover:underline disabled:opacity-40" type="button" key={transition.status} disabled={busy} onClick={() => changeStatus(item, transition.status)}>{transition.label}</button>)}</div> },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="mb-1 text-[9px] font-extrabold tracking-[1.6px] text-brand-600">HEALTH INFORMATION</p><h1 className="m-0 font-serif text-3xl font-medium text-ink">Content library</h1><p className="mb-0 mt-2 text-xs text-slate-500">Manage content and move it through review and publication.</p></div>{canEdit && <button className="inline-flex min-h-10 items-center rounded-lg bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700" type="button" onClick={beginCreate}>＋ Create content</button>}</header>
+      {(error || list.error || categoryResource.error) && <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert"><span>{error || list.error?.message || categoryResource.error?.message}</span><button className="font-bold text-brand-700" type="button" onClick={() => { list.reload().catch(() => {}); categoryResource.reload().catch(() => {}); }}>Retry</button></div>}
+      <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
+        <div className="mb-4 flex flex-wrap gap-2.5"><input className="min-h-10 min-w-48 flex-1 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-50" aria-label="Search current page of content" placeholder="Search this page by title or category" value={query} onChange={event => setQuery(event.target.value)} /><select className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs" value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Filter by content status on this page"><option value="">All statuses on this page</option>{['DRAFT', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED'].map(status => <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>)}</select></div>
+        <DataTable columns={columns} rows={visibleRecords} loading={list.loading} error={list.error} onRetry={() => list.reload().catch(() => {})} emptyTitle="No content found" emptyDescription={query || statusFilter ? 'Try changing the search or filter.' : 'Create the first content item to start the review workflow.'} />
+        <Pagination page={pagination.page ?? list.page} limit={pagination.limit ?? 10} total={pagination.total ?? 0} totalPages={pagination.totalPages ?? 0} onPageChange={list.setPage} label="content items" />
+      </section>
+
+      {formOpen && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeForm(); }}><section className="my-6 w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="content-form-title"><h2 id="content-form-title" className="mb-5 mt-0 font-serif text-2xl font-medium text-slate-700">{editing ? 'Edit content' : 'Create content'}</h2>
+        {categories.length === 0 ? <div className="rounded-lg border border-amber-100 bg-amber-50 p-4 text-xs text-amber-900">Create and activate a category before adding content.</div> : <form className="grid gap-4" onSubmit={saveContent}>
+          <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">Category<select className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs" required value={form.categoryId} onChange={event => setForm({ ...form, categoryId: event.target.value })}>{categories.filter(category => category.isActive || category.id === editing?.categoryId).map(category => <option value={category.id} key={category.id}>{category.slug}</option>)}</select></label>
+          <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">Language<select className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs" value={form.langCode} onChange={event => { const translation = editing?.translations.find(item => item.langCode === event.target.value); setForm({ ...form, langCode: event.target.value, title: translation?.title ?? '', body: translation?.body ?? '', mediaUrl: translation?.mediaUrl ?? '' }); }}>{LANGUAGES.map(language => <option value={language.code} key={language.code}>{language.label} ({language.code}){editing?.translations.some(item => item.langCode === language.code) ? '' : ' — Add translation'}</option>)}</select></label>
+          <FormField id="content-title" label="Title" required maxLength={250} value={form.title} onChange={event => setForm({ ...form, title: event.target.value })} />
+          <TextAreaField id="content-body" label="Content body" required maxLength={20000} rows={8} value={form.body} onChange={event => setForm({ ...form, body: event.target.value })} />
+          <FormField id="content-media-url" label="Media URL (optional)" type="url" maxLength={2000} value={form.mediaUrl} onChange={event => setForm({ ...form, mediaUrl: event.target.value })} placeholder="https://…" />
+          {error && <p className="m-0 text-xs text-rose-700" role="alert">{error}</p>}
+          <div className="flex justify-end gap-2 pt-2"><button className="rounded-lg border border-slate-200 px-4 py-2 text-xs" type="button" onClick={closeForm}>Cancel</button><button className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50" type="submit" disabled={busy}>{busy ? 'Saving…' : editing ? 'Save changes' : 'Create draft'}</button></div>
+        </form>}
+      </section></div>}
+    </div>
+  );
+}
