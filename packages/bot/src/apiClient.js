@@ -9,7 +9,7 @@ export class ApiClientError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, signal } = {}) {
+async function requestEnvelope(path, { method = 'GET', body, signal } = {}) {
   const url = new URL(path.replace(/^\//, ''), `${config.apiBaseUrl}/`);
   let response;
   try {
@@ -43,14 +43,34 @@ async function request(path, { method = 'GET', body, signal } = {}) {
     });
   }
 
+  return payload;
+}
+
+async function request(path, options) {
+  const payload = await requestEnvelope(path, options);
   return payload?.data ?? payload;
 }
 
 const apiClient = Object.freeze({
   request,
+  requestEnvelope,
   listLanguages: () => request('/api/v1/languages'),
-  getUser: telegramChatId =>
-    request(`/api/v1/users/${encodeURIComponent(telegramChatId)}/profile`),
+  listCategories: langCode => request(`/api/v1/categories?lang=${encodeURIComponent(langCode)}`),
+  listPublishedContent: async ({ categoryId, langCode, page = 1, limit }) => {
+    const query = new URLSearchParams({
+      categoryId,
+      lang: langCode,
+      page: String(page),
+    });
+    if (limit !== undefined) query.set('limit', String(limit));
+
+    const payload = await requestEnvelope(`/api/v1/content/published?${query}`);
+    return {
+      content: Array.isArray(payload?.data) ? payload.data : [],
+      pagination: payload?.meta ?? null,
+    };
+  },
+  getUser: telegramChatId => request(`/api/v1/users/${encodeURIComponent(telegramChatId)}/profile`),
   registerUser: (telegramChatId, langCode) =>
     request('/api/v1/users/register', {
       method: 'POST',
