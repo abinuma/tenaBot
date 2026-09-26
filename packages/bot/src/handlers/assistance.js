@@ -11,6 +11,11 @@ const ASSISTANCE_MESSAGE = [
 ].join('\n');
 
 export function registerAssistanceHandlers(bot) {
+  bot.command(
+    'help',
+    withFriendlyErrors(ctx => ctx.reply(ASSISTANCE_MESSAGE))
+  );
+
   bot.hears(
     BUTTON.assistance,
     withFriendlyErrors(ctx => ctx.reply(ASSISTANCE_MESSAGE))

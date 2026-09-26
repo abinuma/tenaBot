@@ -3,12 +3,15 @@ import { WELCOME_IMAGE_PATH } from '../utils/constants.js';
 import { replySafely } from '../middleware/errorHandler.js';
 import { createLogger } from '../utils/logger.js';
 
+import { updateChatSession } from '../session/chatSession.js';
+
 const log = createLogger('start');
 
 const WELCOME_TEXT = 'Welcome to TenaLink, your Health Education Bot. Please choose your language.';
 
 export function registerStartHandler(bot, { showLanguageMenu }) {
   bot.start(async ctx => {
+    updateChatSession(ctx.chat?.id, { botFlow: null, profileDraft: null });
     try {
       await ctx.replyWithPhoto(WELCOME_IMAGE_PATH, {
         caption: WELCOME_TEXT,

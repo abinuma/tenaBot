@@ -79,22 +79,22 @@ async function resolveTopicName(ctx, categoryId, langCode) {
 
 async function showMissingTranslation(ctx, langCode, { categoryId, topicName } = {}) {
   if (!hasContentInOtherLanguage(langCode)) {
-    return ctx.reply(
-      topicName
-        ? formatEmptyTopicMessage(topicName)
-        : 'No health topics are available yet. Please check back soon.'
-    );
+    const text = topicName
+      ? formatEmptyTopicMessage(topicName)
+      : 'No health topics are available yet. Please check back soon.';
+    return ctx.reply(text, topicName ? { parse_mode: 'HTML' } : undefined);
   }
 
   const langName = await getLanguageName(langCode);
-  return ctx.reply(
-    formatMissingTranslationMessage(langName),
-    buildMissingTranslationKeyboard({
-      label: FALLBACK_LANGUAGE_LABEL,
-      categoryId,
-      langCode,
-    })
-  );
+  const keyboard = buildMissingTranslationKeyboard({
+    label: FALLBACK_LANGUAGE_LABEL,
+    categoryId,
+    langCode,
+  });
+  return ctx.reply(formatMissingTranslationMessage(langName), {
+    parse_mode: 'HTML',
+    ...keyboard,
+  });
 }
 
 /** 📚 Learn → active topics in the requested language. */
@@ -106,10 +106,11 @@ export async function showTopicList(ctx, langOverride) {
   if (categories.length === 0) return showMissingTranslation(ctx, langCode);
 
   const langName = await getLanguageName(langCode);
-  return ctx.reply(
-    formatTopicListMessage(langName),
-    buildCategoryKeyboard(categories.map(category => ({ ...category, langCode })))
-  );
+  const keyboard = buildCategoryKeyboard(categories.map(category => ({ ...category, langCode })));
+  return ctx.reply(formatTopicListMessage(langName), {
+    parse_mode: 'HTML',
+    ...keyboard,
+  });
 }
 
 /** Topic → published articles in the requested language, one page at a time. */
@@ -139,10 +140,11 @@ export async function showTopicContent(ctx, categoryId, langOverride, page = 1) 
     ? page < (pagination.totalPages ?? 1)
     : content.length === CONTENT_PAGE_SIZE;
 
-  return ctx.reply(
-    formatContentListMessage(topicName || 'Articles', langName),
-    buildContentListKeyboard({ content, langCode, categoryId, page, hasNextPage })
-  );
+  const keyboard = buildContentListKeyboard({ content, langCode, categoryId, page, hasNextPage });
+  return ctx.reply(formatContentListMessage(topicName || 'Articles', langName), {
+    parse_mode: 'HTML',
+    ...keyboard,
+  });
 }
 
 /** Articles are read from the per-chat cache so navigation costs no API round-trip. */
@@ -190,7 +192,10 @@ export async function showContentItem(ctx, contentId) {
   });
 
   const chunks = splitForTelegram(formatContentMessage(content));
-  await replySequentially(ctx, chunks, keyboard);
+  await replySequentially(ctx, chunks, {
+    parse_mode: 'HTML',
+    ...keyboard,
+  });
 }
 
 export function showMainMenu(ctx) {

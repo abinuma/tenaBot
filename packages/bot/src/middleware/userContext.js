@@ -13,7 +13,9 @@ const RETRY_BACKOFF_MS = 15_000;
 let retryAfter = 0;
 
 function remember(chatId, user) {
-  if (usersByChatId.size >= MAX_TRACKED_CHATS && !usersByChatId.has(chatId)) {
+  if (usersByChatId.has(chatId)) {
+    usersByChatId.delete(chatId);
+  } else if (usersByChatId.size >= MAX_TRACKED_CHATS) {
     const oldest = usersByChatId.keys().next().value;
     if (oldest !== undefined) usersByChatId.delete(oldest);
   }
@@ -41,6 +43,7 @@ export async function userContext(ctx, next) {
 
   const cached = usersByChatId.get(telegramChatId);
   if (cached) {
+    remember(telegramChatId, cached);
     ctx.state.user = cached;
     return next();
   }
