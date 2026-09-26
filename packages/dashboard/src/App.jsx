@@ -26,14 +26,39 @@ export const router = createBrowserRouter([
   { path: '/forbidden', element: <Forbidden /> },
   {
     element: <ProtectedRoute />,
-    children: [{ element: <AppLayout />, children: [
-      { index: true, element: <Dashboard /> },
-      ...Object.entries(workspaceRoles).map(([path, roles]) => ({
-        path,
-        element: <ProtectedRoute roles={roles} />,
-        children: [{ index: true, element: path === 'content' ? <Content /> : path === 'categories' ? <Categories /> : path === 'questions' ? <Questions /> : path === 'staff' ? <Staff /> : path === 'languages' ? <Languages /> : path === 'audit-logs' ? <AuditLogs /> : <PlaceholderPage /> }],
-      })),
-      { path: '*', element: <Navigate to="/" replace /> },
-    ] }],
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <Dashboard /> },
+          ...Object.entries(workspaceRoles).map(([path, roles]) => ({
+            path,
+            element: <ProtectedRoute roles={roles} />,
+            children: [
+              {
+                index: true,
+                element:
+                  path === 'content' ? (
+                    <Content />
+                  ) : path === 'categories' ? (
+                    <Categories />
+                  ) : path === 'questions' ? (
+                    <Questions />
+                  ) : path === 'staff' ? (
+                    <Staff />
+                  ) : path === 'languages' ? (
+                    <Languages />
+                  ) : path === 'audit-logs' ? (
+                    <AuditLogs />
+                  ) : (
+                    <PlaceholderPage />
+                  ),
+              },
+            ],
+          })),
+          { path: '*', element: <Navigate to="/" replace /> },
+        ],
+      },
+    ],
   },
 ]);

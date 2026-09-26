@@ -28,20 +28,23 @@ export function AuthProvider({ children }) {
     return () => setUnauthorizedHandler(null);
   }, [clearStaff, loadStaff]);
 
-  const login = useCallback(async credentials => {
-    setStatus('authenticating');
-    setError(null);
-    try {
-      await authApi.login(credentials);
-      await loadStaff();
-      return true;
-    } catch (loginError) {
-      setStaff(null);
-      setStatus('signed-out');
-      setError(loginError);
-      throw loginError;
-    }
-  }, [loadStaff]);
+  const login = useCallback(
+    async credentials => {
+      setStatus('authenticating');
+      setError(null);
+      try {
+        await authApi.login(credentials);
+        await loadStaff();
+        return true;
+      } catch (loginError) {
+        setStaff(null);
+        setStatus('signed-out');
+        setError(loginError);
+        throw loginError;
+      }
+    },
+    [loadStaff]
+  );
 
   const logout = useCallback(async () => {
     setStatus('signing-out');
@@ -52,16 +55,19 @@ export function AuthProvider({ children }) {
     }
   }, [clearStaff]);
 
-  const value = useMemo(() => ({
-    status,
-    staff,
-    roles: staff?.roles ?? [],
-    isAuthenticated: status === 'signed-in' && Boolean(staff),
-    isLoading: status === 'loading' || status === 'authenticating',
-    error,
-    login,
-    logout,
-  }), [status, staff, error, login, logout]);
+  const value = useMemo(
+    () => ({
+      status,
+      staff,
+      roles: staff?.roles ?? [],
+      isAuthenticated: status === 'signed-in' && Boolean(staff),
+      isLoading: status === 'loading' || status === 'authenticating',
+      error,
+      login,
+      logout,
+    }),
+    [status, staff, error, login, logout]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

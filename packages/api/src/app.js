@@ -8,7 +8,7 @@ import healthRouter from './health.js';
 import apiRouter from './routes.js';
 import { setupSwagger } from './config/swaggerMiddleware.js';
 
-const app = express();
+export const app = express();
 
 app.disable('x-powered-by');
 

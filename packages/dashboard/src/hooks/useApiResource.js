@@ -31,7 +31,9 @@ export function useApiResource(path, { enabled = true, initialValue = null } = {
       return undefined;
     }
     reload().catch(() => {});
-    return () => { requestId.current += 1; };
+    return () => {
+      requestId.current += 1;
+    };
   }, [enabled, reload]);
 
   return { data, error, loading, reload };
@@ -39,7 +41,10 @@ export function useApiResource(path, { enabled = true, initialValue = null } = {
 
 export function usePaginatedResource(path, { initialPage = 1, limit = 20, enabled = true } = {}) {
   const [page, setPage] = useState(initialPage);
-  const resource = useApiResource(`${path}${path.includes('?') ? '&' : '?'}page=${page}&limit=${limit}`, { enabled });
+  const resource = useApiResource(
+    `${path}${path.includes('?') ? '&' : '?'}page=${page}&limit=${limit}`,
+    { enabled }
+  );
   const pagination = resource.data?.pagination ?? resource.data?.meta ?? null;
   return {
     ...resource,

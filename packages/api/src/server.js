@@ -1,4 +1,4 @@
-import app from './app.js';
+import { app } from './app.js';
 import config from './config/index.js';
 import { createLogger } from './config/logger.js';
 

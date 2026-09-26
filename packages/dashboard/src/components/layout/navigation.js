@@ -1,9 +1,19 @@
 export const NAVIGATION = Object.freeze([
   { label: 'Overview', to: '/', icon: '◫', roles: [] },
-  { label: 'Content', to: '/content', icon: '▤', roles: ['CONTENT_MANAGER', 'HEALTH_REVIEWER', 'SUPER_ADMIN'] },
+  {
+    label: 'Content',
+    to: '/content',
+    icon: '▤',
+    roles: ['CONTENT_MANAGER', 'HEALTH_REVIEWER', 'SUPER_ADMIN'],
+  },
   { label: 'Questions', to: '/questions', icon: '✳', roles: ['SUPPORT_AGENT', 'SUPER_ADMIN'] },
   { label: 'Categories', to: '/categories', icon: '▦', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] },
   { label: 'Staff', to: '/staff', icon: '♙', roles: ['SUPER_ADMIN'] },
-  { label: 'Languages', to: '/languages', icon: '文', roles: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR', 'HEALTH_REVIEWER', 'ANALYST'] },
+  {
+    label: 'Languages',
+    to: '/languages',
+    icon: '文',
+    roles: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR', 'HEALTH_REVIEWER', 'ANALYST'],
+  },
   { label: 'Audit logs', to: '/audit-logs', icon: '◷', roles: ['SUPER_ADMIN', 'ANALYST'] },
 ]);

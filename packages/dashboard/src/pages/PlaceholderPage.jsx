@@ -12,6 +12,24 @@ const PAGE_DETAILS = {
 export default function PlaceholderPage() {
   const { pathname } = useLocation();
   const key = pathname.slice(1);
-  const [title, description] = PAGE_DETAILS[key] ?? ['Workspace', 'Explore the TenaLink staff workspace.'];
-  return <section className="mx-auto my-8 max-w-2xl rounded-2xl border border-slate-200 bg-white p-7 shadow-panel sm:p-9"><p className="mb-3 text-[9px] font-extrabold tracking-[1.65px] text-brand-600">WORKSPACE</p><h1 className="m-0 font-serif text-3xl font-medium text-ink">{title}</h1><p className="text-sm leading-relaxed text-slate-500">{description}</p><div className="my-5 rounded-lg border border-amber-100 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">This area will be available as its workflow is implemented.</div><Link to="/" className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline">← Back to overview</Link></section>;
+  const [title, description] = PAGE_DETAILS[key] ?? [
+    'Workspace',
+    'Explore the TenaLink staff workspace.',
+  ];
+  return (
+    <section className="mx-auto my-8 max-w-2xl rounded-2xl border border-slate-200 bg-white p-7 shadow-panel sm:p-9">
+      <p className="mb-3 text-[9px] font-extrabold tracking-[1.65px] text-brand-600">WORKSPACE</p>
+      <h1 className="m-0 font-serif text-3xl font-medium text-ink">{title}</h1>
+      <p className="text-sm leading-relaxed text-slate-500">{description}</p>
+      <div className="my-5 rounded-lg border border-amber-100 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
+        This area will be available as its workflow is implemented.
+      </div>
+      <Link
+        to="/"
+        className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline"
+      >
+        ← Back to overview
+      </Link>
+    </section>
+  );
 }
