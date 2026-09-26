@@ -45,6 +45,12 @@ describe('messageFormatter', () => {
     expect(message).toBe('<b>Balanced Diet</b>\n\nEat fruits and vegetables.');
   });
 
+  it('escapes content title and body before placing them in Telegram HTML', () => {
+    expect(formatContentMessage({ title: '<script>&', body: 'A & B < C > D' })).toBe(
+      '<b>&lt;script&gt;&amp;</b>\n\nA &amp; B &lt; C &gt; D'
+    );
+  });
+
   it('formats missing translation message', () => {
     const message = formatMissingTranslationMessage('Oromo');
     expect(message).toContain('<i>Content in Oromo is coming soon.</i>');
