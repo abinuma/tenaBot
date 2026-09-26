@@ -14,6 +14,8 @@
     "db:seed": "npm run db:seed --workspace=packages/api",
     "lint": "npm run lint --workspaces",
     "test": "npm run test --workspaces",
+    "test:coverage": "npm run test:coverage --workspace=packages/api",
+    "test:integration": "npm run test:integration --workspace=packages/api",
     "install:all": "npm install"
   },
   "devDependencies": {

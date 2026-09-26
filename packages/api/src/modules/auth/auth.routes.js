@@ -7,6 +7,25 @@ import { loginSchema, logoutSchema, refreshSchema } from './auth.validation.js';
 
 const authRouter = Router();
 
+/**
+ * @openapi
+ * /api/v1/auth/me:
+ *   get:
+ *     tags: [Authentication]
+ *     summary: Get the authenticated staff profile
+ *     description: Returns the active staff member and assigned roles for the supplied access token.
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: The authenticated staff profile.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/StaffEnvelope'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ */
 authRouter.get('/me', authenticate, me);
 
 /**
