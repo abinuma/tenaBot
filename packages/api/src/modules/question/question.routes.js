@@ -3,7 +3,7 @@ import { authenticate, authenticateBot } from '../../middleware/authenticate.js'
 import authorize from '../../middleware/authorize.js';
 import { questionRateLimiter } from '../../middleware/rateLimiter.js';
 import validate from '../../middleware/validate.js';
-import { create, get, list, respond } from './question.controller.js';
+import { create, disclaimer, get, list, respond } from './question.controller.js';
 import {
   createQuestionSchema,
   createResponseSchema,
@@ -59,6 +59,25 @@ questionRouter.post(
 
 // Admin-facing: list questions (filterable by status, sorted oldest-first)
 const manageQuestions = [authenticate, authorize('SUPPORT_AGENT', 'SUPER_ADMIN')];
+
+/**
+ * @openapi
+ * /api/v1/questions/disclaimer:
+ *   get:
+ *     tags: [Questions]
+ *     summary: Get the configured health disclaimer
+ *     description: Returns the exact disclaimer appended to staff responses. Requires SUPPORT_AGENT or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Configured disclaimer text.
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ */
+questionRouter.get('/disclaimer', ...manageQuestions, disclaimer);
 
 /**
  * @openapi

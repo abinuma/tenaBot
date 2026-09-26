@@ -1,4 +1,5 @@
 import { created, paginated, success } from '../../utils/apiResponse.js';
+import config from '../../config/index.js';
 import questionService from './question.service.js';
 
 export async function create(req, res, next) {
@@ -36,4 +37,8 @@ export async function respond(req, res, next) {
   } catch (err) {
     next(err);
   }
+}
+
+export function disclaimer(_req, res) {
+  success(res, { disclaimer: config.health.disclaimer });
 }
