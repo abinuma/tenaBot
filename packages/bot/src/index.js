@@ -6,6 +6,9 @@ import { friendlyErrorHandler } from './middleware/errorHandler.js';
 import registerStartHandler from './handlers/start.js';
 import { registerLanguageHandlers, showLanguageMenu } from './handlers/language.js';
 import { registerContentHandlers } from './handlers/content.js';
+import { registerQuestionHandlers } from './handlers/question.js';
+import { registerAssistanceHandlers } from './handlers/assistance.js';
+import { registerProfileHandlers } from './handlers/profile.js';
 
 const bot = new Telegraf(config.telegramBotToken);
 
@@ -13,6 +16,9 @@ bot.use(userContext);
 registerStartHandler(bot, { showLanguageMenu });
 registerLanguageHandlers(bot);
 registerContentHandlers(bot);
+registerQuestionHandlers(bot, { healthDisclaimer: config.healthDisclaimer });
+registerAssistanceHandlers(bot);
+registerProfileHandlers(bot);
 
 bot.catch(friendlyErrorHandler);
 

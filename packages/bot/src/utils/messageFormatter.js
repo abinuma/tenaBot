@@ -81,6 +81,9 @@ export function formatMainMenuMessage() {
     '',
     `${BUTTON.learn} — browse health topics`,
     `${BUTTON.language} — change your language`,
+    `${BUTTON.question} — send a health question`,
+    `${BUTTON.assistance} — get help and emergency guidance`,
+    `${BUTTON.profile} — update optional profile details`,
   ].join('\n');
 }
 

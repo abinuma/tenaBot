@@ -76,6 +76,16 @@ const apiClient = Object.freeze({
       method: 'POST',
       body: { telegramChatId: String(telegramChatId), langCode },
     }),
+  createQuestion: ({ telegramChatId, langCode, body }) =>
+    request('/api/v1/questions', {
+      method: 'POST',
+      body: { telegramChatId: String(telegramChatId), langCode, body },
+    }),
+  updateUserProfile: (telegramChatId, profile) =>
+    request(`/api/v1/users/${encodeURIComponent(telegramChatId)}/profile`, {
+      method: 'PATCH',
+      body: profile,
+    }),
   health: async () => {
     try {
       const result = await request('/health');

@@ -18,6 +18,9 @@ export const WELCOME_IMAGE_PATH = fileURLToPath(new URL('../assets/tena.jpg', im
 export const BUTTON = Object.freeze({
   language: '🌐 Language / ቋንቋ',
   learn: '📚 Learn',
+  question: '❓ Ask a Question',
+  assistance: '🆘 Request Help',
+  profile: '👤 Update Profile',
   back: '⬅ Back',
   home: '🏠 Main Menu',
   next: '➡️ Next',

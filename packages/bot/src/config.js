@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 
-const required = ['TELEGRAM_BOT_TOKEN', 'API_BASE_URL', 'BOT_API_KEY'];
+const required = ['TELEGRAM_BOT_TOKEN', 'API_BASE_URL', 'BOT_API_KEY', 'HEALTH_DISCLAIMER'];
 const missing = required.filter(name => !process.env[name]?.trim());
 
 if (missing.length > 0) {
@@ -22,6 +22,7 @@ const config = Object.freeze({
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN.trim(),
   apiBaseUrl: apiBaseUrl.toString().replace(/\/$/, ''),
   botApiKey: process.env.BOT_API_KEY.trim(),
+  healthDisclaimer: process.env.HEALTH_DISCLAIMER.trim(),
   apiTimeoutMs: Number(process.env.API_TIMEOUT_MS || 10_000),
 });
 
