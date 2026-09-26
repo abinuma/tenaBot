@@ -6,6 +6,8 @@ import Categories from './pages/Categories.jsx';
 import Content from './pages/Content.jsx';
 import Questions from './pages/Questions.jsx';
 import Staff from './pages/Staff.jsx';
+import Languages from './pages/Languages.jsx';
+import AuditLogs from './pages/AuditLogs.jsx';
 import Forbidden from './pages/Forbidden.jsx';
 import Login from './pages/Login.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
@@ -29,7 +31,7 @@ export const router = createBrowserRouter([
       ...Object.entries(workspaceRoles).map(([path, roles]) => ({
         path,
         element: <ProtectedRoute roles={roles} />,
-        children: [{ index: true, element: path === 'content' ? <Content /> : path === 'categories' ? <Categories /> : path === 'questions' ? <Questions /> : path === 'staff' ? <Staff /> : <PlaceholderPage /> }],
+        children: [{ index: true, element: path === 'content' ? <Content /> : path === 'categories' ? <Categories /> : path === 'questions' ? <Questions /> : path === 'staff' ? <Staff /> : path === 'languages' ? <Languages /> : path === 'audit-logs' ? <AuditLogs /> : <PlaceholderPage /> }],
       })),
       { path: '*', element: <Navigate to="/" replace /> },
     ] }],

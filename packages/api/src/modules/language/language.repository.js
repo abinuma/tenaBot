@@ -6,6 +6,13 @@ const ACTIVE_LANGUAGE_SELECTION = Object.freeze({
 });
 
 export class LanguageRepository {
+  async findAll() {
+    return db.language.findMany({
+      select: { code: true, name: true, isActive: true, createdAt: true, updatedAt: true },
+      orderBy: { code: 'asc' },
+    });
+  }
+
   async findActive() {
     return db.language.findMany({
       where: { isActive: true },

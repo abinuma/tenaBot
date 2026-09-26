@@ -1,9 +1,34 @@
 import { Router } from 'express';
-import { authenticateBot } from '../../middleware/authenticate.js';
+import { authenticate, authenticateBot } from '../../middleware/authenticate.js';
+import authorize from '../../middleware/authorize.js';
 import { botRateLimiter } from '../../middleware/rateLimiter.js';
-import { listActive } from './language.controller.js';
+import { listActive, listAll } from './language.controller.js';
 
 const languageRouter = Router();
+
+/**
+ * @openapi
+ * /api/v1/languages/admin:
+ *   get:
+ *     tags: [Languages]
+ *     summary: List all configured languages for staff
+ *     description: Read-only language directory, including inactive languages. Requires SUPER_ADMIN, CONTENT_MANAGER, TRANSLATOR, HEALTH_REVIEWER or ANALYST.
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Configured language list.
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ */
+languageRouter.get(
+  '/admin',
+  authenticate,
+  authorize('SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR', 'HEALTH_REVIEWER', 'ANALYST'),
+  listAll
+);
 
 /**
  * @openapi

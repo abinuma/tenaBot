@@ -9,3 +9,11 @@ export async function listActive(req, res, next) {
     next(err);
   }
 }
+
+export async function listAll(_req, res, next) {
+  try {
+    success(res, await languageService.listAll());
+  } catch (err) {
+    next(err);
+  }
+}
