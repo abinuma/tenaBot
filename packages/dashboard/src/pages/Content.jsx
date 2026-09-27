@@ -64,6 +64,7 @@ export default function Content() {
     initialValue: [],
   });
   const categories = Array.isArray(categoryResource.data) ? categoryResource.data : [];
+  const contentCategories = categories.filter(category => !category.subcategories?.length);
   const records = list.data?.items ?? [];
   const visibleRecords = useMemo(
     () =>
@@ -86,7 +87,7 @@ export default function Content() {
 
   function beginCreate() {
     setEditing(null);
-    setForm({ ...INITIAL_FORM, categoryId: categories[0]?.id ?? '' });
+    setForm({ ...INITIAL_FORM, categoryId: contentCategories[0]?.id ?? '' });
     setError('');
     setFormOpen(true);
   }
@@ -386,7 +387,7 @@ export default function Content() {
             >
               {editing ? 'Edit content' : 'Create content'}
             </h2>
-            {categories.length === 0 ? (
+            {contentCategories.length === 0 ? (
               <div className="rounded-lg border border-amber-100 bg-amber-50 p-4 text-xs text-amber-900">
                 Create and activate a category before adding content.
               </div>
@@ -400,11 +401,11 @@ export default function Content() {
                     value={form.categoryId}
                     onChange={event => setForm({ ...form, categoryId: event.target.value })}
                   >
-                    {categories
+                    {contentCategories
                       .filter(category => category.isActive || category.id === editing?.categoryId)
                       .map(category => (
                         <option value={category.id} key={category.id}>
-                          {category.slug}
+                          {category.parentCategoryId ? `↳ ${category.parent?.slug ?? 'Topic'} / ` : ''}{category.slug}
                         </option>
                       ))}
                   </select>

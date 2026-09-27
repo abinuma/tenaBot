@@ -728,15 +728,27 @@ components:
       type: object
       required:
         - gender
+        - religion
         - audience
         - createdAt
         - updatedAt
       properties:
+        age:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 120
+          example: 28
         gender:
           type: string
           nullable: true
           maxLength: 100
           example: female
+        religion:
+          type: string
+          maxLength: 100
+          default: Not provided
+          example: christian
         audience:
           type: string
           nullable: true
@@ -823,12 +835,24 @@ components:
       minProperties: 1
       description: At least one field must be provided. The profile is created if missing.
       properties:
+        age:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 120
+          example: 28
         gender:
           type: string
           nullable: true
           minLength: 1
           maxLength: 100
           example: female
+        religion:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 100
+          example: christian
         audience:
           type: string
           nullable: true
@@ -841,6 +865,7 @@ components:
         - id
         - langCode
         - name
+        - heading
         - description
         - createdAt
         - updatedAt
@@ -856,6 +881,12 @@ components:
           type: string
           maxLength: 150
           example: Maternal Health
+        heading:
+          type: string
+          nullable: true
+          maxLength: 500
+          description: Localized question displayed when the user opens this topic.
+          example: What would you like to know about maternal health?
         description:
           type: string
           nullable: true
@@ -874,6 +905,7 @@ components:
       required:
         - id
         - slug
+        - parentCategoryId
         - isActive
         - createdAt
         - updatedAt
@@ -887,6 +919,20 @@ components:
           type: string
           maxLength: 100
           example: maternal-health
+        parentCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+        parent:
+          oneOf:
+            - $ref: "#/components/schemas/CategoryReference"
+            - type: "null"
+          nullable: true
+        subcategories:
+          type: array
+          description: Direct child subtopics.
+          items:
+            $ref: "#/components/schemas/CategoryReference"
         isActive:
           type: boolean
           example: true
@@ -910,6 +956,8 @@ components:
         - slug
         - name
         - description
+        - parentCategoryId
+        - heading
       properties:
         id:
           type: string
@@ -919,10 +967,19 @@ components:
           type: string
           maxLength: 100
           example: maternal-health
+        parentCategoryId:
+          type: string
+          format: uuid
+          nullable: true
         name:
           type: string
           maxLength: 150
           example: Maternal Health
+        heading:
+          type: string
+          nullable: true
+          maxLength: 500
+          example: What would you like to know about maternal health?
         description:
           type: string
           nullable: true
@@ -1015,6 +1072,11 @@ components:
           minLength: 1
           maxLength: 150
           example: Maternal Health
+        heading:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 500
         description:
           type: string
           nullable: true
@@ -1032,6 +1094,11 @@ components:
           pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
           maxLength: 100
           example: maternal-health
+        parentCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Parent topic ID when creating a subtopic; omit for a top-level topic.
         isActive:
           type: boolean
           default: true
@@ -1053,6 +1120,10 @@ components:
           pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
           maxLength: 100
           example: maternal-health
+        parentCategoryId:
+          type: string
+          format: uuid
+          nullable: true
         isActive:
           type: boolean
           example: true
@@ -1067,6 +1138,11 @@ components:
           minLength: 1
           maxLength: 150
           example: Maternal Health
+        heading:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 500
         description:
           type: string
           nullable: true

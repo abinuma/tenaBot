@@ -1,8 +1,10 @@
 import { Markup } from 'telegraf';
 import apiClient from '../apiClient.js';
+import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
-import { BUTTON } from '../utils/constants.js';
+import { formatRequestCancelledMessage } from '../utils/messageFormatter.js';
+import { profileComplete, startProfileSetup } from './profile.js';
 
 const ACCEPT_QUESTION = 'question_disclaimer_accept';
 const CANCEL_QUESTION = 'question_disclaimer_cancel';
@@ -12,21 +14,23 @@ function sessionOf(ctx) {
   return getChatSession(ctx.chat?.id) ?? {};
 }
 
-function disclaimerKeyboard() {
+function disclaimerKeyboard(langCode) {
   return Markup.inlineKeyboard([
-    [Markup.button.callback('I understand — continue', ACCEPT_QUESTION)],
-    [Markup.button.callback('Cancel', CANCEL_QUESTION)],
+    [Markup.button.callback(t(langCode, 'buttons.accept'), ACCEPT_QUESTION)],
+    [Markup.button.callback(t(langCode, 'buttons.cancel'), CANCEL_QUESTION)],
   ]);
 }
 
 export function registerQuestionHandlers(bot, { healthDisclaimer }) {
   bot.hears(
-    BUTTON.question,
+    buttonPattern('buttons.question'),
     withFriendlyErrors(ctx => {
+      const langCode = resolveChatLanguage(ctx);
       if (!ctx.state.telegramChatId) {
-        return ctx.reply('Please send your question in a private chat with TenaLink.');
+        return ctx.reply(t(langCode, 'question.privateChatOnly'));
       }
-      return ctx.reply(healthDisclaimer, disclaimerKeyboard());
+      // The disclaimer is deployment configuration (HEALTH_DISCLAIMER), not catalog text.
+      return ctx.reply(healthDisclaimer, disclaimerKeyboard(langCode));
     })
   );
 
@@ -34,11 +38,12 @@ export function registerQuestionHandlers(bot, { healthDisclaimer }) {
     ACCEPT_QUESTION,
     withFriendlyErrors(async ctx => {
       await ctx.answerCbQuery();
+      const langCode = resolveChatLanguage(ctx);
       if (!ctx.state.telegramChatId) {
-        return ctx.reply('Please send your question in a private chat with TenaLink.');
+        return ctx.reply(t(langCode, 'question.privateChatOnly'));
       }
       updateChatSession(ctx.chat.id, { botFlow: 'question' });
-      return ctx.reply('Please type your question. Telegram allows up to 4,096 characters per message.');
+      return ctx.reply(t(langCode, 'question.prompt'));
     })
   );
 
@@ -47,37 +52,44 @@ export function registerQuestionHandlers(bot, { healthDisclaimer }) {
     withFriendlyErrors(async ctx => {
       await ctx.answerCbQuery();
       updateChatSession(ctx.chat?.id, { botFlow: null });
-      return ctx.reply('Question submission cancelled.');
+      return ctx.reply(t(resolveChatLanguage(ctx), 'question.cancelled'));
     })
   );
 
   bot.command('cancel', async ctx => {
+    const flow = sessionOf(ctx).botFlow;
     updateChatSession(ctx.chat?.id, { botFlow: null, profileDraft: null });
-    return ctx.reply('The current request has been cancelled.');
+    return ctx.reply(formatRequestCancelledMessage(resolveChatLanguage(ctx), flow));
   });
 
   bot.on(
     'text',
     withFriendlyErrors(async (ctx, next) => {
       if (sessionOf(ctx).botFlow !== 'question') return next();
+      const langCode = resolveChatLanguage(ctx);
+
       if (!ctx.state.telegramChatId) {
         updateChatSession(ctx.chat?.id, { botFlow: null });
-        return ctx.reply('Please send your question in a private chat with TenaLink.');
+        return ctx.reply(t(langCode, 'question.privateChatOnly'));
+      }
+      if (!profileComplete(ctx.state.user)) {
+        updateChatSession(ctx.chat?.id, { botFlow: null });
+        return startProfileSetup(ctx);
       }
 
       const body = ctx.message.text.trim();
-      if (!body) return ctx.reply('Please type a question, or use /cancel to stop.');
+      if (!body) return ctx.reply(t(langCode, 'question.empty'));
       if (body.length > QUESTION_MAX_LENGTH) {
-        return ctx.reply('Your question is too long. Please keep it under 4,096 characters.');
+        return ctx.reply(t(langCode, 'question.tooLong'));
       }
 
       await apiClient.createQuestion({
         telegramChatId: ctx.state.telegramChatId,
-        langCode: resolveChatLanguage(ctx),
+        langCode,
         body,
       });
       updateChatSession(ctx.chat.id, { botFlow: null });
-      return ctx.reply("Your question has been submitted. We'll respond as soon as we can. 🙏");
+      return ctx.reply(t(langCode, 'question.submitted'));
     })
   );
 }

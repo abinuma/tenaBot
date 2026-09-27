@@ -112,9 +112,15 @@ export class ContentService {
   }
 
   async requireCategory(id) {
-    if (!(await contentRepository.categoryExists(id))) {
+    const category = await contentRepository.categoryExists(id);
+    if (!category) {
       throw new ValidationError('categoryId must reference an existing category.', [
         { field: 'categoryId', message: 'Category not found.' },
+      ]);
+    }
+    if (category.subcategories.length) {
+      throw new ValidationError('Content must be assigned to a subtopic when its topic has subtopics.', [
+        { field: 'categoryId', message: 'Choose one of this topic’s subtopics.' },
       ]);
     }
   }

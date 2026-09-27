@@ -4,7 +4,7 @@ import categoryRepository from './category.repository.js';
 
 function toLocalizedCategory(category) {
   const [translation] = category.translations;
-  return { id: category.id, slug: category.slug, ...translation };
+  return { id: category.id, slug: category.slug, parentCategoryId: category.parentCategoryId, ...translation };
 }
 
 export class CategoryService {
@@ -23,11 +23,13 @@ export class CategoryService {
   }
 
   async create(data, actorId) {
+    if (data.parentCategoryId) await this.requireCategory(data.parentCategoryId);
     await this.requireActiveLanguages(data.translations.map(({ langCode }) => langCode));
     try {
       const category = await categoryRepository.create(data);
       await auditService.log(actorId, 'CATEGORY_CREATED', 'Category', category.id, {
         slug: category.slug,
+        parentCategoryId: category.parentCategoryId,
         translationLanguages: category.translations.map(({ langCode }) => langCode),
       });
       return category;
@@ -39,6 +41,15 @@ export class CategoryService {
 
   async update(id, data, actorId) {
     await this.requireCategory(id);
+    if (data.parentCategoryId) {
+      if (data.parentCategoryId === id) throw new ValidationError('A topic cannot be its own subtopic parent.');
+      await this.requireCategory(data.parentCategoryId);
+      const hierarchy = await categoryRepository.findHierarchyIds();
+      const parentById = new Map(hierarchy.map(category => [category.id, category.parentCategoryId]));
+      for (let parentId = data.parentCategoryId; parentId; parentId = parentById.get(parentId)) {
+        if (parentId === id) throw new ValidationError('A topic cannot be moved below one of its own descendants.');
+      }
+    }
     try {
       const category = await categoryRepository.update(id, data);
       await auditService.log(actorId, 'CATEGORY_UPDATED', 'Category', category.id, {
@@ -53,6 +64,9 @@ export class CategoryService {
 
   async remove(id, actorId) {
     const category = await this.requireCategory(id);
+    if (await categoryRepository.hasSubcategories(id)) {
+      throw new ConflictError('Topics with subtopics cannot be deleted. Delete their subtopics first.');
+    }
     try {
       await categoryRepository.delete(id);
       await auditService.log(actorId, 'CATEGORY_DELETED', 'Category', id, { slug: category.slug });

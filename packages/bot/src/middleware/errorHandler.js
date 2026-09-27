@@ -1,25 +1,29 @@
 import { ApiClientError } from '../apiClient.js';
+import { FALLBACK_LANGUAGE } from '../utils/constants.js';
+import { t } from '../i18n/index.js';
+import { resolveChatLanguage } from '../session/chatSession.js';
 import { createLogger } from '../utils/logger.js';
 
 const log = createLogger('errors');
 
-export const FRIENDLY_ERROR =
-  'Sorry, TenaLink cannot reach its service right now. Please try again in a moment. 🙏';
+// The English text is the fallback catalog, so these stay byte-identical to the strings
+// the bot has always replied with and remain safe to compare against in tests.
+export const FRIENDLY_ERROR = t(FALLBACK_LANGUAGE, 'errors.unreachable');
 
-export const RATE_LIMIT_ERROR =
-  'You are going a little fast. Please wait a minute before trying again.';
+export const RATE_LIMIT_ERROR = t(FALLBACK_LANGUAGE, 'errors.rateLimit');
 
-export const GENERIC_ERROR = 'Something went wrong on our side. Please try again.';
+export const GENERIC_ERROR = t(FALLBACK_LANGUAGE, 'errors.generic');
 
 /**
  * Maps an API failure to text a user can act on. Unknown failures never leak their
- * message, status or stack into the chat.
+ * message, status or stack into the chat. Validation and not-found messages come from
+ * the API and are already in English, so they are passed through unchanged.
  */
-export function describeApiError(error) {
-  if (!(error instanceof ApiClientError)) return GENERIC_ERROR;
-  if (error.status === 429) return RATE_LIMIT_ERROR;
+export function describeApiError(error, langCode) {
+  if (!(error instanceof ApiClientError)) return t(langCode, 'errors.generic');
+  if (error.status === 429) return t(langCode, 'errors.rateLimit');
   if (error.status === 400 || error.status === 404) return error.message;
-  return FRIENDLY_ERROR;
+  return t(langCode, 'errors.unreachable');
 }
 
 /**
@@ -39,7 +43,7 @@ export async function replySafely(ctx, text, extra) {
 
 export function friendlyErrorHandler(error, ctx) {
   log.error({ err: error, updateType: ctx?.updateType ?? 'unknown' }, 'Unhandled bot update error');
-  return replySafely(ctx, describeApiError(error));
+  return replySafely(ctx, describeApiError(error, resolveChatLanguage(ctx)));
 }
 
 /** Wraps a handler so API failures become a friendly message instead of a crash. */
@@ -49,7 +53,7 @@ export function withFriendlyErrors(handler) {
       return await handler(ctx, next);
     } catch (error) {
       log.error({ err: error, updateType: ctx?.updateType ?? 'unknown' }, 'Bot handler failed');
-      return replySafely(ctx, describeApiError(error));
+      return replySafely(ctx, describeApiError(error, resolveChatLanguage(ctx)));
     }
   };
 }

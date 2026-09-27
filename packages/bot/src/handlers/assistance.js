@@ -1,24 +1,28 @@
 import config from '../config.js';
+import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
-import { BUTTON } from '../utils/constants.js';
-
-const ASSISTANCE_MESSAGE = [
-  '🆘 Help and urgent health concerns',
-  '',
-  config.healthDisclaimer,
-  '',
-  'For non-urgent health questions, use “❓ Ask a Question” to contact the TenaLink support team.',
-].join('\n');
+import { resolveChatLanguage } from '../session/chatSession.js';
 
 export function registerAssistanceHandlers(bot) {
+  // The disclaimer itself is deployment configuration (HEALTH_DISCLAIMER); only the
+  // surrounding text and the button reference it names are translated.
+  const buildMessage = langCode =>
+    [
+      t(langCode, 'assistance.title'),
+      '',
+      config.healthDisclaimer,
+      '',
+      t(langCode, 'assistance.nonUrgent', { question: t(langCode, 'buttons.question') }),
+    ].join('\n');
+
   bot.command(
     'help',
-    withFriendlyErrors(ctx => ctx.reply(ASSISTANCE_MESSAGE))
+    withFriendlyErrors(ctx => ctx.reply(buildMessage(resolveChatLanguage(ctx))))
   );
 
   bot.hears(
-    BUTTON.assistance,
-    withFriendlyErrors(ctx => ctx.reply(ASSISTANCE_MESSAGE))
+    buttonPattern('buttons.assistance'),
+    withFriendlyErrors(ctx => ctx.reply(buildMessage(resolveChatLanguage(ctx))))
   );
 }
 

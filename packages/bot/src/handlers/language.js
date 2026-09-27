@@ -1,26 +1,29 @@
 import { buildLanguageKeyboard } from '../keyboards/language.js';
-import persistentKeyboard from '../keyboards/persistent.js';
+import { buildPersistentKeyboard } from '../keyboards/persistent.js';
+import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
 import { updateCachedUser } from '../middleware/userContext.js';
-import { updateChatSession } from '../session/chatSession.js';
+import { resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 import apiClient from '../apiClient.js';
-import { BUTTON, CALLBACK, DEFAULT_LANGUAGE, LANGUAGES_PATTERN } from '../utils/constants.js';
+import { CALLBACK, DEFAULT_LANGUAGE, LANGUAGES_PATTERN } from '../utils/constants.js';
 import { getLanguages } from '../utils/languages.js';
 
-const LANGUAGE_PROMPT = 'Please select your language:\nእባክዎ ቋንቋዎን ይምረጡ፡';
-
 export async function showLanguageMenu(ctx) {
+  const langCode = resolveChatLanguage(ctx);
   const languages = await getLanguages();
   if (languages.length === 0) {
-    return ctx.reply('No languages are available right now. Please try again later. 🙏');
+    return ctx.reply(t(langCode, 'language.noneAvailable'));
   }
 
-  return ctx.reply(LANGUAGE_PROMPT, buildLanguageKeyboard(languages));
+  return ctx.reply(
+    t(langCode, 'language.prompt'),
+    buildLanguageKeyboard(languages, langCode)
+  );
 }
 
 export function registerLanguageHandlers(bot) {
   bot.hears(
-    BUTTON.language,
+    buttonPattern('buttons.language'),
     withFriendlyErrors(ctx => showLanguageMenu(ctx))
   );
 
@@ -38,14 +41,16 @@ export function registerLanguageHandlers(bot) {
       const langCode = ctx.match[1] ?? DEFAULT_LANGUAGE;
 
       if (!ctx.state.telegramChatId) {
-        await ctx.answerCbQuery('Language can only be changed in a private chat.');
+        await ctx.answerCbQuery(t(resolveChatLanguage(ctx), 'language.privateChatOnly'));
         return;
       }
 
       const languages = await getLanguages();
       const language = languages.find(item => item.code === langCode);
       if (!language) {
-        await ctx.answerCbQuery('Please choose an available language.');
+        await ctx.answerCbQuery(
+          t(resolveChatLanguage(ctx), 'language.chooseAvailable')
+        );
         return;
       }
 
@@ -54,10 +59,12 @@ export function registerLanguageHandlers(bot) {
       updateCachedUser(user);
       updateChatSession(ctx.chat?.id, { language: langCode });
 
-      await ctx.answerCbQuery(`Language set to ${language.name}`);
+      // The confirmation is shown in the language that was just chosen, which is what
+      // makes the switch feel immediate.
+      await ctx.answerCbQuery(t(langCode, 'language.setToast', { name: language.name }));
       await ctx.reply(
-        `Language changed to ${language.name}.\n\nWelcome to TenaLink Health Education Bot.`,
-        persistentKeyboard
+        t(langCode, 'language.changed', { name: language.name }),
+        buildPersistentKeyboard(langCode)
       );
     })
   );

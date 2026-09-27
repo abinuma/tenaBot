@@ -20,7 +20,9 @@ export const telegramChatIdParamsSchema = z.object({ telegramChatId }).strict();
 
 export const updateProfileSchema = z
   .object({
+    age: z.number().int().min(1).max(120).nullable().optional(),
     gender: profileText.nullable().optional(),
+    religion: profileText.nullable().optional(),
     audience: profileText.nullable().optional(),
   })
   .strict()

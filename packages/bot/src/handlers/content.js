@@ -1,5 +1,5 @@
 import apiClient from '../apiClient.js';
-import persistentKeyboard from '../keyboards/persistent.js';
+import { buildPersistentKeyboard } from '../keyboards/persistent.js';
 import {
   buildCategoryKeyboard,
   buildContentItemKeyboard,
@@ -7,9 +7,9 @@ import {
   buildMissingTranslationKeyboard,
 } from '../keyboards/navigation.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
+import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
 import {
-  BUTTON,
   CALLBACK,
   CATEGORIES_PATTERN,
   CATEGORY_PAGE_PATTERN,
@@ -17,11 +17,11 @@ import {
   CONTENT_ITEM_PATTERN,
   CONTENT_PAGE_SIZE,
   DEFAULT_LANGUAGE,
-  FALLBACK_LANGUAGE_LABEL,
 } from '../utils/constants.js';
 import { getLanguageName } from '../utils/languages.js';
 import { replySequentially } from '../utils/telegram.js';
 import { createLogger } from '../utils/logger.js';
+import { profileComplete, startProfileSetup } from './profile.js';
 
 const log = createLogger('content');
 import {
@@ -32,6 +32,7 @@ import {
   formatMissingTranslationMessage,
   formatTopicListMessage,
   formatUnavailableContentMessage,
+  escapeHtml,
   hasContentInOtherLanguage,
   splitForTelegram,
 } from '../utils/messageFormatter.js';
@@ -49,9 +50,13 @@ function sessionOf(ctx) {
 function rememberTopicNames(ctx, langCode, categories) {
   updateChatSession(ctx.chat?.id, {
     language: langCode,
+    topicParents: {
+      ...sessionOf(ctx).topicParents,
+      [langCode]: Object.fromEntries(categories.map(category => [category.id, category.parentCategoryId ?? null])),
+    },
     topicNames: {
       ...sessionOf(ctx).topicNames,
-      [langCode]: Object.fromEntries(categories.map(category => [category.id, category.name])),
+      [langCode]: Object.fromEntries(categories.map(category => [category.id, category.heading || category.name])),
     },
   });
 }
@@ -63,7 +68,8 @@ async function resolveTopicName(ctx, categoryId, langCode) {
 
   try {
     const categories = await apiClient.listCategories(langCode);
-    const name = categories.find(category => category.id === categoryId)?.name;
+    const found = categories.find(category => category.id === categoryId);
+    const name = found?.heading || found?.name;
     if (name) {
       rememberTopicNames(ctx, langCode, categories);
       return name;
@@ -80,18 +86,15 @@ async function resolveTopicName(ctx, categoryId, langCode) {
 async function showMissingTranslation(ctx, langCode, { categoryId, topicName } = {}) {
   if (!hasContentInOtherLanguage(langCode)) {
     const text = topicName
-      ? formatEmptyTopicMessage(topicName)
-      : 'No health topics are available yet. Please check back soon.';
+      ? formatEmptyTopicMessage(topicName, langCode)
+      : t(langCode, 'content.noTopicsYet');
     return ctx.reply(text, topicName ? { parse_mode: 'HTML' } : undefined);
   }
 
   const langName = await getLanguageName(langCode);
-  const keyboard = buildMissingTranslationKeyboard({
-    label: FALLBACK_LANGUAGE_LABEL,
-    categoryId,
-    langCode,
-  });
-  return ctx.reply(formatMissingTranslationMessage(langName), {
+  const parentCategoryId = categoryId ? sessionOf(ctx).topicParents?.[langCode]?.[categoryId] : null;
+  const keyboard = buildMissingTranslationKeyboard({ categoryId, parentCategoryId, langCode });
+  return ctx.reply(formatMissingTranslationMessage(langName, langCode), {
     parse_mode: 'HTML',
     ...keyboard,
   });
@@ -102,14 +105,37 @@ export async function showTopicList(ctx, langOverride) {
   const langCode = resolveChatLanguage(ctx, langOverride);
   const categories = await apiClient.listCategories(langCode);
   rememberTopicNames(ctx, langCode, categories);
+  const roots = categories.filter(category => !category.parentCategoryId);
 
-  if (categories.length === 0) return showMissingTranslation(ctx, langCode);
+  if (roots.length === 0) return showMissingTranslation(ctx, langCode);
 
   const langName = await getLanguageName(langCode);
-  const keyboard = buildCategoryKeyboard(categories.map(category => ({ ...category, langCode })));
-  return ctx.reply(formatTopicListMessage(langName), {
+  const keyboard = buildCategoryKeyboard(
+    roots.map(category => ({ ...category, langCode })),
+    langCode
+  );
+  return ctx.reply(formatTopicListMessage(langName, langCode), {
     parse_mode: 'HTML',
     ...keyboard,
+  });
+}
+
+async function showCategoryOrContent(ctx, categoryId, langCode) {
+  const categories = await apiClient.listCategories(langCode);
+  rememberTopicNames(ctx, langCode, categories);
+  const category = categories.find(item => item.id === categoryId);
+  if (!category) return showTopicList(ctx, langCode);
+  const children = categories.filter(item => item.parentCategoryId === categoryId);
+  if (children.length === 0) return showTopicContent(ctx, categoryId, langCode, 1);
+
+  return ctx.reply(escapeHtml(category.heading || category.name), {
+    parse_mode: 'HTML',
+    ...buildCategoryKeyboard(
+      children.map(item => ({ ...item, langCode })),
+      langCode,
+      category.parentCategoryId,
+      true
+    ),
   });
 }
 
@@ -133,6 +159,7 @@ export async function showTopicContent(ctx, categoryId, langOverride, page = 1) 
     contentPage: page,
   });
 
+  const parentCategoryId = sessionOf(ctx).topicParents?.[langCode]?.[categoryId] ?? null;
   if (content.length === 0) return showMissingTranslation(ctx, langCode, { categoryId, topicName });
 
   const langName = await getLanguageName(langCode);
@@ -140,11 +167,18 @@ export async function showTopicContent(ctx, categoryId, langOverride, page = 1) 
     ? page < (pagination.totalPages ?? 1)
     : content.length === CONTENT_PAGE_SIZE;
 
-  const keyboard = buildContentListKeyboard({ content, langCode, categoryId, page, hasNextPage });
-  return ctx.reply(formatContentListMessage(topicName || 'Articles', langName), {
-    parse_mode: 'HTML',
-    ...keyboard,
-  });
+  const keyboard = buildContentListKeyboard({ content, langCode, categoryId, parentCategoryId, page, hasNextPage });
+  return ctx.reply(
+    formatContentListMessage(
+      topicName || t(langCode, 'content.articlesHeading'),
+      langName,
+      langCode
+    ),
+    {
+      parse_mode: 'HTML',
+      ...keyboard,
+    }
+  );
 }
 
 /** Articles are read from the per-chat cache so navigation costs no API round-trip. */
@@ -180,7 +214,7 @@ export async function showContentItem(ctx, contentId) {
 
   if (!content) {
     return ctx.reply(
-      formatUnavailableContentMessage(),
+      formatUnavailableContentMessage(language),
       buildContentItemKeyboard({ mediaUrl: null, categoryId, langCode: language })
     );
   }
@@ -199,13 +233,17 @@ export async function showContentItem(ctx, contentId) {
 }
 
 export function showMainMenu(ctx) {
-  return ctx.reply(formatMainMenuMessage(), persistentKeyboard);
+  const langCode = resolveChatLanguage(ctx);
+  return ctx.reply(formatMainMenuMessage(langCode), buildPersistentKeyboard(langCode));
 }
 
 export function registerContentHandlers(bot) {
   bot.hears(
-    BUTTON.learn,
-    withFriendlyErrors(ctx => showTopicList(ctx))
+    buttonPattern('buttons.learn'),
+    withFriendlyErrors(ctx => {
+      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
+      return showTopicList(ctx);
+    })
   );
 
   // `learn` is kept for menus rendered by earlier versions of the bot.
@@ -213,6 +251,7 @@ export function registerContentHandlers(bot) {
     CALLBACK.learn,
     withFriendlyErrors(async ctx => {
       await answerQuietly(ctx);
+      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
       return showTopicList(ctx);
     })
   );
@@ -222,6 +261,7 @@ export function registerContentHandlers(bot) {
     withFriendlyErrors(async ctx => {
       const [, langCode] = ctx.match;
       await answerQuietly(ctx);
+      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
       return showTopicList(ctx, langCode);
     })
   );
@@ -231,7 +271,8 @@ export function registerContentHandlers(bot) {
     withFriendlyErrors(async ctx => {
       const [, categoryId, langCode] = ctx.match;
       await answerQuietly(ctx);
-      return showTopicContent(ctx, categoryId, langCode, 1);
+      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
+      return showCategoryOrContent(ctx, categoryId, langCode);
     })
   );
 
@@ -240,6 +281,7 @@ export function registerContentHandlers(bot) {
     withFriendlyErrors(async ctx => {
       const [, categoryId, langCode, page] = ctx.match;
       await answerQuietly(ctx);
+      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
       return showTopicContent(ctx, categoryId, langCode, Number(page));
     })
   );
@@ -249,6 +291,7 @@ export function registerContentHandlers(bot) {
     withFriendlyErrors(async ctx => {
       const [, contentId] = ctx.match;
       await answerQuietly(ctx);
+      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
       return showContentItem(ctx, contentId);
     })
   );
@@ -265,7 +308,7 @@ export function registerContentHandlers(bot) {
   bot.action(
     /^(topic|subtopic)_/,
     withFriendlyErrors(async ctx => {
-      await answerQuietly(ctx, 'The topics have moved. Opening the current list…');
+      await answerQuietly(ctx, t(resolveChatLanguage(ctx), 'content.topicsMoved'));
       return showTopicList(ctx);
     })
   );

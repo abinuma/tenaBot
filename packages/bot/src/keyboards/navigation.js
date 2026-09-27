@@ -1,5 +1,6 @@
 import { Markup } from 'telegraf';
-import { BUTTON, FALLBACK_LANGUAGE } from '../utils/constants.js';
+import { t } from '../i18n/index.js';
+import { FALLBACK_LANGUAGE } from '../utils/constants.js';
 import {
   categoriesCallback,
   categoryCallback,
@@ -8,38 +9,68 @@ import {
   mainMenuCallback,
 } from '../utils/callbackData.js';
 
-const homeButton = () => Markup.button.callback(BUTTON.home, mainMenuCallback());
+const homeButton = langCode => Markup.button.callback(t(langCode, 'buttons.home'), mainMenuCallback());
 
 // Button labels are capped for readability; the full title is shown with the article.
 const MAX_BUTTON_TEXT = 40;
 const truncateLabel = text =>
   text.length > MAX_BUTTON_TEXT ? `${text.slice(0, MAX_BUTTON_TEXT - 1)}…` : text;
 
-export function buildCategoryKeyboard(categories) {
+/**
+ * Topic titles are database driven (CategoryTranslation) and are never translated here,
+ * so `langCode` is only used for the fixed navigation labels.
+ */
+export function buildCategoryKeyboard(
+  categories,
+  langCode,
+  backToCategoryId = null,
+  showTopicListBack = false
+) {
   const rows = categories.map(category => [
     Markup.button.callback(
       truncateLabel(category.name),
       categoryCallback(category.id, category.langCode)
     ),
   ]);
-  rows.push([homeButton()]);
+  if (backToCategoryId) {
+    rows.push([
+      Markup.button.callback(
+        t(langCode, 'buttons.back'),
+        categoryCallback(backToCategoryId, langCode)
+      ),
+      homeButton(langCode),
+    ]);
+  } else if (showTopicListBack) {
+    rows.push([
+      Markup.button.callback(t(langCode, 'buttons.back'), categoriesCallback(langCode)),
+      homeButton(langCode),
+    ]);
+  } else {
+    rows.push([homeButton(langCode)]);
+  }
   return Markup.inlineKeyboard(rows);
 }
 
-export function buildContentListKeyboard({ content, langCode, categoryId, page, hasNextPage }) {
+export function buildContentListKeyboard({ content, langCode, categoryId, parentCategoryId, page, hasNextPage }) {
   const rows = content.map(item => [
     Markup.button.callback(truncateLabel(item.title), contentItemCallback(item.id)),
   ]);
 
   if (hasNextPage) {
     rows.push([
-      Markup.button.callback(BUTTON.next, categoryPageCallback(categoryId, langCode, page + 1)),
+      Markup.button.callback(
+        t(langCode, 'buttons.next'),
+        categoryPageCallback(categoryId, langCode, page + 1)
+      ),
     ]);
   }
 
   rows.push([
-    Markup.button.callback(BUTTON.back, categoryCallback(categoryId, langCode)),
-    homeButton(),
+    Markup.button.callback(
+      t(langCode, 'buttons.back'),
+      parentCategoryId ? categoryCallback(parentCategoryId, langCode) : categoriesCallback(langCode)
+    ),
+    homeButton(langCode),
   ]);
 
   return Markup.inlineKeyboard(rows);
@@ -47,11 +78,15 @@ export function buildContentListKeyboard({ content, langCode, categoryId, page, 
 
 export function buildContentItemKeyboard({ mediaUrl, categoryId, langCode }) {
   const rows = [];
-  if (mediaUrl) rows.push([Markup.button.url(BUTTON.more, mediaUrl)]);
-  if (categoryId) {
-    rows.push([Markup.button.callback(BUTTON.back, categoryCallback(categoryId, langCode))]);
+  if (mediaUrl) {
+    rows.push([Markup.button.url(t(langCode, 'buttons.more'), mediaUrl)]);
   }
-  rows.push([homeButton()]);
+  if (categoryId) {
+    rows.push([
+      Markup.button.callback(t(langCode, 'buttons.back'), categoryCallback(categoryId, langCode)),
+    ]);
+  }
+  rows.push([homeButton(langCode)]);
   return Markup.inlineKeyboard(rows);
 }
 
@@ -60,16 +95,26 @@ export function buildContentItemKeyboard({ mediaUrl, categoryId, langCode }) {
  * screen in the fallback language; "Back" returns to the topic list in the language
  * the user was already browsing.
  */
-export function buildMissingTranslationKeyboard({ label: buttonLabel, categoryId, langCode }) {
+export function buildMissingTranslationKeyboard({ categoryId, parentCategoryId, langCode }) {
   const yesAction = categoryId
     ? categoryCallback(categoryId, FALLBACK_LANGUAGE)
     : categoriesCallback(FALLBACK_LANGUAGE);
 
   return Markup.inlineKeyboard([
-    [Markup.button.callback(`✅ ${buttonLabel}`, yesAction)],
     [
-      ...(categoryId ? [Markup.button.callback(BUTTON.back, categoriesCallback(langCode))] : []),
-      homeButton(),
+      Markup.button.callback(
+        `✅ ${t(langCode, 'language.fallbackName')}`,
+        yesAction
+      ),
+    ],
+    [
+      ...(categoryId
+        ? [Markup.button.callback(
+            t(langCode, 'buttons.back'),
+            parentCategoryId ? categoryCallback(parentCategoryId, langCode) : categoriesCallback(langCode)
+          )]
+        : []),
+      homeButton(langCode),
     ],
   ]);
 }

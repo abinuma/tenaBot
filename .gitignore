@@ -6,3 +6,4 @@ packages/api/src/generated/
 .claude/
 .windsurf/
 docs/plan.md
+article.js

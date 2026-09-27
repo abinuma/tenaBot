@@ -2,7 +2,6 @@ import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_LANGUAGE = 'en';
 export const FALLBACK_LANGUAGE = 'en';
-export const FALLBACK_LANGUAGE_LABEL = 'English';
 
 export const CONTENT_PAGE_SIZE = 20;
 // Per-chat caches hold a page of article bodies, so the number of tracked chats is
@@ -16,18 +15,11 @@ export const TELEGRAM_SEND_INTERVAL_MS = 1000;
 
 export const WELCOME_IMAGE_PATH = fileURLToPath(new URL('../assets/tena.jpg', import.meta.url));
 
-export const BUTTON = Object.freeze({
-  language: '🌐 Language / ቋንቋ',
-  learn: '📚 Learn',
-  question: '❓ Ask a Question',
-  assistance: '🆘 Request Help',
-  profile: '👤 Update Profile',
-  back: '⬅ Back',
-  home: '🏠 Main Menu',
-  next: '➡️ Next',
-  more: '▶ Watch Video',
-});
-
+/**
+ * Internal action identifiers carried by `callback_data`. These are part of the bot's
+ * wire contract with already-rendered keyboards and are therefore never translated;
+ * only the label a user reads comes from the i18n catalog (see `t('buttons.*')`).
+ */
 export const CALLBACK = Object.freeze({
   learn: 'learn',
   languageMenu: 'lang_menu',

@@ -29,6 +29,7 @@ const config = Object.freeze({
   apiBaseUrl: apiBaseUrl.toString().replace(/\/$/, ''),
   botApiKey: process.env.BOT_API_KEY.trim(),
   healthDisclaimer: process.env.HEALTH_DISCLAIMER.trim(),
+  enableDevUserReset: process.env.ENABLE_DEV_USER_RESET?.trim().toLowerCase() === 'true',
   apiTimeoutMs: Number(process.env.API_TIMEOUT_MS || 10_000),
   logLevel,
 });

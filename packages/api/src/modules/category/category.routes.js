@@ -64,8 +64,8 @@ categoryRouter.get('/', botRateLimiter, authenticateBot, validate(getLocalizedCa
  *     tags: [Categories]
  *     summary: List every category
  *     description: >
- *       Admin listing of all categories, active or not, ordered by slug, each with
- *       all of its translations ordered by language code. Requires
+ *       Admin listing of all topics and subtopics, active or not, ordered by slug,
+ *       with parent references and translations. Requires
  *       CONTENT_MANAGER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []

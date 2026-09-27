@@ -1,0 +1,118 @@
+/**
+ * English is the source of truth: every key must exist here, and every other locale is
+ * expected to mirror this shape (enforced by tests/i18n.test.js).
+ *
+ * Only fixed bot UI text belongs here. Health articles and topic names are database
+ * driven (ContentTranslation / CategoryTranslation) and are never added to this file.
+ *
+ * Placeholders use `{name}` and are interpolated by `t()`. HTML in these strings is
+ * intentional: the bot sends messages with `parse_mode: 'HTML'`, so any value
+ * interpolated into one must be escaped by the caller.
+ */
+export default {
+  buttons: {
+    // Reply keyboard. These labels are also the text Telegram sends back when tapped,
+    // so they are matched locale-agnostically through `buttonPattern()`.
+    language: '🌐 Language / ቋንቋ',
+    learn: '📚 Learn',
+    question: '❓ Ask a Question',
+    assistance: '🆘 Request Help',
+    profile: '👤 My Profile',
+    devReset: '🧪 Reset Profile / Start Fresh',
+    back: '⬅ Back',
+    home: '🏠 Main Menu',
+    next: '➡️ Next',
+    more: '▶ Watch Video',
+
+    // Inline keyboard actions.
+    accept: 'I understand — continue',
+    cancel: 'Cancel',
+    skip: 'Skip',
+  },
+
+  start: {
+    welcome: 'Welcome to TenaLink, your Health Education Bot. Please choose your language.',
+    languageListUnavailable:
+      'The language list is unavailable right now. Please try again in a moment. 🙏',
+  },
+
+  language: {
+    prompt: 'Please select your language:\nእባክዎ ቋንቋዎን ይምረጡ፡',
+    noneAvailable: 'No languages are available right now. Please try again later. 🙏',
+    privateChatOnly: 'Language can only be changed in a private chat.',
+    chooseAvailable: 'Please choose an available language.',
+    setToast: 'Language set to {name}',
+    changed: 'Language changed to {name}.\n\nWelcome to TenaLink Health Education Bot.',
+    // Rendered next to a ✅ on the "read in another language" button, and in the
+    // matching prompt, so both name the fallback language in the reader's language.
+    fallbackName: 'English',
+  },
+
+  content: {
+    topicListTitle: '📚 Health Topics',
+    topicListPrompt: 'Choose a topic to read in {lang}:',
+    articleListPrompt: 'Available in {lang}. Select an article:',
+    articleListTitlePrefix: '📚 ',
+    articlesHeading: 'Articles',
+    emptyTopic: 'There is no published article in <b>{topic}</b> yet.\n\nPlease check back soon.',
+    missingTranslationTitle: 'Content in {lang} is coming soon.',
+    missingTranslationPrompt: 'Would you like to read it in {fallback} instead?',
+    noTopicsYet: 'No health topics are available yet. Please check back soon.',
+    unavailable: 'This article is no longer available.\n\nPlease open the topic again.',
+    topicsMoved: 'The topics have moved. Opening the current list…',
+  },
+
+  menu: {
+    title: 'Welcome to TenaLink 👋',
+    // `{label}` is filled with the matching buttons.* value so a menu line can never
+    // drift from the keyboard the user actually sees.
+    learn: '{label} — browse health topics',
+    language: '{label} — change your language',
+    question: '{label} — send a health question',
+    assistance: '{label} — get help and emergency guidance',
+    profile: '{label} — view or edit your profile',
+  },
+
+  question: {
+    privateChatOnly: 'Please send your question in a private chat with TenaLink.',
+    prompt: 'Please type your question. Telegram allows up to 4,096 characters per message.',
+    empty: 'Please type a question, or use /cancel to stop.',
+    tooLong: 'Your question is too long. Please keep it under 4,096 characters.',
+    submitted: "Your question has been submitted. We'll respond as soon as we can. 🙏",
+    cancelled: 'Question submission cancelled.',
+    requestCancelled: 'The current request has been cancelled.',
+  },
+
+  assistance: {
+    title: '🆘 Help and urgent health concerns',
+    // `{question}` is filled with buttons.question so the sentence keeps naming the
+    // button the user actually sees.
+    nonUrgent:
+      'For non-urgent health questions, use “{question}” to contact the TenaLink support team.',
+  },
+
+  profile: {
+    privateChatOnly: 'Please update your profile in a private chat with TenaLink.',
+    setupIntro: 'To tailor health information for you, please complete your profile. You can update it later using My Profile. Use /cancel to stop.',
+    current: 'Your saved profile:\nAge: {age}\nGender: {gender}\nReligion: {religion}\n\nReply to each prompt with the value you want to save.',
+    summary: 'Saved profile:\nAge: {age}\nGender: {gender}\nReligion: {religion}',
+    agePrompt: 'What is your age? Enter a number from 1 to 120.',
+    genderPrompt: 'What is your gender?',
+    religionPrompt: 'What is your religion? You may enter “Prefer not to say”.',
+    ageInvalid: 'Please enter an age as a whole number from 1 to 120.',
+    genderInvalid: 'Please enter your gender in up to 100 characters.',
+    religionInvalid: 'Please enter your religion in up to 100 characters, or “Prefer not to say”.',
+    editPrompt: 'Which values would you like to change? Reply with age, gender, religion, or a comma separated list.',
+    editInvalid: 'Please reply with age, gender, religion, or a comma separated list.',
+    unavailable: 'Your profile could not be loaded. Please try again in a moment.',
+    updated: 'Your profile has been updated. Thank you. 🙏',
+    cancelled: 'Profile update cancelled.',
+    reset: 'Your development profile was reset. Let’s start fresh.',
+  },
+
+  errors: {
+    unreachable: 'Sorry, TenaLink cannot reach its service right now. Please try again in a moment. 🙏',
+    rateLimit: 'You are going a little fast. Please wait a minute before trying again.',
+    generic: 'Something went wrong on our side. Please try again.',
+  },
+};

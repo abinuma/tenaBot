@@ -79,4 +79,8 @@ export function updateCachedUser(user) {
   }
 }
 
+export function forgetCachedUser(telegramChatId) {
+  if (telegramChatId) usersByChatId.delete(String(telegramChatId));
+}
+
 export default userContext;

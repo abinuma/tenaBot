@@ -9,6 +9,7 @@ import apiRouter from './routes.js';
 import { setupSwagger } from './config/swaggerMiddleware.js';
 
 export const app = express();
+app.locals.config = config;
 
 app.disable('x-powered-by');
 

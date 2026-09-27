@@ -8,7 +8,9 @@ const USER_SELECTION = Object.freeze({
   updatedAt: true,
   profile: {
     select: {
+      age: true,
       gender: true,
+      religion: true,
       audience: true,
       createdAt: true,
       updatedAt: true,
@@ -41,6 +43,14 @@ export class UserRepository {
           },
         },
       },
+      select: USER_SELECTION,
+    });
+  }
+
+  async resetProfile(telegramChatId) {
+    return db.user.update({
+      where: { telegramChatId },
+      data: { profile: { delete: true } },
       select: USER_SELECTION,
     });
   }

@@ -76,8 +76,10 @@ model User {
 model UserProfile {
   id        String   @id @default(uuid())
   userId    String   @unique
+  age       Int?
   gender    String?
-  audience  String? // target audience / for whom the info is intended
+  religion  String? @default("Not provided")
+  audience  String? // legacy target audience field, retained for existing profiles
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -123,12 +125,15 @@ model StaffSession {
 }
 
 model Category {
-  id        String   @id @default(uuid())
-  slug      String   @unique
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id               String   @id @default(uuid())
+  slug             String   @unique
+  parentCategoryId String?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
+  parent       Category?  @relation("CategoryHierarchy", fields: [parentCategoryId], references: [id], onDelete: Restrict)
+  subcategories Category[] @relation("CategoryHierarchy")
   translations CategoryTranslation[]
   contents     Content[]
 }
@@ -138,6 +143,7 @@ model CategoryTranslation {
   categoryId  String
   langCode    String
   name        String
+  heading     String?
   description String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

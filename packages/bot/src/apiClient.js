@@ -86,6 +86,8 @@ const apiClient = Object.freeze({
       method: 'PATCH',
       body: profile,
     }),
+  resetUserProfile: telegramChatId =>
+    request(`/api/v1/users/${encodeURIComponent(telegramChatId)}/profile`, { method: 'DELETE' }),
   health: async () => {
     try {
       const result = await request('/health');

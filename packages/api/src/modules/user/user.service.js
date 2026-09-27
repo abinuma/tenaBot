@@ -16,6 +16,11 @@ export class UserService {
     return userRepository.upsertProfile(telegramChatId, profileData);
   }
 
+  async resetProfile(telegramChatId) {
+    await this.requireUser(telegramChatId);
+    return userRepository.resetProfile(telegramChatId);
+  }
+
   async requireUser(telegramChatId) {
     const user = await userRepository.findByTelegramChatId(telegramChatId);
     if (!user) throw new NotFoundError('User not found.');

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authenticateBot } from '../../middleware/authenticate.js';
 import { botRateLimiter, userRegisterRateLimiter } from '../../middleware/rateLimiter.js';
 import validate from '../../middleware/validate.js';
-import { getProfile, register, updateProfile } from './user.controller.js';
+import { getProfile, register, resetProfile, updateProfile } from './user.controller.js';
 import {
   registerUserSchema,
   telegramChatIdParamsSchema,
@@ -88,7 +88,7 @@ userRouter.get(
  *     summary: Update a user profile
  *     description: >
  *       Upserts the profile fields of a registered user. Send `null` to clear a
- *       field. At least one of `gender` or `audience` must be provided. Rate
+ *       field. At least one of `age`, `gender`, or `religion` must be provided. Rate
  *       limited to 100 requests per minute per IP.
  *     security:
  *       - BotApiKey: []
@@ -123,6 +123,14 @@ userRouter.patch(
   validate(telegramChatIdParamsSchema, 'params'),
   validate(updateProfileSchema),
   updateProfile
+);
+
+userRouter.delete(
+  '/:telegramChatId/profile',
+  botRateLimiter,
+  authenticateBot,
+  validate(telegramChatIdParamsSchema, 'params'),
+  resetProfile
 );
 
 export default userRouter;

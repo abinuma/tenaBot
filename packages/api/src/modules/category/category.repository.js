@@ -4,6 +4,7 @@ const TRANSLATION_SELECTION = Object.freeze({
   id: true,
   langCode: true,
   name: true,
+  heading: true,
   description: true,
   createdAt: true,
   updatedAt: true,
@@ -12,6 +13,9 @@ const TRANSLATION_SELECTION = Object.freeze({
 const CATEGORY_SELECTION = Object.freeze({
   id: true,
   slug: true,
+  parentCategoryId: true,
+  parent: { select: { id: true, slug: true } },
+  subcategories: { select: { id: true, slug: true } },
   isActive: true,
   createdAt: true,
   updatedAt: true,
@@ -25,9 +29,10 @@ export class CategoryRepository {
       select: {
         id: true,
         slug: true,
+        parentCategoryId: true,
         translations: {
           where: { langCode },
-          select: { name: true, description: true },
+          select: { name: true, heading: true, description: true },
         },
       },
       orderBy: { slug: 'asc' },
@@ -46,6 +51,7 @@ export class CategoryRepository {
     return db.category.create({
       data: {
         slug: data.slug,
+        parentCategoryId: data.parentCategoryId ?? null,
         isActive: data.isActive,
         translations: { create: data.translations },
       },
@@ -84,6 +90,14 @@ export class CategoryRepository {
 
   async isLanguageActive(code) {
     return db.language.findFirst({ where: { code, isActive: true }, select: { code: true } });
+  }
+
+  async findHierarchyIds() {
+    return db.category.findMany({ select: { id: true, parentCategoryId: true } });
+  }
+
+  async hasSubcategories(id) {
+    return db.category.findFirst({ where: { parentCategoryId: id }, select: { id: true } });
   }
 }
 

@@ -14,14 +14,30 @@ const LANGUAGES = [
   { code: 'ktb', label: 'Kambaata' },
   { code: 'wal', label: 'Wolaita' },
 ];
-const emptyForm = { slug: '', name: '', description: '', langCode: 'en', isActive: true };
+const emptyForm = { slug: '', name: '', heading: '', description: '', langCode: 'en', isActive: true, parentCategoryId: '' };
+const emptyTranslation = { langCode: 'am', name: '', heading: '', description: '' };
+
+function isDescendant(category, ancestorId, categories) {
+  const parents = new Map(categories.map(item => [item.id, item.parentCategoryId]));
+  for (let parentId = category.parentCategoryId; parentId; parentId = parents.get(parentId)) {
+    if (parentId === ancestorId) return true;
+  }
+  return false;
+}
+
+function topicDepth(category, categories) {
+  const parents = new Map(categories.map(item => [item.id, item.parentCategoryId]));
+  let depth = 0;
+  for (let parentId = category.parentCategoryId; parentId; parentId = parents.get(parentId)) depth++;
+  return depth;
+}
 
 export default function Categories() {
   const resource = useApiResource('/categories/admin', { initialValue: [] });
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
   const [translationTarget, setTranslationTarget] = useState(null);
-  const [translation, setTranslation] = useState({ langCode: 'am', name: '', description: '' });
+  const [translation, setTranslation] = useState(emptyTranslation);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const categories = Array.isArray(resource.data) ? resource.data : [];
@@ -40,7 +56,7 @@ export default function Categories() {
       if (editing) {
         await apiRequest(`/categories/${editing.id}`, {
           method: 'PUT',
-          body: { slug: form.slug, isActive: form.isActive },
+          body: { slug: form.slug, isActive: form.isActive, parentCategoryId: form.parentCategoryId || null },
         });
         const currentTranslation = editing.translations.find(
           item => item.langCode === form.langCode
@@ -48,7 +64,11 @@ export default function Categories() {
         if (currentTranslation) {
           await apiRequest(`/categories/${editing.id}/translations/${form.langCode}`, {
             method: 'PUT',
-            body: { name: form.name, description: form.description || null },
+            body: {
+              name: form.name,
+              heading: form.heading || null,
+              description: form.description || null,
+            },
           });
         } else {
           await apiRequest(`/categories/${editing.id}/translations`, {
@@ -56,6 +76,7 @@ export default function Categories() {
             body: {
               langCode: form.langCode,
               name: form.name,
+              heading: form.heading || null,
               description: form.description || null,
             },
           });
@@ -65,9 +86,10 @@ export default function Categories() {
           method: 'POST',
           body: {
             slug: form.slug,
+            parentCategoryId: form.parentCategoryId || null,
             isActive: form.isActive,
             translations: [
-              { langCode: form.langCode, name: form.name, description: form.description || null },
+              { langCode: form.langCode, name: form.name, heading: form.heading || null, description: form.description || null },
             ],
           },
         });
@@ -91,9 +113,11 @@ export default function Categories() {
     setForm({
       slug: category.slug,
       name: firstTranslation.name,
+      heading: firstTranslation.heading ?? '',
       description: firstTranslation.description ?? '',
       langCode: firstTranslation.langCode,
       isActive: category.isActive,
+      parentCategoryId: category.parentCategoryId ?? '',
     });
     setError('');
   }
@@ -143,7 +167,7 @@ export default function Categories() {
         body: { ...translation, description: translation.description || null },
       });
       setTranslationTarget(null);
-      setTranslation({ langCode: 'am', name: '', description: '' });
+      setTranslation(emptyTranslation);
       await resource.reload();
     } catch (saveError) {
       setError(saveError.message);
@@ -152,13 +176,22 @@ export default function Categories() {
     }
   }
 
+  function startSubtopic(topic) {
+    resetForm();
+    setForm({ ...emptyForm, parentCategoryId: topic.id, slug: `${topic.slug}-new-topic`, name: '' });
+    document.getElementById('category-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   const columns = [
     {
       key: 'slug',
-      label: 'Category',
+      label: 'Topic / subtopic',
       render: category => (
         <>
-          <strong className="block text-xs font-semibold text-slate-700">{category.slug}</strong>
+          <strong className="block text-xs font-semibold text-slate-700" style={{ paddingLeft: `${topicDepth(category, categories) * 12}px` }}>
+            {category.parentCategoryId ? '↳ ' : ''}{category.slug}
+          </strong>
+          {category.parent?.slug && <span className="block text-[10px] text-slate-400" style={{ paddingLeft: `${topicDepth(category, categories) * 12}px` }}>Under {category.parent.slug}</span>}
           <span className="text-[10px] text-slate-400">
             {category.translations.length} translation
             {category.translations.length === 1 ? '' : 's'}
@@ -193,6 +226,14 @@ export default function Categories() {
       align: 'right',
       render: category => (
         <div className="flex justify-end gap-2">
+          <button
+            className="text-[10px] font-bold text-brand-700 hover:underline disabled:opacity-40"
+            type="button"
+            disabled={busy}
+            onClick={() => startSubtopic(category)}
+          >
+            ＋ Child topic
+          </button>
           <button
             className="text-[10px] font-bold text-brand-700 hover:underline"
             type="button"
@@ -240,7 +281,7 @@ export default function Categories() {
           </p>
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">Categories</h1>
           <p className="mb-0 mt-2 text-xs text-slate-500">
-            Organize health content into clear topics and maintain their language labels.
+            Manage topics and subtopics, maintain translations, and organize articles under the right subtopic.
           </p>
         </div>
         <button
@@ -254,7 +295,7 @@ export default function Categories() {
               ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }}
         >
-          ＋ New category
+          ＋ Root topic
         </button>
       </header>
 
@@ -283,8 +324,8 @@ export default function Categories() {
           loading={resource.loading}
           error={resource.error}
           onRetry={() => resource.reload().catch(() => {})}
-          emptyTitle="No categories yet"
-          emptyDescription="Create the first category to organize the content library."
+          emptyTitle="No topics yet"
+          emptyDescription="Create the first topic to organize the content library."
         />
       </section>
       <section
@@ -292,7 +333,7 @@ export default function Categories() {
         className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
       >
         <h2 className="mb-4 mt-0 font-serif text-xl font-medium text-slate-700">
-          {editing ? 'Edit category' : 'Create category'}
+          {editing ? `Edit ${form.parentCategoryId ? 'subtopic' : 'topic'}` : `Create ${form.parentCategoryId ? 'subtopic' : 'topic'}`}
         </h2>
         <form className="grid gap-4 md:grid-cols-2" onSubmit={saveCategory}>
           <FormField
@@ -322,6 +363,7 @@ export default function Categories() {
                   ...form,
                   langCode: event.target.value,
                   name: existing?.name ?? '',
+                  heading: existing?.heading ?? '',
                   description: existing?.description ?? '',
                 });
               }}
@@ -343,6 +385,28 @@ export default function Categories() {
             required
             maxLength={150}
           />
+          <FormField
+            id="category-heading"
+            label="Heading / question shown when users open this topic"
+            value={form.heading}
+            onChange={event => setForm({ ...form, heading: event.target.value })}
+            maxLength={500}
+            placeholder="What would you like to know about this topic?"
+            hint="Localized per language, shown above child topic buttons or articles."
+          />
+          <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+            Parent topic (leave empty for a root topic)
+            <select
+              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+              value={form.parentCategoryId}
+              onChange={event => setForm({ ...form, parentCategoryId: event.target.value })}
+            >
+              <option value="">No parent — root topic</option>
+              {categories.filter(category => category.id !== editing?.id && (!editing || !isDescendant(category, editing.id, categories))).map(category => (
+                <option value={category.id} key={category.id}>{category.slug}</option>
+              ))}
+            </select>
+          </label>
           <FormField
             id="category-description"
             label="Description (optional)"
@@ -371,7 +435,7 @@ export default function Categories() {
               type="submit"
               disabled={busy}
             >
-              {busy ? 'Saving…' : editing ? 'Save changes' : 'Create category'}
+              {busy ? 'Saving…' : editing ? 'Save changes' : `Create ${form.parentCategoryId ? 'subtopic' : 'topic'}`}
             </button>
           </div>
         </form>
@@ -416,11 +480,18 @@ export default function Categories() {
               </label>
               <FormField
                 id="new-translation-name"
-                label="Translated category name"
+                label="Translated topic button name"
                 required
                 value={translation.name}
                 onChange={event => setTranslation({ ...translation, name: event.target.value })}
                 maxLength={150}
+              />
+              <FormField
+                id="new-translation-heading"
+                label="Heading / question for this language"
+                value={translation.heading}
+                onChange={event => setTranslation({ ...translation, heading: event.target.value })}
+                maxLength={500}
               />
               <FormField
                 id="new-translation-description"

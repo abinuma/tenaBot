@@ -1,9 +1,5 @@
-import {
-  BUTTON,
-  FALLBACK_LANGUAGE,
-  FALLBACK_LANGUAGE_LABEL,
-  TELEGRAM_MESSAGE_LIMIT,
-} from './constants.js';
+import { t } from '../i18n/index.js';
+import { FALLBACK_LANGUAGE, TELEGRAM_MESSAGE_LIMIT } from './constants.js';
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -51,40 +47,71 @@ export function splitForTelegram(text, limit = TELEGRAM_MESSAGE_LIMIT) {
   return chunks.length > 0 ? chunks : [''];
 }
 
-export function formatTopicListMessage(langName) {
-  return `<b>📚 Health Topics</b>\n\nChoose a topic to read in ${escapeHtml(langName)}:`;
+/**
+ * `langCode` is the language of the screen being rendered, which is not always the
+ * user's stored language: browsing a topic in the fallback language renders English
+ * labels even when the user chose another one. Values interpolated into HTML are escaped
+ * here because the locale strings are sent with `parse_mode: 'HTML'`.
+ */
+export function formatTopicListMessage(langName, langCode) {
+  return [
+    `<b>${t(langCode, 'content.topicListTitle')}</b>`,
+    '',
+    t(langCode, 'content.topicListPrompt', { lang: escapeHtml(langName) }),
+  ].join('\n');
 }
 
-export function formatContentListMessage(topicName, langName) {
-  return `<b>📚 ${escapeHtml(topicName)}</b>\n\nAvailable in ${escapeHtml(langName)}. Select an article:`;
+export function formatContentListMessage(topicName, langName, langCode) {
+  return [
+    `<b>${t(langCode, 'content.articleListTitlePrefix')}${escapeHtml(topicName)}</b>`,
+    '',
+    t(langCode, 'content.articleListPrompt', { lang: escapeHtml(langName) }),
+  ].join('\n');
 }
 
+/** Article titles and bodies come from ContentTranslation, never from the catalog. */
 export function formatContentMessage(content) {
   return [`<b>${escapeHtml(content.title)}</b>`, escapeHtml(content.body)].join('\n\n');
 }
 
-export function formatMissingTranslationMessage(langName) {
-  return `<i>Content in ${escapeHtml(langName)} is coming soon.</i>\n\nWould you like to read it in ${FALLBACK_LANGUAGE_LABEL} instead?`;
-}
-
-export function formatEmptyTopicMessage(topicName) {
-  return `There is no published article in <b>${escapeHtml(topicName)}</b> yet.\n\nPlease check back soon.`;
-}
-
-export function formatUnavailableContentMessage() {
-  return 'This article is no longer available.\n\nPlease open the topic again.';
-}
-
-export function formatMainMenuMessage() {
+export function formatMissingTranslationMessage(langName, langCode) {
   return [
-    'Welcome to TenaLink 👋',
+    `<i>${t(langCode, 'content.missingTranslationTitle', { lang: escapeHtml(langName) })}</i>`,
     '',
-    `${BUTTON.learn} — browse health topics`,
-    `${BUTTON.language} — change your language`,
-    `${BUTTON.question} — send a health question`,
-    `${BUTTON.assistance} — get help and emergency guidance`,
-    `${BUTTON.profile} — update optional profile details`,
+    t(langCode, 'content.missingTranslationPrompt', {
+      fallback: escapeHtml(t(langCode, 'language.fallbackName')),
+    }),
   ].join('\n');
+}
+
+export function formatEmptyTopicMessage(topicName, langCode) {
+  return t(langCode, 'content.emptyTopic', { topic: escapeHtml(topicName) });
+}
+
+export function formatUnavailableContentMessage(langCode) {
+  return t(langCode, 'content.unavailable');
+}
+
+export function formatMainMenuMessage(langCode) {
+  const line = key => t(langCode, `menu.${key}`, { label: t(langCode, `buttons.${key}`) });
+
+  return [
+    t(langCode, 'menu.title'),
+    '',
+    line('learn'),
+    line('language'),
+    line('question'),
+    line('assistance'),
+    line('profile'),
+  ].join('\n');
+}
+
+export function formatRequestCancelledMessage(langCode, flow) {
+  if (flow?.startsWith('profile-')) {
+    return t(langCode, 'profile.cancelled');
+  }
+  if (flow === 'question') return t(langCode, 'question.cancelled');
+  return t(langCode, 'question.requestCancelled');
 }
 
 export function hasContentInOtherLanguage(langCode) {

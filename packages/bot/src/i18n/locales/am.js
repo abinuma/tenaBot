@@ -1,0 +1,106 @@
+/**
+ * Amharic (am) translation.
+ *
+ * Adding a locale: copy this shape, keep every key from locales/en.js, and register the
+ * file in ./index.js. Tests fail until the new locale is complete, and any key that is
+ * still missing simply falls back to English at runtime.
+ */
+export default {
+  buttons: {
+    language: '🌐 ቋንቋ',
+    learn: '📚 ተማር',
+    question: '❓ ጥያቄ ይጠይቁ',
+    assistance: '🆘 እገዳ ይጠይቁ',
+    profile: '👤 መገለጫዬ',
+    devReset: '🧪 መገለጫን ዳግም አስጀምር',
+    back: '⬅ ተመለስ',
+    home: '🏠 ዋና ማውጫ',
+    next: '➡️ ቀጣይ',
+    more: '▶ ቪዲዮ ይመልከቱ',
+
+    accept: 'ተረጋግጠሃለሁ — ቀጥል',
+    cancel: 'ሰርዝ',
+    skip: 'ዝለል',
+  },
+
+  start: {
+    welcome: 'ወደ ቴናሊንክ በደህና መጡ። ይህ የጤና ትምህርት ቦት ነው። እባክዎ ቋንቋዎን ይምረጡ።',
+    languageListUnavailable:
+      'የቋንቋ ዝርዝር አሁን ያልተገኘ ነው። እባክዎ በአንድ ሰዓት ውስጥ እንደገና ይሞክሩ። 🙏',
+  },
+
+  language: {
+    // Bilingual by design, mirroring the English prompt.
+    prompt: 'እባክዎ ቋንቋዎን ይምረጡ፡\nPlease select your language:',
+    noneAvailable: 'አሁን ዝግጁ ቋንቋ የለም። እባክዎ በኋላ ይመልከቱ። 🙏',
+    privateChatOnly: 'ቋንቋውን ከቴናሊንክ ጋር በተናጠል ውይይት ውስጥ ብቻ ማቀየር ይችላሉ።',
+    chooseAvailable: 'እባክዎ ዝግጁ የሆነ ቋንቋ ይምረጡ።',
+    setToast: 'ቋንቋው ተቀርሯል፦ {name}',
+    changed: 'ቋንቋው ተቀይሯል፦ {name}።\n\nወደ ቴናሊንክ የጤና ትምህርት ቦት ቦታ እንኳን ያስገቡ።',
+    fallbackName: 'እንግሊዝኛ',
+  },
+
+  content: {
+    topicListTitle: '📚 የጤና ይዘቶች',
+    topicListPrompt: 'በ{lang} ውስጥ የሚያኩቡትን ይዘት ይምረጡ፡',
+    articleListPrompt: 'በ{lang} ውስጥ ይገኛል። ሐረስ ይምረጡ፡',
+    articleListTitlePrefix: '📚 ',
+    articlesHeading: 'ሐረሶች',
+    emptyTopic: 'በ<b>{topic}</b> ውስጥ የተዘጋጀ ሐረስ ገና የለም።\n\nእባክዎ በቅትር ይመልከቱ።',
+    missingTranslationTitle: 'በ{lang} ውስጥ ያለው ይዘት በቅርብ ይዘጋጃል።',
+    missingTranslationPrompt: 'እንደምት በ{fallback} እንዲሆን ማንበብ ይፈልጋሉ?',
+    noTopicsYet: 'ጊዜያዊ የጤና ይዘቶች ገና ዝግጁ አይደለም። እባክዎ በቅትር ይመልከቱ።',
+    unavailable: 'ይህ ሐረስ ከዚህ በኋላ የለም።\n\nእባክዎ ይዘቱን እንደገና ይክፈቱ።',
+    topicsMoved: 'ይዘቶቹ ተዛውረዋል። አሁን ያለውን ዝርዝር እየከፈትነው ነው…',
+  },
+
+  menu: {
+    title: 'ወደ ቴናሊንክ በደህና መጡ 👋',
+    learn: '{label} — የጤና ይዘቶችን ይመልከቱ',
+    language: '{label} — ቋንቋዎን ይቀይሩ',
+    question: '{label} — የጤና ጥያቄ ይላኩ',
+    assistance: '{label} — እገዳና የአደጋ መምሪያ ያግኙ',
+    profile: '{label} — መገለጫዎን ይመልከቱ ወይም ያሻሽሉ',
+  },
+
+  question: {
+    privateChatOnly: 'እባክዎ ጥያቄዎን ከቴናሊንክ ጋር በተናጠል ውይይት ውስጥ ይላኩ።',
+    prompt: 'ጥያቄዎን ይተይቡ። ቴሌግራም በእያንዳንዱ መልእክት 4,096 ፊደሎች ድረስ ያስቀርቃል።',
+    empty: 'እባክዎ ጥያቄ ይተይቡ፣ ወይም ለማቆም /cancel ይጠቀሙ።',
+    tooLong: 'ጥያቄዎ በጣም ረዥም ነው። እባክዎ ከ4,096 ፊደሎች በታች ያድርጉ።',
+    submitted: 'ጥያቄዎ ተልኳል። በቻለኝን በወቅት ምላሽ እንሰጣለን። 🙏',
+    cancelled: 'ጥያቄን ማስገባት ተሰርዟል።',
+    requestCancelled: 'የአሁኑ ጥያቄ ተሰርዟል።',
+  },
+
+  assistance: {
+    title: '🆘 እገዳና የአስቸኳር የጤና ጉዳኖች',
+    nonUrgent:
+      'በአድራምነት የማይሆኑ የጤና ጥያቄዎችን ለመጠየቅ የቴናሊንክ ድጋፍ ቡድንን በ“{question}” ያግኙ።',
+  },
+
+  profile: {
+    privateChatOnly: 'እባክዎ መገለጫዎን ከቴናሊንክ ጋር በተናጠል ውይይት ውስጥ ያሻሽሉ።',
+    setupIntro: 'ለእርስዎ የሚስማማ የጤና መረጃ ለማቅረብ መገለጫዎን ያጠናቅቁ። በኋላ በ“መገለጫዬ” ማሻሻል ይችላሉ። ለማቆም /cancel ይጠቀሙ።',
+    current: 'የተቀመጠ መገለጫዎ፦\nዕድሜ፦ {age}\nጾታ፦ {gender}\nሃይማኖት፦ {religion}\n\nበእያንዳንዱ ጥያቄ ላይ ለማስቀመጥ የሚፈልጉትን ይመልሱ።',
+    summary: 'የተቀመጠ መገለጫ፦\nዕድሜ፦ {age}\nጾታ፦ {gender}\nሃይማኖት፦ {religion}',
+    agePrompt: 'ዕድሜዎ ስንት ነው? ከ1 እስከ 120 ቁጥር ያስገቡ።',
+    genderPrompt: 'ጾታዎ ምንድን ነው?',
+    religionPrompt: 'ሃይማኖትዎ ምንድን ነው? “መናገር አልፈልግም” ማለት ይችላሉ።',
+    ageInvalid: 'ከ1 እስከ 120 ያለ ሙሉ ቁጥር ያስገቡ።',
+    genderInvalid: 'እባክዎ ጾታዎን እስከ 100 ፊደሎች ያስገቡ።',
+    religionInvalid: 'እባክዎ ሃይማኖትዎን እስከ 100 ፊደሎች ያስገቡ ወይም “የለም” ይበሉ።',
+    editPrompt: 'መቀየር የሚፈልጉትን መስኮች ይጻፉ፦ age፣ gender፣ religion ወይም በኮማ የተለዩ።',
+    editInvalid: 'እባክዎ age፣ gender፣ religion ወይም በኮማ የተለዩ ይጻፉ።',
+    unavailable: 'መገለጫዎን ማንበብ አልተቻለም። እባክዎ በትንሽ ቆይታ ይሞክሩ።',
+    updated: 'መገለጫዎ ተሻሽሏል። እናመሰግናለን። 🙏',
+    cancelled: 'የመገለጫ ማሻስያ ተሰርዟል።',
+    reset: 'የሙከራ መገለጫዎ ዳግም ተጀምሯል። እንደ አዲስ እንጀምር።',
+  },
+
+  errors: {
+    unreachable: 'ስህተት፣ ቴናሊንክ አገልግሎቱን አሁን ማደረስ አይችልም። እባክዎ በአንድ ሰዓት ውስጥ እንደገና ይሞክሩ። 🙏',
+    rateLimit: 'በፍጥነት እየሄዱ ነዎት። እባክዎ ከማሞክርክት በፊት አንድ ደቂቃ ይጠብቁ።',
+    generic: 'በእዛሪ የሆነ ስህተት ተከስቷል። እባክዎ እንደገና ይሞክሩ።',
+  },
+};
