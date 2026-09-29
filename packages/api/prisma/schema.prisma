@@ -44,6 +44,11 @@ enum QuestionStatus {
   ESCALATED
 }
 
+enum ProfileOptionType {
+  AGE_GROUP
+  RELIGION
+}
+
 // ==========================================
 // MODELS
 // ==========================================
@@ -55,10 +60,39 @@ model Language {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users                User[]
-  categoryTranslations CategoryTranslation[]
-  contentTranslations  ContentTranslation[]
-  questions            Question[]
+  users                     User[]
+  categoryTranslations      CategoryTranslation[]
+  contentTranslations       ContentTranslation[]
+  questions                 Question[]
+  profileOptionTranslations ProfileOptionTranslation[]
+}
+
+model ProfileOption {
+  id           String                     @id @default(uuid())
+  type         ProfileOptionType
+  code         String
+  sortOrder    Int                        @default(0)
+  isActive     Boolean                    @default(true)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  translations ProfileOptionTranslation[]
+
+  @@unique([type, code])
+  @@index([type, isActive, sortOrder])
+}
+
+model ProfileOptionTranslation {
+  optionId  String
+  langCode  String
+  label     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  option   ProfileOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  language Language      @relation(fields: [langCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([optionId, langCode])
+  @@index([langCode])
 }
 
 model User {
@@ -76,9 +110,9 @@ model User {
 model UserProfile {
   id        String   @id @default(uuid())
   userId    String   @unique
-  age       Int?
+  age       String?
   gender    String?
-  religion  String? @default("Not provided")
+  religion  String?  @default("Not provided")
   audience  String? // legacy target audience field, retained for existing profiles
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -129,13 +163,16 @@ model Category {
   slug             String   @unique
   parentCategoryId String?
   isActive         Boolean  @default(true)
+  targetAgeGroups  String[] @default([])
+  targetGenders    String[] @default([])
+  targetReligions  String[] @default([])
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  parent       Category?  @relation("CategoryHierarchy", fields: [parentCategoryId], references: [id], onDelete: Restrict)
-  subcategories Category[] @relation("CategoryHierarchy")
-  translations CategoryTranslation[]
-  contents     Content[]
+  parent        Category?             @relation("CategoryHierarchy", fields: [parentCategoryId], references: [id], onDelete: Restrict)
+  subcategories Category[]            @relation("CategoryHierarchy")
+  translations  CategoryTranslation[]
+  contents      Content[]
 }
 
 model CategoryTranslation {

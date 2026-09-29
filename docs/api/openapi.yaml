@@ -112,6 +112,14 @@ components:
         pattern: ^[a-z]{2,3}$
         maxLength: 3
       example: en
+    TelegramChatIdQueryParam:
+      name: telegramChatId
+      in: query
+      required: false
+      description: Telegram user ID used to filter topics by the saved user profile.
+      schema:
+        type: string
+        pattern: ^[1-9]\d{0,19}$
     CategoryIdQueryParam:
       name: categoryId
       in: query
@@ -596,6 +604,18 @@ components:
         isActive:
           type: boolean
           example: true
+        targetAgeGroups:
+          type: array
+          items: { type: string }
+          description: Active age-group codes that can see this topic; empty means all ages.
+        targetGenders:
+          type: array
+          items: { type: string, enum: [male, female] }
+          description: Genders that can see this topic; empty means all genders.
+        targetReligions:
+          type: array
+          items: { type: string }
+          description: Active religion codes that can see this topic; empty means all religions.
         createdAt:
           type: string
           format: date-time
@@ -734,21 +754,23 @@ components:
         - updatedAt
       properties:
         age:
-          type: integer
+          type: string
           nullable: true
-          minimum: 1
-          maximum: 120
-          example: 28
+          maxLength: 40
+          pattern: ^[a-z0-9]+(_[a-z0-9]+)*$
+          description: Stable code for an age group returned by the active age-groups endpoint.
+          example: 25_34
         gender:
           type: string
           nullable: true
-          maxLength: 100
+          enum: [male, female]
           example: female
         religion:
           type: string
-          maxLength: 100
+          maxLength: 40
           default: Not provided
-          example: christian
+          description: Stable code for a religion returned by the active religions endpoint.
+          example: protestant
         audience:
           type: string
           nullable: true
@@ -836,23 +858,24 @@ components:
       description: At least one field must be provided. The profile is created if missing.
       properties:
         age:
-          type: integer
+          type: string
           nullable: true
-          minimum: 1
-          maximum: 120
-          example: 28
+          maxLength: 40
+          pattern: ^[a-z0-9]+(_[a-z0-9]+)*$
+          description: Active age-group option code.
+          example: 25_34
         gender:
           type: string
           nullable: true
-          minLength: 1
-          maxLength: 100
+          enum: [male, female]
           example: female
         religion:
           type: string
           nullable: true
-          minLength: 1
-          maxLength: 100
-          example: christian
+          maxLength: 40
+          pattern: ^[a-z0-9]+(_[a-z0-9]+)*$
+          description: Active religion option code.
+          example: protestant
         audience:
           type: string
           nullable: true
@@ -936,6 +959,18 @@ components:
         isActive:
           type: boolean
           example: true
+        targetAgeGroups:
+          type: array
+          description: Age-group codes allowed to see this topic; empty means all ages.
+          items: { type: string }
+        targetGenders:
+          type: array
+          description: Genders allowed to see this topic; empty means all genders.
+          items: { type: string, enum: [male, female] }
+        targetReligions:
+          type: array
+          description: Religion codes allowed to see this topic; empty means all religions.
+          items: { type: string }
         createdAt:
           type: string
           format: date-time
@@ -1091,9 +1126,10 @@ components:
       properties:
         slug:
           type: string
-          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          minLength: 1
           maxLength: 100
-          example: maternal-health
+          description: Unique slug value in any language or writing system; normalized to Unicode NFC.
+          example: ልጅህንለመንከባከብ
         parentCategoryId:
           type: string
           format: uuid
@@ -1103,6 +1139,15 @@ components:
           type: boolean
           default: true
           example: true
+        targetAgeGroups:
+          type: array
+          items: { type: string }
+        targetGenders:
+          type: array
+          items: { type: string, enum: [male, female] }
+        targetReligions:
+          type: array
+          items: { type: string }
         translations:
           type: array
           minItems: 1
@@ -1117,9 +1162,10 @@ components:
       properties:
         slug:
           type: string
-          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          minLength: 1
           maxLength: 100
-          example: maternal-health
+          description: Unique slug value in any language or writing system; normalized to Unicode NFC.
+          example: ልጅህንለመንከባከብ
         parentCategoryId:
           type: string
           format: uuid
@@ -1127,6 +1173,15 @@ components:
         isActive:
           type: boolean
           example: true
+        targetAgeGroups:
+          type: array
+          items: { type: string }
+        targetGenders:
+          type: array
+          items: { type: string, enum: [male, female] }
+        targetReligions:
+          type: array
+          items: { type: string }
     CategoryTranslationUpdateRequest:
       type: object
       additionalProperties: false

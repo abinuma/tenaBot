@@ -10,7 +10,7 @@ import { getLanguages } from '../utils/languages.js';
 
 export async function showLanguageMenu(ctx) {
   const langCode = resolveChatLanguage(ctx);
-  const languages = await getLanguages();
+  const languages = await getLanguages({ force: true });
   if (languages.length === 0) {
     return ctx.reply(t(langCode, 'language.noneAvailable'));
   }
@@ -45,7 +45,7 @@ export function registerLanguageHandlers(bot) {
         return;
       }
 
-      const languages = await getLanguages();
+      const languages = await getLanguages({ force: true });
       const language = languages.find(item => item.code === langCode);
       if (!language) {
         await ctx.answerCbQuery(

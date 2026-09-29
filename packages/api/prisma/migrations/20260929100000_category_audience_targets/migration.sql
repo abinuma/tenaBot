@@ -1,0 +1,4 @@
+ALTER TABLE "Category"
+  ADD COLUMN "targetAgeGroups" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  ADD COLUMN "targetGenders" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+  ADD COLUMN "targetReligions" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

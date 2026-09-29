@@ -41,6 +41,7 @@ const manageCategory = [authenticate, authorize('CONTENT_MANAGER', 'SUPER_ADMIN'
  *       - BotApiKey: []
  *     parameters:
  *       - $ref: '#/components/parameters/LangParam'
+ *       - $ref: '#/components/parameters/TelegramChatIdQueryParam'
  *     responses:
  *       200:
  *         description: Localized active categories.

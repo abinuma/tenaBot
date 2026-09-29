@@ -2,24 +2,73 @@ import { Markup } from 'telegraf';
 import apiClient from '../apiClient.js';
 import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
-import { updateCachedUser, forgetCachedUser } from '../middleware/userContext.js';
+import { forgetCachedUser, updateCachedUser } from '../middleware/userContext.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 import config from '../config.js';
 
 const CANCEL_PROFILE = 'profile_cancel';
 const PROFILE_FIELDS = ['age', 'gender', 'religion'];
-const MAX_PROFILE_FIELD_LENGTH = 100;
+const GENDER_CHOICES = Object.freeze([
+  ['male', 'profile.options.gender.male'],
+  ['female', 'profile.options.gender.female'],
+]);
+const OPTION_TYPE_BY_FIELD = Object.freeze({ age: 'age-groups', religion: 'religions' });
 
 function sessionOf(ctx) {
   return getChatSession(ctx.chat?.id) ?? {};
 }
 
-function cancelKeyboard(langCode) {
-  return Markup.inlineKeyboard([[Markup.button.callback(t(langCode, 'buttons.cancel'), CANCEL_PROFILE)]]);
-}
-
 function profileOf(ctx) {
   return ctx.state.user?.profile ?? {};
+}
+
+function isFieldComplete(field, value) {
+  if (value === null || value === undefined || value === '') return false;
+  return !(field === 'religion' && value === 'Not provided');
+}
+
+async function localizedValue(langCode, field, value) {
+  if (!isFieldComplete(field, value)) return '—';
+  if (field === 'gender') {
+    const choice = GENDER_CHOICES.find(([code]) => code === value);
+    return choice ? t(langCode, choice[1]) : String(value);
+  }
+  const options = await apiClient.listProfileOptions(OPTION_TYPE_BY_FIELD[field], langCode);
+  return options.find(option => option.code === value)?.label ?? String(value);
+}
+
+async function profileSummary(langCode, profile) {
+  const [age, gender, religion] = await Promise.all([
+    localizedValue(langCode, 'age', profile.age),
+    localizedValue(langCode, 'gender', profile.gender),
+    localizedValue(langCode, 'religion', profile.religion),
+  ]);
+  return t(langCode, 'profile.summary', {
+    age,
+    gender,
+    religion,
+  });
+}
+
+function choiceKeyboard(langCode, field, options) {
+  const choices = (field === 'gender'
+    ? GENDER_CHOICES.map(([code, key]) => ({ code, label: t(langCode, key) }))
+    : options
+  ).map(({ code, label }) => Markup.button.callback(label, `profile_choice_${field}_${code}`));
+  const rows = [];
+  for (let index = 0; index < choices.length; index += 2) {
+    rows.push(choices.slice(index, index + 2));
+  }
+  rows.push([Markup.button.callback(t(langCode, 'buttons.cancel'), CANCEL_PROFILE)]);
+  return Markup.inlineKeyboard(rows);
+}
+
+function editFieldKeyboard(langCode) {
+  const rows = PROFILE_FIELDS.map(field => [
+    Markup.button.callback(t(langCode, `profile.fields.${field}`), `profile_edit_${field}`),
+  ]);
+  rows.push([Markup.button.callback(t(langCode, 'buttons.cancel'), CANCEL_PROFILE)]);
+  return Markup.inlineKeyboard(rows);
 }
 
 function nextField(ctx) {
@@ -27,51 +76,87 @@ function nextField(ctx) {
   return profileFields.find(field => profileDraft[field] === undefined);
 }
 
-function askField(ctx) {
+async function askField(ctx) {
   const langCode = resolveChatLanguage(ctx);
   const field = nextField(ctx);
   if (!field) return saveProfile(ctx);
   updateChatSession(ctx.chat.id, { botFlow: `profile-${field}` });
-  return ctx.reply(t(langCode, `profile.${field}Prompt`), cancelKeyboard(langCode));
+  const options = OPTION_TYPE_BY_FIELD[field]
+    ? await apiClient.listProfileOptions(OPTION_TYPE_BY_FIELD[field], langCode)
+    : [];
+  if (OPTION_TYPE_BY_FIELD[field] && options.length === 0) {
+    return ctx.reply(t(langCode, 'profile.optionsUnavailable'), choiceKeyboard(langCode, field, []));
+  }
+  return ctx.reply(t(langCode, `profile.${field}Prompt`), choiceKeyboard(langCode, field, options));
 }
 
 async function saveProfile(ctx) {
   const langCode = resolveChatLanguage(ctx);
-  const { profileDraft = {} } = sessionOf(ctx);
+  const { profileDraft = {}, profileMode } = sessionOf(ctx);
   if (!ctx.state.telegramChatId) {
-    updateChatSession(ctx.chat.id, { botFlow: null, profileDraft: null });
+    updateChatSession(ctx.chat.id, { botFlow: null, profileDraft: null, profileMode: null });
     return ctx.reply(t(langCode, 'profile.privateChatOnly'));
   }
 
   const user = await apiClient.updateUserProfile(ctx.state.telegramChatId, profileDraft);
   ctx.state.user = user;
   updateCachedUser(user);
-  updateChatSession(ctx.chat.id, { botFlow: null, profileDraft: null });
+  updateChatSession(ctx.chat.id, {
+    botFlow: null,
+    profileDraft: null,
+    profileFields: null,
+    profileMode: null,
+  });
   await ctx.reply(t(langCode, 'profile.updated'));
-  return ctx.reply(t(langCode, 'profile.summary', { age: user.profile?.age ?? '—', gender: user.profile?.gender ?? '—', religion: user.profile?.religion ?? '—' }));
+  if (profileMode === 'edit') {
+    await ctx.reply(await profileSummary(langCode, user.profile));
+    return ctx.reply(t(langCode, 'profile.editPrompt'), editFieldKeyboard(langCode));
+  }
+  return ctx.reply(await profileSummary(langCode, user.profile));
 }
 
-function startProfile(ctx, { missingOnly = false } = {}) {
+async function startProfile(ctx, { missingOnly = false, editing = false } = {}) {
   const langCode = resolveChatLanguage(ctx);
   const current = profileOf(ctx);
   if (!missingOnly) {
-    updateChatSession(ctx.chat.id, { botFlow: null, profileDraft: {}, profileFields: [] });
-    return ctx.reply(t(langCode, 'profile.current', { age: current.age ?? '—', gender: current.gender ?? '—', religion: current.religion ?? '—' })).then(() => startProfileEdit(ctx));
+    const complete = profileComplete(ctx.state.user);
+    updateChatSession(ctx.chat.id, {
+      botFlow: null,
+      profileDraft: {},
+      profileFields: [],
+      profileMode: editing || !complete ? 'edit' : null,
+    });
+    if (editing || !complete) {
+      await ctx.reply(await profileSummary(langCode, current));
+      return ctx.reply(t(langCode, 'profile.editPrompt'), editFieldKeyboard(langCode));
+    }
+    return ctx.reply(await profileSummary(langCode, current));
   }
-  const fields = PROFILE_FIELDS.filter(field => current[field] == null);
+
+  const fields = PROFILE_FIELDS.filter(field => !isFieldComplete(field, current[field]));
   if (!fields.length) return null;
-  updateChatSession(ctx.chat.id, { profileDraft: {}, profileFields: fields });
-  return ctx.reply(t(langCode, 'profile.setupIntro')).then(() => askField(ctx));
+  updateChatSession(ctx.chat.id, {
+    botFlow: null,
+    profileDraft: {},
+    profileFields: fields,
+    profileMode: 'setup',
+  });
+  await ctx.reply(t(langCode, 'profile.setupIntro'));
+  return askField(ctx);
 }
 
-function startProfileEdit(ctx) {
-  const langCode = resolveChatLanguage(ctx);
-  updateChatSession(ctx.chat.id, { botFlow: null, profileDraft: {}, profileFields: ['edit'] });
-  return ctx.reply(t(langCode, 'profile.editPrompt'), cancelKeyboard(langCode));
+async function startProfileEditField(ctx, field) {
+  updateChatSession(ctx.chat.id, {
+    botFlow: null,
+    profileDraft: {},
+    profileFields: [field],
+    profileMode: 'edit',
+  });
+  return askField(ctx);
 }
 
 export function profileComplete(user) {
-  return PROFILE_FIELDS.every(field => user?.profile?.[field] !== null && user?.profile?.[field] !== undefined && user?.profile?.[field] !== '');
+  return PROFILE_FIELDS.every(field => isFieldComplete(field, user?.profile?.[field]));
 }
 
 export function startProfileSetup(ctx) {
@@ -79,31 +164,41 @@ export function startProfileSetup(ctx) {
 }
 
 export function registerProfileHandlers(bot) {
-  if (config.enableDevUserReset) {
-    bot.hears(
-      buttonPattern('buttons.devReset'),
-      withFriendlyErrors(async ctx => {
-        if (!ctx.state.telegramChatId) return ctx.reply(t(resolveChatLanguage(ctx), 'profile.privateChatOnly'));
-        const langCode = resolveChatLanguage(ctx);
-        await apiClient.resetUserProfile(ctx.state.telegramChatId);
-        forgetCachedUser(ctx.state.telegramChatId);
-        const user = await apiClient.getUser(ctx.state.telegramChatId);
-        ctx.state.user = user;
-        updateCachedUser(user);
-        updateChatSession(ctx.chat?.id, { botFlow: null, profileDraft: null, profileFields: null });
-        await ctx.reply(t(langCode, 'profile.reset'));
-        return startProfileSetup(ctx);
-      })
-    );
-  }
-
   bot.hears(
     buttonPattern('buttons.profile'),
     withFriendlyErrors(ctx => {
       if (!ctx.state.telegramChatId) {
         return ctx.reply(t(resolveChatLanguage(ctx), 'profile.privateChatOnly'));
       }
-      return startProfile(ctx) ?? ctx.reply(t(resolveChatLanguage(ctx), 'profile.unavailable'));
+      if (!profileComplete(ctx.state.user)) return startProfile(ctx, { missingOnly: true });
+      return startProfile(ctx, { editing: true }) ?? ctx.reply(t(resolveChatLanguage(ctx), 'profile.unavailable'));
+    })
+  );
+
+  bot.action(
+    new RegExp(`^profile_edit_(${PROFILE_FIELDS.join('|')})$`),
+    withFriendlyErrors(async ctx => {
+      await ctx.answerCbQuery();
+      return startProfileEditField(ctx, ctx.match[1]);
+    })
+  );
+
+  bot.action(
+    /^profile_choice_(age|gender|religion)_([a-z0-9_]+)$/,
+    withFriendlyErrors(async ctx => {
+      await ctx.answerCbQuery();
+      const [, field, value] = ctx.match;
+      const validChoice = field === 'gender'
+        ? GENDER_CHOICES.some(([code]) => code === value)
+        : (await apiClient.listProfileOptions(OPTION_TYPE_BY_FIELD[field], resolveChatLanguage(ctx)))
+          .some(option => option.code === value);
+      if (!validChoice || sessionOf(ctx).botFlow !== `profile-${field}`) return;
+
+      const { profileDraft = {} } = sessionOf(ctx);
+      updateChatSession(ctx.chat.id, {
+        profileDraft: { ...profileDraft, [field]: value },
+      });
+      return askField(ctx);
     })
   );
 
@@ -111,35 +206,38 @@ export function registerProfileHandlers(bot) {
     CANCEL_PROFILE,
     withFriendlyErrors(async ctx => {
       await ctx.answerCbQuery();
-      updateChatSession(ctx.chat?.id, { botFlow: null, profileDraft: null });
+      updateChatSession(ctx.chat?.id, {
+        botFlow: null,
+        profileDraft: null,
+        profileFields: null,
+        profileMode: null,
+      });
       return ctx.reply(t(resolveChatLanguage(ctx), 'profile.cancelled'));
     })
   );
+}
 
-  bot.on(
-    'text',
-    withFriendlyErrors(async (ctx, next) => {
-      const { botFlow, profileDraft = {} } = sessionOf(ctx);
-      if (botFlow === 'profile-edit') {
-        const selected = ctx.message.text.split(/[\s,]+/).map(value => value.trim().toLowerCase());
-        const fieldMap = { age: 'age', gender: 'gender', religion: 'religion' };
-        const fields = selected.map(value => fieldMap[value]).filter(Boolean);
-        if (!fields.length) return ctx.reply(t(resolveChatLanguage(ctx), 'profile.editInvalid'));
-        updateChatSession(ctx.chat.id, { profileDraft: {}, profileFields: fields });
-        return askField(ctx);
+export function registerDevResetHandler(bot) {
+  if (!config.enableDevUserReset) return;
+  bot.hears(
+    buttonPattern('buttons.devReset'),
+    withFriendlyErrors(async ctx => {
+      if (!ctx.state.telegramChatId) {
+        return ctx.reply(t(resolveChatLanguage(ctx), 'profile.privateChatOnly'));
       }
-      if (!PROFILE_FIELDS.some(field => botFlow === `profile-${field}`)) return next();
       const langCode = resolveChatLanguage(ctx);
-
-      const value = ctx.message.text.trim();
-      const field = botFlow.slice('profile-'.length);
-      const age = field === 'age' ? Number(value) : null;
-      if (!value || (field === 'age' ? !Number.isInteger(age) || age < 1 || age > 120 : value.length > MAX_PROFILE_FIELD_LENGTH)) {
-        return ctx.reply(t(langCode, `profile.${field}Invalid`));
-      }
-
-      updateChatSession(ctx.chat.id, { profileDraft: { ...profileDraft, [field]: field === 'age' ? age : value } });
-      return askField(ctx);
+      const user = await apiClient.resetUserProfile(ctx.state.telegramChatId);
+      forgetCachedUser(ctx.state.telegramChatId);
+      ctx.state.user = user;
+      updateCachedUser(user);
+      updateChatSession(ctx.chat.id, {
+        botFlow: null,
+        profileDraft: null,
+        profileFields: null,
+        profileMode: null,
+      });
+      await ctx.reply(t(langCode, 'profile.reset'));
+      return startProfile(ctx, { missingOnly: true });
     })
   );
 }

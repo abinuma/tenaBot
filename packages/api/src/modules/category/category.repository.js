@@ -17,6 +17,9 @@ const CATEGORY_SELECTION = Object.freeze({
   parent: { select: { id: true, slug: true } },
   subcategories: { select: { id: true, slug: true } },
   isActive: true,
+  targetAgeGroups: true,
+  targetGenders: true,
+  targetReligions: true,
   createdAt: true,
   updatedAt: true,
   translations: { select: TRANSLATION_SELECTION, orderBy: { langCode: 'asc' } },
@@ -30,6 +33,9 @@ export class CategoryRepository {
         id: true,
         slug: true,
         parentCategoryId: true,
+        targetAgeGroups: true,
+        targetGenders: true,
+        targetReligions: true,
         translations: {
           where: { langCode },
           select: { name: true, heading: true, description: true },
@@ -53,6 +59,9 @@ export class CategoryRepository {
         slug: data.slug,
         parentCategoryId: data.parentCategoryId ?? null,
         isActive: data.isActive,
+        targetAgeGroups: data.targetAgeGroups,
+        targetGenders: data.targetGenders,
+        targetReligions: data.targetReligions,
         translations: { create: data.translations },
       },
       select: CATEGORY_SELECTION,
@@ -90,6 +99,22 @@ export class CategoryRepository {
 
   async isLanguageActive(code) {
     return db.language.findFirst({ where: { code, isActive: true }, select: { code: true } });
+  }
+
+  async activeProfileOptionCodes(type, codes) {
+    if (codes.length === 0) return [];
+    const options = await db.profileOption.findMany({
+      where: { type, code: { in: codes }, isActive: true },
+      select: { code: true },
+    });
+    return options.map(option => option.code);
+  }
+
+  async findProfileByTelegramChatId(telegramChatId) {
+    return db.user.findUnique({
+      where: { telegramChatId },
+      select: { profile: { select: { age: true, gender: true, religion: true } } },
+    });
   }
 
   async findHierarchyIds() {

@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { authenticate, authenticateBot } from '../../middleware/authenticate.js';
 import authorize from '../../middleware/authorize.js';
 import { botRateLimiter } from '../../middleware/rateLimiter.js';
-import { listActive, listAll } from './language.controller.js';
+import { create, listActive, listAll, remove, update } from './language.controller.js';
+import validate from '../../middleware/validate.js';
+import { createLanguageSchema, languageCodeParamsSchema, updateLanguageSchema } from './language.validation.js';
 
 const languageRouter = Router();
 
@@ -12,7 +14,7 @@ const languageRouter = Router();
  *   get:
  *     tags: [Languages]
  *     summary: List all configured languages for staff
- *     description: Read-only language directory, including inactive languages. Requires SUPER_ADMIN, CONTENT_MANAGER, TRANSLATOR, HEALTH_REVIEWER or ANALYST.
+ *     description: Language directory, including inactive languages. List access requires staff roles; create, update and delete require SUPER_ADMIN or CONTENT_MANAGER.
  *     security:
  *       - BearerAuth: []
  *     responses:
@@ -29,6 +31,17 @@ languageRouter.get(
   authorize('SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR', 'HEALTH_REVIEWER', 'ANALYST'),
   listAll
 );
+
+const manageLanguages = [authenticate, authorize('SUPER_ADMIN', 'CONTENT_MANAGER')];
+languageRouter.post('/', ...manageLanguages, validate(createLanguageSchema), create);
+languageRouter.put(
+  '/:code',
+  ...manageLanguages,
+  validate(languageCodeParamsSchema, 'params'),
+  validate(updateLanguageSchema),
+  update
+);
+languageRouter.delete('/:code', ...manageLanguages, validate(languageCodeParamsSchema, 'params'), remove);
 
 /**
  * @openapi

@@ -2,6 +2,7 @@ import { ApiClientError } from '../apiClient.js';
 import apiClient from '../apiClient.js';
 import { MAX_TRACKED_CHATS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
+import { getLanguages } from '../utils/languages.js';
 
 const log = createLogger('user-context');
 
@@ -58,7 +59,10 @@ export async function userContext(ctx, next) {
       user = await apiClient.getUser(telegramChatId);
     } catch (error) {
       if (!(error instanceof ApiClientError) || error.status !== 404) throw error;
-      user = await apiClient.registerUser(telegramChatId, 'en');
+      const languages = await getLanguages({ force: true });
+      const defaultLanguage = languages.find(language => language.code === 'en') ?? languages[0];
+      if (!defaultLanguage) throw new Error('No active language is available for new users.');
+      user = await apiClient.registerUser(telegramChatId, defaultLanguage.code);
     }
     noteSuccess();
     remember(telegramChatId, user);

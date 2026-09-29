@@ -1,150 +1,128 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import DataTable from '../components/common/DataTable.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
+import { FormField } from '../components/forms/FormField.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource } from '../hooks/useApiResource.js';
+import { apiRequest } from '../api/client.js';
 
-const LANGUAGE_DETAILS = Object.freeze({
-  en: { label: 'English', standard: 'ISO 639-1' },
-  am: { label: 'Amharic', standard: 'ISO 639-1' },
-  om: { label: 'Afaan Oromo', standard: 'ISO 639-1' },
-  ti: { label: 'Tigrinya', standard: 'ISO 639-1' },
-  sid: { label: 'Sidama', standard: 'ISO 639-3' },
-  ktb: { label: 'Kambaata', standard: 'ISO 639-3' },
-  wal: { label: 'Wolaita', standard: 'ISO 639-3' },
-});
+const EMPTY_FORM = { code: '', name: '', isActive: true };
 
 export default function Languages() {
   const resource = useApiResource('/languages/admin', { initialValue: [] });
+  const { roles } = useAuth();
+  const canManage = roles.includes('SUPER_ADMIN') || roles.includes('CONTENT_MANAGER');
   const [query, setQuery] = useState('');
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [editing, setEditing] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const languages = Array.isArray(resource.data) ? resource.data : [];
-  const filtered = useMemo(
-    () =>
-      languages.filter(language => {
-        const details = LANGUAGE_DETAILS[language.code] ?? {};
-        return `${language.code} ${language.name} ${details.label ?? ''}`
-          .toLowerCase()
-          .includes(query.trim().toLowerCase());
-      }),
-    [languages, query]
+  const filtered = languages.filter(language =>
+    `${language.code} ${language.name}`.toLowerCase().includes(query.trim().toLowerCase())
   );
   const activeCount = languages.filter(language => language.isActive).length;
+
+  function resetForm() {
+    setForm(EMPTY_FORM);
+    setEditing(null);
+    setError('');
+  }
+
+  async function saveLanguage(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(editing ? `/languages/${editing.code}` : '/languages', {
+        method: editing ? 'PUT' : 'POST',
+        body: form,
+      });
+      resetForm();
+      await resource.reload();
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function editLanguage(language) {
+    setEditing(language);
+    setForm({ code: language.code, name: language.name, isActive: language.isActive });
+    setError('');
+  }
+
+  async function toggleActive(language) {
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/languages/${language.code}`, {
+        method: 'PUT',
+        body: { isActive: !language.isActive },
+      });
+      await resource.reload();
+    } catch (changeError) {
+      setError(changeError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteLanguage(language) {
+    if (!window.confirm(`Delete ${language.name} (${language.code})? In-use languages must be deactivated.`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/languages/${language.code}`, { method: 'DELETE' });
+      await resource.reload();
+    } catch (deleteError) {
+      setError(deleteError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const columns = [
-    {
-      key: 'code',
-      label: 'Language code',
-      render: language => (
-        <span className="font-mono text-xs font-bold tracking-wide text-slate-700">
-          {language.code.toUpperCase()}
-        </span>
-      ),
-    },
-    {
-      key: 'name',
-      label: 'Name',
-      render: language => (
-        <div>
-          <strong className="block text-xs font-semibold text-slate-700">
-            {LANGUAGE_DETAILS[language.code]?.label ?? language.name}
-          </strong>
-          {language.name !== LANGUAGE_DETAILS[language.code]?.label && (
-            <span className="text-[10px] text-slate-400">{language.name}</span>
-          )}
+    { key: 'code', label: 'Language code', render: language => <span className="font-mono text-xs font-bold">{language.code}</span> },
+    { key: 'name', label: 'Name' },
+    { key: 'isActive', label: 'Availability', render: language => <StatusBadge status={language.isActive ? 'ACTIVE' : 'INACTIVE'} /> },
+    ...(canManage ? [{
+      key: 'actions', label: 'Actions', render: language => (
+        <div className="flex flex-wrap gap-2">
+          <button className="font-semibold text-brand-700" type="button" disabled={busy} onClick={() => editLanguage(language)}>Edit</button>
+          <button className="font-semibold text-brand-700" type="button" disabled={busy} onClick={() => toggleActive(language)}>{language.isActive ? 'Deactivate' : 'Activate'}</button>
+          <button className="font-semibold text-rose-700" type="button" disabled={busy} onClick={() => deleteLanguage(language)}>Delete</button>
         </div>
       ),
-    },
-    {
-      key: 'standard',
-      label: 'Code standard',
-      render: language => (
-        <span className="text-[10px] text-slate-500">
-          {LANGUAGE_DETAILS[language.code]?.standard ?? 'ISO 639'}
-        </span>
-      ),
-    },
-    {
-      key: 'isActive',
-      label: 'Availability',
-      render: language => <StatusBadge status={language.isActive ? 'ACTIVE' : 'INACTIVE'} />,
-    },
+    }] : []),
   ];
 
   return (
     <div className="space-y-5">
       <header>
-        <p className="mb-1 text-[9px] font-extrabold tracking-[1.6px] text-brand-600">
-          LOCALIZATION
-        </p>
+        <p className="mb-1 text-[9px] font-extrabold tracking-[1.6px] text-brand-600">LOCALIZATION</p>
         <h1 className="m-0 font-serif text-3xl font-medium text-ink">Languages</h1>
-        <p className="mb-0 mt-2 text-xs text-slate-500">
-          Review the language codes and availability configured for TenaLink.
-        </p>
+        <p className="mb-0 mt-2 text-xs text-slate-500">Manage language choices available in the bot and dashboard.</p>
       </header>
       <section className="grid gap-3 sm:grid-cols-2">
-        <article className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="m-0 text-[10px] font-semibold text-slate-500">Configured languages</p>
-          <strong className="mt-2 block font-serif text-3xl font-semibold text-slate-700">
-            {resource.loading ? '…' : languages.length}
-          </strong>
-        </article>
-        <article className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="m-0 text-[10px] font-semibold text-slate-500">Currently active</p>
-          <strong className="mt-2 block font-serif text-3xl font-semibold text-brand-700">
-            {resource.loading ? '…' : activeCount}
-          </strong>
-        </article>
+        <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="m-0 text-[10px] font-semibold text-slate-500">Configured languages</p><strong className="mt-2 block font-serif text-3xl font-semibold text-slate-700">{resource.loading ? '…' : languages.length}</strong></article>
+        <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="m-0 text-[10px] font-semibold text-slate-500">Currently active</p><strong className="mt-2 block font-serif text-3xl font-semibold text-brand-700">{resource.loading ? '…' : activeCount}</strong></article>
       </section>
-      {resource.error && (
-        <div
-          className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
-          role="alert"
-        >
-          <span>{resource.error.message}</span>
-          <button
-            className="font-bold text-brand-700"
-            type="button"
-            onClick={() => resource.reload().catch(() => {})}
-          >
-            Retry
-          </button>
-        </div>
-      )}
+      {error && <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert">{error}</p>}
+      {canManage && <form className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4" onSubmit={saveLanguage}>
+        <FormField id="language-code" label="Language code" hint="ISO 639-1 or 639-3 code">
+          <input className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs" id="language-code" required maxLength={3} pattern="[A-Za-z]{2,3}" value={form.code} onChange={event => setForm({ ...form, code: event.target.value.toLowerCase() })} />
+        </FormField>
+        <FormField id="language-name" label="Display name"><input className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs" id="language-name" required maxLength={100} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></FormField>
+        <label className="flex items-center gap-2 self-center text-xs font-medium text-slate-700"><input type="checkbox" checked={form.isActive} onChange={event => setForm({ ...form, isActive: event.target.checked })} />Active in bot</label>
+        <div className="flex items-center gap-2">{editing && <button type="button" className="rounded-lg border px-3 py-2 text-xs" onClick={resetForm}>Cancel</button>}<button className="rounded-lg bg-brand-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50" disabled={busy}>{editing ? 'Save changes' : 'Add language'}</button></div>
+      </form>}
       <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="m-0 font-serif text-lg font-medium text-slate-700">
-              Language directory
-            </h2>
-            <p className="mb-0 mt-1 text-[10px] text-slate-400">
-              Only active languages are offered in bot interactions.
-            </p>
-          </div>
-          <input
-            className="min-h-10 min-w-48 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-50"
-            aria-label="Search languages"
-            placeholder="Search language or code"
-            value={query}
-            onChange={event => setQuery(event.target.value)}
-          />
-        </div>
-        <DataTable
-          columns={columns}
-          rows={filtered}
-          loading={resource.loading}
-          error={resource.error}
-          onRetry={() => resource.reload().catch(() => {})}
-          emptyTitle="No matching languages"
-          emptyDescription={
-            query ? 'Try another language name or code.' : 'No languages are configured.'
-          }
-        />
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 font-serif text-lg font-medium text-slate-700">Language directory</h2><p className="mb-0 mt-1 text-[10px] text-slate-400">Only active languages appear as choices for new users.</p></div><input className="min-h-10 min-w-48 rounded-lg border border-slate-200 px-3 text-xs" aria-label="Search languages" placeholder="Search name or code" value={query} onChange={event => setQuery(event.target.value)} /></div>
+        <DataTable columns={columns} rows={filtered} loading={resource.loading} error={resource.error} onRetry={() => resource.reload().catch(() => {})} emptyTitle="No matching languages" emptyDescription={query ? 'Try another name or code.' : 'No languages are configured.'} />
       </section>
-      <aside className="rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-xs leading-relaxed text-blue-950">
-        <strong className="block text-[11px]">Language configuration</strong>
-        <p className="mb-0 mt-1">
-          This view reflects languages configured by the platform. Adding languages and changing
-          their active state are not exposed as staff actions in the current API.
-        </p>
-      </aside>
+      <aside className="rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-xs leading-relaxed text-blue-950"><strong className="block text-[11px]">Existing data is protected</strong><p className="mb-0 mt-1">Languages referenced by users or translated content cannot be deleted. Deactivate them to remove them from new choices while preserving saved data. At least one language must stay active.</p></aside>
     </div>
   );
 }

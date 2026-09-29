@@ -13,6 +13,12 @@ export class UserService {
 
   async updateProfile(telegramChatId, profileData) {
     await this.requireUser(telegramChatId);
+    if (profileData.age !== undefined && profileData.age !== null) {
+      await this.requireActiveProfileOption('AGE_GROUP', 'age', profileData.age);
+    }
+    if (profileData.religion !== undefined && profileData.religion !== null) {
+      await this.requireActiveProfileOption('RELIGION', 'religion', profileData.religion);
+    }
     return userRepository.upsertProfile(telegramChatId, profileData);
   }
 
@@ -32,6 +38,14 @@ export class UserService {
     if (!language) {
       throw new ValidationError('langCode must reference an active language.', [
         { field: 'langCode', message: 'Unsupported or inactive language code.' },
+      ]);
+    }
+  }
+
+  async requireActiveProfileOption(type, field, code) {
+    if (!(await userRepository.isProfileOptionActive(type, code))) {
+      throw new ValidationError(`${field} must reference an active profile option.`, [
+        { field, message: `Unsupported or inactive option code: ${code}` },
       ]);
     }
   }

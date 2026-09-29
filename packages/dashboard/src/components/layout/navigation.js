@@ -15,5 +15,6 @@ export const NAVIGATION = Object.freeze([
     icon: '文',
     roles: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR', 'HEALTH_REVIEWER', 'ANALYST'],
   },
+  { label: 'Profile options', to: '/profile-options', icon: '☷', roles: ['SUPER_ADMIN', 'CONTENT_MANAGER'] },
   { label: 'Audit logs', to: '/audit-logs', icon: '◷', roles: ['SUPER_ADMIN', 'ANALYST'] },
 ]);

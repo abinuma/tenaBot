@@ -8,6 +8,8 @@ const telegramChatId = z
 
 const languageCode = z.string().trim().toLowerCase().regex(/^[a-z]{2,3}$/);
 const profileText = z.string().trim().min(1).max(100);
+const profileOptionCode = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:_[a-z0-9]+)*$/).max(40);
+const gender = z.enum(['male', 'female']);
 
 export const registerUserSchema = z
   .object({
@@ -20,9 +22,9 @@ export const telegramChatIdParamsSchema = z.object({ telegramChatId }).strict();
 
 export const updateProfileSchema = z
   .object({
-    age: z.number().int().min(1).max(120).nullable().optional(),
-    gender: profileText.nullable().optional(),
-    religion: profileText.nullable().optional(),
+    age: profileOptionCode.nullable().optional(),
+    gender: gender.nullable().optional(),
+    religion: profileOptionCode.nullable().optional(),
     audience: profileText.nullable().optional(),
   })
   .strict()

@@ -8,7 +8,7 @@ import { registerLanguageHandlers, showLanguageMenu } from './handlers/language.
 import { registerContentHandlers } from './handlers/content.js';
 import { registerQuestionHandlers } from './handlers/question.js';
 import { registerAssistanceHandlers } from './handlers/assistance.js';
-import { registerProfileHandlers } from './handlers/profile.js';
+import { registerDevResetHandler, registerProfileHandlers } from './handlers/profile.js';
 import { createLogger } from './utils/logger.js';
 
 const log = createLogger('runtime');
@@ -16,12 +16,13 @@ const log = createLogger('runtime');
 const bot = new Telegraf(config.telegramBotToken);
 
 bot.use(userContext);
+registerDevResetHandler(bot);
+registerProfileHandlers(bot);
 registerStartHandler(bot, { showLanguageMenu });
 registerLanguageHandlers(bot);
 registerContentHandlers(bot);
 registerQuestionHandlers(bot, { healthDisclaimer: config.healthDisclaimer });
 registerAssistanceHandlers(bot);
-registerProfileHandlers(bot);
 
 bot.catch(friendlyErrorHandler);
 

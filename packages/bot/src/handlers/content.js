@@ -67,7 +67,7 @@ async function resolveTopicName(ctx, categoryId, langCode) {
   if (cached) return cached;
 
   try {
-    const categories = await apiClient.listCategories(langCode);
+    const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
     const found = categories.find(category => category.id === categoryId);
     const name = found?.heading || found?.name;
     if (name) {
@@ -103,7 +103,7 @@ async function showMissingTranslation(ctx, langCode, { categoryId, topicName } =
 /** 📚 Learn → active topics in the requested language. */
 export async function showTopicList(ctx, langOverride) {
   const langCode = resolveChatLanguage(ctx, langOverride);
-  const categories = await apiClient.listCategories(langCode);
+  const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
   rememberTopicNames(ctx, langCode, categories);
   const roots = categories.filter(category => !category.parentCategoryId);
 
@@ -114,14 +114,14 @@ export async function showTopicList(ctx, langOverride) {
     roots.map(category => ({ ...category, langCode })),
     langCode
   );
-  return ctx.reply(formatTopicListMessage(langName, langCode), {
+  return ctx.reply(formatTopicListMessage(langName, langCode, roots), {
     parse_mode: 'HTML',
     ...keyboard,
   });
 }
 
 async function showCategoryOrContent(ctx, categoryId, langCode) {
-  const categories = await apiClient.listCategories(langCode);
+  const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
   rememberTopicNames(ctx, langCode, categories);
   const category = categories.find(item => item.id === categoryId);
   if (!category) return showTopicList(ctx, langCode);
@@ -282,6 +282,9 @@ export function registerContentHandlers(bot) {
       const [, categoryId, langCode, page] = ctx.match;
       await answerQuietly(ctx);
       if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
+      const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
+      if (!categories.some(category => category.id === categoryId)) return showTopicList(ctx, langCode);
+      rememberTopicNames(ctx, langCode, categories);
       return showTopicContent(ctx, categoryId, langCode, Number(page));
     })
   );

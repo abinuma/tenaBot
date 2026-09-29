@@ -61,6 +61,13 @@ export class UserRepository {
       select: { code: true },
     });
   }
+
+  async isProfileOptionActive(type, code) {
+    return db.profileOption.findFirst({
+      where: { type, code, isActive: true },
+      select: { id: true },
+    });
+  }
 }
 
 export default new UserRepository();

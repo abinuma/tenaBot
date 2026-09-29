@@ -55,7 +55,13 @@ const apiClient = Object.freeze({
   request,
   requestEnvelope,
   listLanguages: () => request('/api/v1/languages'),
-  listCategories: langCode => request(`/api/v1/categories?lang=${encodeURIComponent(langCode)}`),
+  listProfileOptions: (type, langCode) =>
+    request(`/api/v1/profile-options/${type}?lang=${encodeURIComponent(langCode)}`),
+  listCategories: (langCode, telegramChatId) => {
+    const query = new URLSearchParams({ lang: langCode });
+    if (telegramChatId) query.set('telegramChatId', String(telegramChatId));
+    return request(`/api/v1/categories?${query}`);
+  },
   listPublishedContent: async ({ categoryId, langCode, page = 1, limit }) => {
     const query = new URLSearchParams({
       categoryId,

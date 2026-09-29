@@ -28,6 +28,37 @@ async function seedLanguages() {
   console.log(`Seeded ${languages.length} languages.`)
 }
 
+async function seedProfileOptions() {
+  const options = [
+    { type: 'AGE_GROUP', code: 'under_18', sortOrder: 10, en: 'Under 18', am: 'ከ18 ዓመት በታች' },
+    { type: 'AGE_GROUP', code: '18_24', sortOrder: 20, en: '18–24', am: '18–24' },
+    { type: 'AGE_GROUP', code: '25_34', sortOrder: 30, en: '25–34', am: '25–34' },
+    { type: 'AGE_GROUP', code: '35_44', sortOrder: 40, en: '35–44', am: '35–44' },
+    { type: 'AGE_GROUP', code: '45_plus', sortOrder: 50, en: '45 or older', am: '45 ወይም ከዚያ በላይ' },
+    { type: 'RELIGION', code: 'protestant', sortOrder: 10, en: 'Protestant', am: 'ፕሮቴስታንት' },
+    { type: 'RELIGION', code: 'muslim', sortOrder: 20, en: 'Muslim', am: 'ሙስሊም' },
+    { type: 'RELIGION', code: 'orthodox', sortOrder: 30, en: 'Orthodox', am: 'ኦርቶዶክስ' },
+    { type: 'RELIGION', code: 'catholic', sortOrder: 40, en: 'Catholic', am: 'ካቶሊክ' },
+    { type: 'RELIGION', code: 'other', sortOrder: 50, en: 'Other', am: 'ሌላ' },
+  ]
+  for (const option of options) {
+    const { en, am, ...data } = option
+    const saved = await prisma.profileOption.upsert({
+      where: { type_code: { type: data.type, code: data.code } },
+      update: {},
+      create: data,
+    })
+    for (const [langCode, label] of [['en', en], ['am', am]]) {
+      await prisma.profileOptionTranslation.upsert({
+        where: { optionId_langCode: { optionId: saved.id, langCode } },
+        update: {},
+        create: { optionId: saved.id, langCode, label },
+      })
+    }
+  }
+  console.log(`Seeded ${options.length} profile options.`)
+}
+
 // ==========================================
 // 2. STAFF (Super Admin)
 // ==========================================
@@ -206,6 +237,7 @@ async function seedContent(admin) {
 async function main() {
   console.log('Starting seed...')
   await seedLanguages()
+  await seedProfileOptions()
   const admin = await seedSuperAdmin()
   await seedCategories()
   await seedContent(admin)

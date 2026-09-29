@@ -8,10 +8,35 @@ function toLocalizedCategory(category) {
 }
 
 export class CategoryService {
-  async listLocalized(langCode) {
+  async listLocalized(langCode, telegramChatId) {
     await this.requireActiveLanguage(langCode);
     const categories = await categoryRepository.findActiveLocalized(langCode);
-    return categories.map(toLocalizedCategory);
+    if (!telegramChatId) return categories.map(toLocalizedCategory);
+
+    const user = await categoryRepository.findProfileByTelegramChatId(telegramChatId);
+    if (!user) throw new NotFoundError('User not found.');
+    const profile = user.profile ?? {};
+    const matchesAudience = category =>
+      (!category.targetAgeGroups?.length || category.targetAgeGroups.includes(profile.age)) &&
+      (!category.targetGenders?.length || category.targetGenders.includes(profile.gender)) &&
+      (!category.targetReligions?.length || category.targetReligions.includes(profile.religion));
+
+    const visibleIds = new Set();
+    const unresolved = new Map(categories.map(category => [category.id, category]));
+    while (unresolved.size) {
+      let progressed = false;
+      for (const [id, category] of unresolved) {
+        if (category.parentCategoryId && !visibleIds.has(category.parentCategoryId)) continue;
+        if (matchesAudience(category)) visibleIds.add(id);
+        unresolved.delete(id);
+        progressed = true;
+      }
+      if (!progressed) break;
+    }
+
+    return categories
+      .filter(category => visibleIds.has(category.id))
+      .map(toLocalizedCategory);
   }
 
   async list() {
@@ -25,6 +50,7 @@ export class CategoryService {
   async create(data, actorId) {
     if (data.parentCategoryId) await this.requireCategory(data.parentCategoryId);
     await this.requireActiveLanguages(data.translations.map(({ langCode }) => langCode));
+    await this.requireActiveTargetOptions(data);
     try {
       const category = await categoryRepository.create(data);
       await auditService.log(actorId, 'CATEGORY_CREATED', 'Category', category.id, {
@@ -40,7 +66,8 @@ export class CategoryService {
   }
 
   async update(id, data, actorId) {
-    await this.requireCategory(id);
+    const existing = await this.requireCategory(id);
+    await this.requireActiveTargetOptions(data, existing);
     if (data.parentCategoryId) {
       if (data.parentCategoryId === id) throw new ValidationError('A topic cannot be its own subtopic parent.');
       await this.requireCategory(data.parentCategoryId);
@@ -129,6 +156,24 @@ export class CategoryService {
 
   async requireActiveLanguages(codes) {
     await Promise.all(codes.map(code => this.requireActiveLanguage(code)));
+  }
+
+  async requireActiveTargetOptions(data, existing = {}) {
+    const requested = [
+      ['AGE_GROUP', data.targetAgeGroups, existing.targetAgeGroups ?? []],
+      ['RELIGION', data.targetReligions, existing.targetReligions ?? []],
+    ];
+    for (const [type, codes, currentCodes] of requested) {
+      if (!codes) continue;
+      const newlySelected = codes.filter(code => !currentCodes.includes(code));
+      const activeCodes = await categoryRepository.activeProfileOptionCodes(type, newlySelected);
+      if (activeCodes.length !== newlySelected.length) {
+        const field = type === 'AGE_GROUP' ? 'targetAgeGroups' : 'targetReligions';
+        throw new ValidationError(`${field} must reference active profile options.`, [
+          { field, message: 'Inactive or unknown options cannot be newly selected.' },
+        ]);
+      }
+    }
   }
 
   async requireActiveLanguage(code) {

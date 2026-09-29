@@ -5,17 +5,28 @@ import { apiRequest } from '../api/client.js';
 import { useApiResource } from '../hooks/useApiResource.js';
 import { FormField } from '../components/forms/FormField.jsx';
 
-const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'am', label: 'Amharic' },
-  { code: 'om', label: 'Afaan Oromo' },
-  { code: 'ti', label: 'Tigrinya' },
-  { code: 'sid', label: 'Sidama' },
-  { code: 'ktb', label: 'Kambaata' },
-  { code: 'wal', label: 'Wolaita' },
-];
-const emptyForm = { slug: '', name: '', heading: '', description: '', langCode: 'en', isActive: true, parentCategoryId: '' };
-const emptyTranslation = { langCode: 'am', name: '', heading: '', description: '' };
+const emptyForm = {
+  slug: '', name: '', heading: '', description: '', langCode: 'en', isActive: true,
+  parentCategoryId: '', targetAgeGroups: [], targetGenders: [], targetReligions: [],
+};
+const emptyTranslation = { langCode: '', name: '', heading: '', description: '' };
+
+function optionLabel(option, langCode = 'en') {
+  const translation = option.translations?.find(item => item.langCode === langCode)
+    ?? option.translations?.find(item => item.langCode === 'en')
+    ?? option.translations?.[0];
+  return translation?.label ?? option.code;
+}
+
+function sameValues(left = [], right = []) {
+  return left.length === right.length && left.every(value => right.includes(value));
+}
+
+function matchesAudience(category, values) {
+  return sameValues(category.targetAgeGroups ?? [], values.targetAgeGroups ?? [])
+    && sameValues(category.targetGenders ?? [], values.targetGenders ?? [])
+    && sameValues(category.targetReligions ?? [], values.targetReligions ?? []);
+}
 
 function isDescendant(category, ancestorId, categories) {
   const parents = new Map(categories.map(item => [item.id, item.parentCategoryId]));
@@ -34,29 +45,104 @@ function topicDepth(category, categories) {
 
 export default function Categories() {
   const resource = useApiResource('/categories/admin', { initialValue: [] });
+  const languagesResource = useApiResource('/languages/admin', { initialValue: [] });
+  const ageGroupsResource = useApiResource('/profile-options/age-groups/admin', { initialValue: [] });
+  const religionsResource = useApiResource('/profile-options/religions/admin', { initialValue: [] });
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
   const [translationTarget, setTranslationTarget] = useState(null);
   const [translation, setTranslation] = useState(emptyTranslation);
+  const [lastCreateDefaults, setLastCreateDefaults] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const categories = Array.isArray(resource.data) ? resource.data : [];
+  const languages = Array.isArray(languagesResource.data) ? languagesResource.data : [];
+  const activeLanguages = languages.filter(language => language.isActive);
+  const ageGroups = (Array.isArray(ageGroupsResource.data) ? ageGroupsResource.data : []).filter(option => option.isActive);
+  const religions = (Array.isArray(religionsResource.data) ? religionsResource.data : []).filter(option => option.isActive);
+  const ageGroupChoices = [
+    ...ageGroups,
+    ...form.targetAgeGroups.filter(code => !ageGroups.some(option => option.code === code)).map(code => ({
+      code, isActive: false, translations: [{ langCode: 'en', label: `${code} (inactive)` }],
+    })),
+  ];
+  const religionChoices = [
+    ...religions,
+    ...form.targetReligions.filter(code => !religions.some(option => option.code === code)).map(code => ({
+      code, isActive: false, translations: [{ langCode: 'en', label: `${code} (inactive)` }],
+    })),
+  ];
+  const formLanguages = editing
+    ? [...new Map([
+      ...activeLanguages,
+      ...editing.translations.map(item => languages.find(language => language.code === item.langCode) ?? {
+        code: item.langCode, name: item.langCode, isActive: false,
+      }),
+    ].map(language => [language.code, language])).values()]
+    : activeLanguages;
+  const matchingHeadingTopic = !editing && categories.find(category =>
+    (category.parentCategoryId ?? '') === form.parentCategoryId
+      && matchesAudience(category, form)
+      && category.translations.some(item => item.langCode === form.langCode && item.heading?.trim())
+  );
+
+  function findMatchingHeading(values) {
+    const match = categories.find(category =>
+      (category.parentCategoryId ?? '') === values.parentCategoryId
+        && matchesAudience(category, values)
+        && category.translations.some(item => item.langCode === values.langCode && item.heading?.trim())
+    );
+    return match?.translations.find(item => item.langCode === values.langCode && item.heading?.trim())?.heading;
+  }
+
+  function createFormValues(parentCategoryId = '', fallback = {}) {
+    const defaults = lastCreateDefaults ?? fallback;
+    return {
+      ...emptyForm,
+      langCode: defaults.langCode ?? activeLanguages[0]?.code ?? 'en',
+      parentCategoryId,
+      targetAgeGroups: [...(defaults.targetAgeGroups ?? [])],
+      targetGenders: [...(defaults.targetGenders ?? [])],
+      targetReligions: [...(defaults.targetReligions ?? [])],
+      heading: defaults.heading ?? '',
+    };
+  }
 
   function resetForm() {
-    setForm(emptyForm);
+    setForm({ ...emptyForm, langCode: activeLanguages[0]?.code ?? 'en' });
     setEditing(null);
     setError('');
+  }
+
+  function updateAudienceTarget(field, code) {
+    const current = form[field];
+    const nextForm = {
+      ...form,
+      [field]: current.includes(code)
+        ? current.filter(value => value !== code)
+        : [...current, code],
+    };
+    if (!editing) nextForm.heading = findMatchingHeading(nextForm) ?? nextForm.heading;
+    setForm(nextForm);
   }
 
   async function saveCategory(event) {
     event.preventDefault();
     setBusy(true);
     setError('');
+    let retainedDefaults = null;
     try {
       if (editing) {
         await apiRequest(`/categories/${editing.id}`, {
           method: 'PUT',
-          body: { slug: form.slug, isActive: form.isActive, parentCategoryId: form.parentCategoryId || null },
+          body: {
+            slug: form.slug,
+            isActive: form.isActive,
+            parentCategoryId: form.parentCategoryId || null,
+            targetAgeGroups: form.targetAgeGroups,
+            targetGenders: form.targetGenders,
+            targetReligions: form.targetReligions,
+          },
         });
         const currentTranslation = editing.translations.find(
           item => item.langCode === form.langCode
@@ -82,19 +168,34 @@ export default function Categories() {
           });
         }
       } else {
+        retainedDefaults = {
+          langCode: form.langCode,
+          heading: form.heading,
+          targetAgeGroups: form.targetAgeGroups,
+          targetGenders: form.targetGenders,
+          targetReligions: form.targetReligions,
+        };
         await apiRequest('/categories', {
           method: 'POST',
           body: {
             slug: form.slug,
             parentCategoryId: form.parentCategoryId || null,
             isActive: form.isActive,
+            targetAgeGroups: form.targetAgeGroups,
+            targetGenders: form.targetGenders,
+            targetReligions: form.targetReligions,
             translations: [
               { langCode: form.langCode, name: form.name, heading: form.heading || null, description: form.description || null },
             ],
           },
         });
       }
-      resetForm();
+      if (editing) resetForm();
+      else {
+        setLastCreateDefaults(retainedDefaults);
+        setEditing(null);
+        setForm({ ...emptyForm, ...retainedDefaults, parentCategoryId: form.parentCategoryId });
+      }
       await resource.reload();
     } catch (saveError) {
       setError(saveError.message);
@@ -118,6 +219,9 @@ export default function Categories() {
       langCode: firstTranslation.langCode,
       isActive: category.isActive,
       parentCategoryId: category.parentCategoryId ?? '',
+      targetAgeGroups: category.targetAgeGroups ?? [],
+      targetGenders: category.targetGenders ?? [],
+      targetReligions: category.targetReligions ?? [],
     });
     setError('');
   }
@@ -176,9 +280,35 @@ export default function Categories() {
     }
   }
 
+  function startAddingTranslation(category) {
+    const language = activeLanguages.find(item =>
+      !category.translations.some(translationItem => translationItem.langCode === item.code)
+    );
+    setTranslationTarget(category);
+    setTranslation({ ...emptyTranslation, langCode: language?.code ?? '' });
+    setError('');
+  }
+
   function startSubtopic(topic) {
-    resetForm();
-    setForm({ ...emptyForm, parentCategoryId: topic.id, slug: `${topic.slug}-new-topic`, name: '' });
+    setEditing(null);
+    setError('');
+    setForm({
+      ...createFormValues(topic.id, {
+        langCode: form.langCode || activeLanguages[0]?.code || 'en',
+        heading: topic.translations?.find(item => item.langCode === form.langCode)?.heading ?? '',
+        targetAgeGroups: topic.targetAgeGroups ?? [],
+        targetGenders: topic.targetGenders ?? [],
+        targetReligions: topic.targetReligions ?? [],
+      }),
+      slug: `${topic.slug}-new-topic`,
+    });
+    document.getElementById('category-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function startRootTopic() {
+    setEditing(null);
+    setError('');
+    setForm(createFormValues());
     document.getElementById('category-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
@@ -245,8 +375,7 @@ export default function Categories() {
             className="text-[10px] font-bold text-brand-700 hover:underline"
             type="button"
             onClick={() => {
-              setTranslationTarget(category);
-              setError('');
+              startAddingTranslation(category);
             }}
           >
             Add language
@@ -287,25 +416,19 @@ export default function Categories() {
         <button
           className="inline-flex min-h-10 items-center rounded-lg bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
           type="button"
-          onClick={() => {
-            resetForm();
-            setEditing(null);
-            document
-              .getElementById('category-form')
-              ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }}
+          onClick={startRootTopic}
         >
           ＋ Root topic
         </button>
       </header>
 
-      {(error || resource.error) && (
+      {(error || resource.error || languagesResource.error || ageGroupsResource.error || religionsResource.error) && (
         <div
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
           role="alert"
         >
-          <span>{error || resource.error.message}</span>
-          {resource.error && (
+          <span>{error || resource.error?.message || languagesResource.error?.message || ageGroupsResource.error?.message || religionsResource.error?.message}</span>
+          {(resource.error || languagesResource.error || ageGroupsResource.error || religionsResource.error) && (
             <button
               className="font-bold text-brand-700"
               type="button"
@@ -333,7 +456,9 @@ export default function Categories() {
         className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6"
       >
         <h2 className="mb-4 mt-0 font-serif text-xl font-medium text-slate-700">
-          {editing ? `Edit ${form.parentCategoryId ? 'subtopic' : 'topic'}` : `Create ${form.parentCategoryId ? 'subtopic' : 'topic'}`}
+          {editing
+            ? `Edit ${form.parentCategoryId ? 'subtopic' : 'root topic'}`
+            : `Create ${form.parentCategoryId ? 'subtopic' : 'root topic'}`}
         </h2>
         <form className="grid gap-4 md:grid-cols-2" onSubmit={saveCategory}>
           <FormField
@@ -343,9 +468,8 @@ export default function Categories() {
             onChange={event => setForm({ ...form, slug: event.target.value })}
             required
             maxLength={100}
-            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
             placeholder="maternal-health"
-            hint="Lowercase letters, numbers, and hyphens."
+            hint="Any language or writing system is accepted. Slugs must be unique (up to 100 characters)."
           />
           <div className="grid gap-1.5">
             <label className="text-[11px] font-bold text-slate-700" htmlFor="category-lang">
@@ -363,18 +487,16 @@ export default function Categories() {
                   ...form,
                   langCode: event.target.value,
                   name: existing?.name ?? '',
-                  heading: existing?.heading ?? '',
+                  heading: existing?.heading ?? (!editing ? findMatchingHeading({ ...form, langCode: event.target.value }) ?? '' : ''),
                   description: existing?.description ?? '',
                 });
               }}
             >
-              <option value="en">English</option>
-              {editing &&
-                LANGUAGES.filter(language => language.code !== 'en').map(language => (
-                  <option value={language.code} key={language.code}>
-                    {language.label}
-                  </option>
-                ))}
+              {formLanguages.map(language => (
+                <option value={language.code} key={language.code}>
+                  {language.name} ({language.code}){language.isActive ? '' : ' — inactive'}
+                </option>
+              ))}
             </select>
           </div>
           <FormField
@@ -387,19 +509,29 @@ export default function Categories() {
           />
           <FormField
             id="category-heading"
-            label="Heading / question shown when users open this topic"
+            label={form.parentCategoryId
+              ? 'Heading / question shown when users open this topic'
+              : 'Question shown above root topics for matching users'}
             value={form.heading}
             onChange={event => setForm({ ...form, heading: event.target.value })}
             maxLength={500}
             placeholder="What would you like to know about this topic?"
-            hint="Localized per language, shown above child topic buttons or articles."
+            hint={matchingHeadingTopic
+              ? `A matching topic, “${matchingHeadingTopic.slug}”, already uses this question for the selected language and audience.`
+              : form.parentCategoryId
+              ? 'Localized per language, shown above child topic buttons or articles.'
+              : 'Localized per language and shown on the root-topic menu when this topic matches the user’s profile.'}
           />
           <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
             Parent topic (leave empty for a root topic)
             <select
               className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
               value={form.parentCategoryId}
-              onChange={event => setForm({ ...form, parentCategoryId: event.target.value })}
+              onChange={event => {
+                const nextForm = { ...form, parentCategoryId: event.target.value };
+                if (!editing) nextForm.heading = findMatchingHeading(nextForm) ?? nextForm.heading;
+                setForm(nextForm);
+              }}
             >
               <option value="">No parent — root topic</option>
               {categories.filter(category => category.id !== editing?.id && (!editing || !isDescendant(category, editing.id, categories))).map(category => (
@@ -422,6 +554,44 @@ export default function Categories() {
             />
             Active and available to users
           </label>
+          <fieldset className="grid gap-3 rounded-lg border border-slate-200 p-3 md:col-span-2">
+            <legend className="px-1 text-[11px] font-bold text-slate-700">Audience targeting</legend>
+            <p className="m-0 text-[10px] text-slate-500">
+              Leave a group empty to show this topic to everyone. Users must match each selected group.
+              A child topic also requires its parent topics to match.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid content-start gap-2">
+                <strong className="text-[10px] text-slate-600">Age groups</strong>
+                {ageGroupChoices.map(option => (
+                  <label className="flex items-center gap-2 text-[11px] text-slate-600" key={option.code}>
+                    <input type="checkbox" checked={form.targetAgeGroups.includes(option.code)} onChange={() => updateAudienceTarget('targetAgeGroups', option.code)} />
+                    {optionLabel(option, form.langCode)}{option.isActive ? '' : ' (inactive)'}
+                  </label>
+                ))}
+                {ageGroupChoices.length === 0 && <span className="text-[10px] text-slate-400">No active age groups configured.</span>}
+              </div>
+              <div className="grid content-start gap-2">
+                <strong className="text-[10px] text-slate-600">Gender</strong>
+                {['male', 'female'].map(value => (
+                  <label className="flex items-center gap-2 text-[11px] text-slate-600" key={value}>
+                    <input type="checkbox" checked={form.targetGenders.includes(value)} onChange={() => updateAudienceTarget('targetGenders', value)} />
+                    {value === 'male' ? 'Male' : 'Female'}
+                  </label>
+                ))}
+              </div>
+              <div className="grid content-start gap-2">
+                <strong className="text-[10px] text-slate-600">Religion</strong>
+                {religionChoices.map(option => (
+                  <label className="flex items-center gap-2 text-[11px] text-slate-600" key={option.code}>
+                    <input type="checkbox" checked={form.targetReligions.includes(option.code)} onChange={() => updateAudienceTarget('targetReligions', option.code)} />
+                    {optionLabel(option, form.langCode)}{option.isActive ? '' : ' (inactive)'}
+                  </label>
+                ))}
+                {religionChoices.length === 0 && <span className="text-[10px] text-slate-400">No active religions configured.</span>}
+              </div>
+            </div>
+          </fieldset>
           <div className="flex justify-end gap-2 md:col-span-2">
             <button
               className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
@@ -433,7 +603,7 @@ export default function Categories() {
             <button
               className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-60"
               type="submit"
-              disabled={busy}
+              disabled={busy || languagesResource.loading || ageGroupsResource.loading || religionsResource.loading || !formLanguages.length}
             >
               {busy ? 'Saving…' : editing ? 'Save changes' : `Create ${form.parentCategoryId ? 'subtopic' : 'topic'}`}
             </button>
@@ -468,12 +638,12 @@ export default function Categories() {
                     setTranslation({ ...translation, langCode: event.target.value })
                   }
                 >
-                  {LANGUAGES.filter(
+                  {activeLanguages.filter(
                     language =>
                       !translationTarget.translations.some(item => item.langCode === language.code)
                   ).map(language => (
                     <option value={language.code} key={language.code}>
-                      {language.label} ({language.code})
+                      {language.name} ({language.code})
                     </option>
                   ))}
                 </select>
@@ -520,9 +690,9 @@ export default function Categories() {
                   type="submit"
                   disabled={
                     busy ||
-                    LANGUAGES.every(language =>
+                    activeLanguages.every(language =>
                       translationTarget.translations.some(item => item.langCode === language.code)
-                    )
+                    ) || !translation.langCode
                   }
                 >
                   {busy ? 'Saving…' : 'Add translation'}

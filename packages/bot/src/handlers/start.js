@@ -11,7 +11,12 @@ const log = createLogger('start');
 
 export function registerStartHandler(bot, { showLanguageMenu }) {
   bot.start(async ctx => {
-    updateChatSession(ctx.chat?.id, { botFlow: null, profileDraft: null });
+    updateChatSession(ctx.chat?.id, {
+      botFlow: null,
+      profileDraft: null,
+      profileFields: null,
+      profileMode: null,
+    });
 
     // A returning user already has a stored preference, so they are greeted in their own
     // language; a new user has none yet and sees the English default.
@@ -29,17 +34,17 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
       await replySafely(ctx, welcomeText, keyboard);
     }
 
-    // The welcome must not depend on the API: an outage is reported by the language
-    // menu itself, and the user can retry from the keyboard below.
+    if (ctx.state.user && !profileComplete(ctx.state.user)) {
+      await startProfileSetup(ctx);
+      return;
+    }
+
+    // Existing users can change their stored language without repeating onboarding.
     try {
       await showLanguageMenu(ctx);
     } catch (error) {
       log.error({ err: error }, 'Could not show the language menu');
       await replySafely(ctx, t(langCode, 'start.languageListUnavailable'));
-    }
-
-    if (ctx.state.user && !profileComplete(ctx.state.user)) {
-      await startProfileSetup(ctx);
     }
   });
 }

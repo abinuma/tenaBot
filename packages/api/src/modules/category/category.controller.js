@@ -3,7 +3,10 @@ import categoryService from './category.service.js';
 
 export async function listLocalized(req, res, next) {
   try {
-    const categories = await categoryService.listLocalized(req.validated.query.lang);
+    const categories = await categoryService.listLocalized(
+      req.validated.query.lang,
+      req.validated.query.telegramChatId
+    );
     success(res, categories);
   } catch (err) {
     next(err);

@@ -87,8 +87,11 @@ userRouter.get(
  *     tags: [Users]
  *     summary: Update a user profile
  *     description: >
- *       Upserts the profile fields of a registered user. Send `null` to clear a
- *       field. At least one of `age`, `gender`, or `religion` must be provided. Rate
+ *       Upserts the profile fields of a registered user. `age` and `religion` must
+ *       reference active options from `/api/v1/profile-options/age-groups` and
+ *       `/api/v1/profile-options/religions`; `gender` accepts `male` or `female`.
+ *       Send `null` to clear a field. At least one of `age`, `gender`, or `religion`
+ *       must be provided. Rate
  *       limited to 100 requests per minute per IP.
  *     security:
  *       - BotApiKey: []
