@@ -8,6 +8,7 @@ import { registerLanguageHandlers, showLanguageMenu } from './handlers/language.
 import { registerContentHandlers } from './handlers/content.js';
 import { registerQuestionHandlers } from './handlers/question.js';
 import { registerAssistanceHandlers } from './handlers/assistance.js';
+import { registerAppDownloadHandler } from './handlers/appDownload.js';
 import { registerDevResetHandler, registerProfileHandlers } from './handlers/profile.js';
 import { createLogger } from './utils/logger.js';
 
@@ -23,6 +24,7 @@ registerLanguageHandlers(bot);
 registerContentHandlers(bot);
 registerQuestionHandlers(bot, { healthDisclaimer: config.healthDisclaimer });
 registerAssistanceHandlers(bot);
+registerAppDownloadHandler(bot);
 
 bot.catch(friendlyErrorHandler);
 

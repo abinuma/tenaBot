@@ -11,6 +11,7 @@ export default {
     learn: '📚 ተማር',
     question: '❓ ጥያቄ ይጠይቁ',
     assistance: '🆘 እገዳ ይጠይቁ',
+    getApp: '📱 የሞባይል መተግበሪያ ያግኙ',
     profile: '👤 መገለጫዬ',
     devReset: '🧪 መገለጫን ዳግም አስጀምር',
     back: '⬅ ተመለስ',
@@ -77,6 +78,12 @@ export default {
     title: '🆘 እገዳና የአስቸኳር የጤና ጉዳኖች',
     nonUrgent:
       'በአድራምነት የማይሆኑ የጤና ጥያቄዎችን ለመጠየቅ የቴናሊንክ ድጋፍ ቡድንን በ“{question}” ያግኙ።',
+  },
+
+  appDownload: {
+    prompt: 'የቴናሊንክ መተግበሪያን ለማግኘት የሚፈልጉትን መደብር ይምረጡ፦',
+    appStore: 'App Store',
+    playStore: 'Google Play',
   },
 
   profile: {

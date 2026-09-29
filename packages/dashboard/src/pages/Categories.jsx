@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import DataTable from '../components/common/DataTable.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import { apiRequest } from '../api/client.js';
@@ -55,7 +55,13 @@ export default function Categories() {
   const [lastCreateDefaults, setLastCreateDefaults] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
   const categories = Array.isArray(resource.data) ? resource.data : [];
+  useEffect(() => {
+    if (!successMessage) return undefined;
+    const timeout = window.setTimeout(() => setSuccessMessage(''), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [successMessage]);
   const languages = Array.isArray(languagesResource.data) ? languagesResource.data : [];
   const activeLanguages = languages.filter(language => language.isActive);
   const ageGroups = (Array.isArray(ageGroupsResource.data) ? ageGroupsResource.data : []).filter(option => option.isActive);
@@ -122,7 +128,7 @@ export default function Categories() {
         ? current.filter(value => value !== code)
         : [...current, code],
     };
-    if (!editing) nextForm.heading = findMatchingHeading(nextForm) ?? nextForm.heading;
+    if (!editing) nextForm.heading = findMatchingHeading(nextForm) ?? '';
     setForm(nextForm);
   }
 
@@ -168,6 +174,7 @@ export default function Categories() {
           });
         }
       } else {
+        const createdTopicType = form.parentCategoryId ? 'Subtopic' : 'Root topic';
         retainedDefaults = {
           langCode: form.langCode,
           heading: form.heading,
@@ -189,6 +196,7 @@ export default function Categories() {
             ],
           },
         });
+        setSuccessMessage(`${createdTopicType} “${form.name}” created successfully.`);
       }
       if (editing) resetForm();
       else {
@@ -403,6 +411,24 @@ export default function Categories() {
 
   return (
     <div className="space-y-5">
+      {successMessage && (
+        <div
+          className="fixed right-4 top-4 z-50 flex max-w-[calc(100vw-2rem)] items-start gap-3 rounded-xl border-2 border-emerald-700 bg-emerald-600 px-5 py-4 text-sm font-medium text-white shadow-2xl ring-4 ring-emerald-200 sm:right-6 sm:top-6 sm:max-w-md"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="mt-0.5 font-bold text-white" aria-hidden="true">✓</span>
+          <span className="flex-1 leading-relaxed">{successMessage}</span>
+          <button
+            className="text-white/80 hover:text-white"
+            type="button"
+            aria-label="Dismiss notification"
+            onClick={() => setSuccessMessage('')}
+          >
+            ×
+          </button>
+        </div>
+      )}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="mb-1 text-[9px] font-extrabold tracking-[1.6px] text-brand-600">
@@ -529,7 +555,7 @@ export default function Categories() {
               value={form.parentCategoryId}
               onChange={event => {
                 const nextForm = { ...form, parentCategoryId: event.target.value };
-                if (!editing) nextForm.heading = findMatchingHeading(nextForm) ?? nextForm.heading;
+                if (!editing) nextForm.heading = findMatchingHeading(nextForm) ?? '';
                 setForm(nextForm);
               }}
             >

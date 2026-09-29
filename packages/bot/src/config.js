@@ -30,9 +30,28 @@ const config = Object.freeze({
   botApiKey: process.env.BOT_API_KEY.trim(),
   healthDisclaimer: process.env.HEALTH_DISCLAIMER.trim(),
   enableDevUserReset: process.env.ENABLE_DEV_USER_RESET?.trim().toLowerCase() === 'true',
+  appStoreUrl: getStoreUrl(
+    'APP_STORE_URL',
+    'https://apps.apple.com/search?term=TenaLink'
+  ),
+  playStoreUrl: getStoreUrl(
+    'PLAY_STORE_URL',
+    'https://play.google.com/store/search?q=TenaLink&c=apps'
+  ),
   apiTimeoutMs: Number(process.env.API_TIMEOUT_MS || 10_000),
   logLevel,
 });
+
+function getStoreUrl(name, fallback) {
+  const value = process.env[name]?.trim() || fallback;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') throw new Error('Only HTTPS links are allowed');
+    return url.toString();
+  } catch {
+    throw new Error(`${name} must be a valid HTTPS URL`);
+  }
+}
 
 if (!Number.isInteger(config.apiTimeoutMs) || config.apiTimeoutMs < 1) {
   throw new Error('API_TIMEOUT_MS must be a positive integer');

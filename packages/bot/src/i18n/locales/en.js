@@ -17,6 +17,7 @@ export default {
     learn: '📚 Learn',
     question: '❓ Ask a Question',
     assistance: '🆘 Request Help',
+    getApp: '📱 Get the Mobile App',
     profile: '👤 My Profile',
     devReset: '🧪 Reset Profile / Start Fresh',
     back: '⬅ Back',
@@ -89,6 +90,12 @@ export default {
     // button the user actually sees.
     nonUrgent:
       'For non-urgent health questions, use “{question}” to contact the TenaLink support team.',
+  },
+
+  appDownload: {
+    prompt: 'Choose where to get the TenaLink mobile app:',
+    appStore: 'App Store',
+    playStore: 'Google Play',
   },
 
   profile: {
