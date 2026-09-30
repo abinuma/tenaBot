@@ -19,7 +19,13 @@ const TRANSITIONS = Object.freeze({
 
 function toPublishedContent(content) {
   const [translation] = content.translations;
-  return { id: content.id, categoryId: content.categoryId, publishedAt: content.publishedAt, ...translation };
+  return {
+    id: content.id,
+    categoryId: content.categoryId,
+    contentType: content.contentType,
+    publishedAt: content.publishedAt,
+    ...translation,
+  };
 }
 
 export class ContentService {
@@ -28,6 +34,9 @@ export class ContentService {
     const pagination = parsePagination(query);
     const [content, total] = await contentRepository.findPublished({
       categoryId: query.categoryId,
+      categoryIds: query.categoryIds,
+      contentType: query.contentType,
+      rootContent: query.rootContent === 'true',
       langCode: query.lang,
       ...pagination,
     });
@@ -51,7 +60,12 @@ export class ContentService {
   }
 
   async create(data, actorId) {
-    await this.requireCategory(data.categoryId);
+    if (data.categoryId) await this.requireCategory(data.categoryId, data.contentType);
+    else if (data.contentType !== 'INTRODUCTION') {
+      throw new ValidationError('Articles must be assigned to a leaf topic.', [
+        { field: 'categoryId', message: 'Choose a leaf topic for article content.' },
+      ]);
+    }
     await Promise.all(data.translations.map(({ langCode }) => this.requireActiveLanguage(langCode)));
     const content = await contentRepository.create({ ...data, authorId: actorId });
     await auditService.log(actorId, 'CONTENT_CREATED', 'Content', content.id, {
@@ -62,13 +76,18 @@ export class ContentService {
   }
 
   async update(id, data, actorId) {
-    await this.requireContent(id);
-    if (data.categoryId) await this.requireCategory(data.categoryId);
-    const content = await contentRepository.update(id, data);
-    await auditService.log(actorId, 'CONTENT_UPDATED', 'Content', content.id, {
+    const content = await this.requireContent(id);
+    if (data.categoryId) await this.requireCategory(data.categoryId, content.contentType);
+    if (data.categoryId === null && content.contentType !== 'INTRODUCTION') {
+      throw new ValidationError('Articles must be assigned to a leaf topic.', [
+        { field: 'categoryId', message: 'Only introductory content can be placed at the root level.' },
+      ]);
+    }
+    const updatedContent = await contentRepository.update(id, data);
+    await auditService.log(actorId, 'CONTENT_UPDATED', 'Content', updatedContent.id, {
       changedFields: Object.keys(data),
     });
-    return content;
+    return updatedContent;
   }
 
   async updateStatus(id, requestedStatus, staff) {
@@ -114,7 +133,7 @@ export class ContentService {
     return content;
   }
 
-  async requireCategory(id) {
+  async requireCategory(id, contentType = 'ARTICLE') {
     const category = await contentRepository.categoryExists(id);
     if (!category) {
       throw new ValidationError('categoryId must reference an existing category.', [
@@ -122,12 +141,12 @@ export class ContentService {
       ]);
     }
     if (category.actionType === 'APP_DOWNLOAD') {
-      throw new ValidationError('Download actions cannot contain article content.', [
+      throw new ValidationError('Download actions cannot contain content.', [
         { field: 'categoryId', message: 'Choose a topic category instead.' },
       ]);
     }
-    if (category.subcategories.length) {
-      throw new ValidationError('Content must be assigned to a subtopic when its topic has subtopics.', [
+    if (contentType === 'ARTICLE' && category.subcategories.length) {
+      throw new ValidationError('Articles must be assigned to a leaf topic.', [
         { field: 'categoryId', message: 'Choose one of this topic’s subtopics.' },
       ]);
     }

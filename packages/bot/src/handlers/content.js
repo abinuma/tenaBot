@@ -68,6 +68,15 @@ function rememberTopicNames(ctx, langCode, categories) {
   });
 }
 
+async function listIntroductoryContent(query) {
+  try {
+    return (await apiClient.listPublishedContent(query)).content;
+  } catch (error) {
+    log.warn({ err: error, categoryId: query.categoryId }, 'Could not load introductory content; continuing topic navigation');
+    return [];
+  }
+}
+
 /** Topic names only come with the topic list, so they are cached per chat. */
 async function resolveTopicName(ctx, categoryId, langCode) {
   const cached = sessionOf(ctx).topicNames?.[langCode]?.[categoryId];
@@ -114,13 +123,26 @@ export async function showTopicList(ctx, langOverride) {
   const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
   rememberTopicNames(ctx, langCode, categories);
   const roots = categories.filter(category => !category.parentCategoryId);
-
-  if (roots.length === 0) return showMissingTranslation(ctx, langCode);
-
   const langName = await getLanguageName(langCode);
+  const introductoryContent = await listIntroductoryContent({
+      rootContent: true,
+      contentType: 'INTRODUCTION',
+      langCode,
+      limit: 100,
+    });
+  if (roots.length === 0 && introductoryContent.length === 0) return showMissingTranslation(ctx, langCode);
+  updateChatSession(ctx.chat?.id, {
+    categoryId: null,
+    topicName: null,
+    contentById: Object.fromEntries(introductoryContent.map(item => [item.id, item])),
+    contentPage: 1,
+  });
   const keyboard = buildCategoryKeyboard(
     roots.map(category => ({ ...category, langCode })),
-    langCode
+    langCode,
+    null,
+    false,
+    introductoryContent
   );
   return ctx.reply(formatTopicListMessage(langName, langCode, roots), {
     parse_mode: 'HTML',
@@ -141,13 +163,27 @@ async function showCategoryOrContent(ctx, categoryId, langCode) {
   const children = categories.filter(item => item.parentCategoryId === categoryId);
   if (children.length === 0) return showTopicContent(ctx, categoryId, langCode, 1);
 
+  const introductoryContent = await listIntroductoryContent({
+    categoryId,
+    contentType: 'INTRODUCTION',
+    langCode,
+    limit: CONTENT_PAGE_SIZE,
+  });
+  updateChatSession(ctx.chat?.id, {
+    categoryId,
+    topicName: category.heading || category.name,
+    contentById: Object.fromEntries(introductoryContent.map(item => [item.id, item])),
+    contentPage: 1,
+  });
+
   return ctx.reply(escapeHtml(category.heading || category.name), {
     parse_mode: 'HTML',
     ...buildCategoryKeyboard(
       children.map(item => ({ ...item, langCode })),
       langCode,
       category.parentCategoryId,
-      true
+      true,
+      introductoryContent
     ),
   });
 }

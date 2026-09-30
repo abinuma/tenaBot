@@ -765,6 +765,16 @@ export default function Categories() {
         >
           ＋ Root topic
         </button>}
+        {!selectedCategory && canManageCategories && <button
+          className="inline-flex min-h-10 items-center rounded-lg border border-indigo-200 bg-white px-4 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
+          type="button"
+          onClick={() => {
+            const params = new URLSearchParams({ contentType: 'INTRODUCTION', rootLevel: 'true', returnTo: '/categories' });
+            navigate(`/content?${params.toString()}`);
+          }}
+        >
+          ＋ Root introductory content
+        </button>}
       </header>
 
       {isScopedTranslator && selectedCategory && (
@@ -793,7 +803,16 @@ export default function Categories() {
       {categoryId && !resource.loading && !selectedCategory && <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900" role="alert"><p className="m-0">This topic could not be found.</p><button className="mt-3 font-semibold text-brand-700 hover:underline" type="button" onClick={() => navigate('/categories')}>Return to root topics</button></section>}
 
       {selectedCategory && <section className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-4">
-        {canManageCategories && selectedCategory.actionType !== 'APP_DOWNLOAD' && <button className="rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50" type="button" disabled={busy} onClick={() => startSubtopic(selectedCategory)}>＋ Child topic</button>}
+        {canManageCategories && selectedCategory.actionType !== 'APP_DOWNLOAD' && !selectedCategory.articleCount && <button className="rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50" type="button" disabled={busy} onClick={() => startSubtopic(selectedCategory)}>＋ Child topic</button>}
+        {canManageCategories && selectedCategory.articleCount > 0 && <p className="m-0 self-center text-xs text-amber-800">Delete this article before adding child topics.</p>}
+        {canManageCategories && selectedCategory.actionType !== 'APP_DOWNLOAD' && <button className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50" type="button" onClick={() => {
+          const params = new URLSearchParams({ categoryId: selectedCategory.id, contentType: 'INTRODUCTION', returnTo: `/categories/${selectedCategory.id}` });
+          navigate(`/content?${params.toString()}`);
+        }}>＋ Introductory content</button>}
+        {canManageCategories && selectedCategory.actionType !== 'APP_DOWNLOAD' && !selectedCategory.subcategories?.length && !selectedCategory.articleCount && <button className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50" type="button" onClick={() => {
+          const params = new URLSearchParams({ categoryId: selectedCategory.id, contentType: 'ARTICLE', returnTo: `/categories/${selectedCategory.id}` });
+          navigate(`/content?${params.toString()}`);
+        }}>＋ Add article</button>}
         {canManageCategories && <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50" type="button" onClick={() => startEdit(selectedCategory)}>Edit topic</button>}
         {isScopedTranslator && selectedSourceTranslation && <button className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50" type="button" disabled={busy || !effectiveTargetLanguageCode} onClick={() => startAddingTranslation(selectedCategory)}>{selectedCategory.translations.some(item => item.langCode === effectiveTargetLanguageCode) ? `Edit ${effectiveTargetLanguageCode.toUpperCase()} translation` : `Add ${effectiveTargetLanguageCode.toUpperCase()} translation`}</button>}
         {isScopedTranslator && !selectedSourceTranslation && <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">This topic has no {effectiveSourceLanguageCode.toUpperCase()} source translation, so there is no source text to translate here.</p>}
@@ -1040,7 +1059,7 @@ export default function Categories() {
               }}
             >
               <option value="">No parent — root topic</option>
-              {categories.filter(category => category.actionType !== 'APP_DOWNLOAD' && category.id !== editing?.id && (!editing || !isDescendant(category, editing.id, categories))).map(category => (
+              {categories.filter(category => category.actionType !== 'APP_DOWNLOAD' && (!category.articleCount || category.id === editing?.parentCategoryId) && category.id !== editing?.id && (!editing || !isDescendant(category, editing.id, categories))).map(category => (
                 <option value={category.id} key={category.id}>{category.slug}</option>
               ))}
             </select>

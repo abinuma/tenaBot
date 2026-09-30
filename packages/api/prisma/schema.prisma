@@ -31,6 +31,11 @@ enum ContentStatus {
   ARCHIVED
 }
 
+enum ContentType {
+  ARTICLE
+  INTRODUCTION
+}
+
 enum TranslationStatus {
   DRAFT
   UNDER_REVIEW
@@ -216,8 +221,9 @@ model CategoryTranslation {
 
 model Content {
   id          String        @id @default(uuid())
+  contentType ContentType   @default(ARTICLE)
   status      ContentStatus @default(DRAFT)
-  categoryId  String
+  categoryId  String?
   authorId    String
   reviewerId  String?
   reviewedAt  DateTime?
@@ -225,7 +231,7 @@ model Content {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
-  category     Category             @relation(fields: [categoryId], references: [id])
+  category     Category?            @relation(fields: [categoryId], references: [id])
   author       Staff                @relation("ContentAuthor", fields: [authorId], references: [id])
   reviewer     Staff?               @relation("ContentReviewer", fields: [reviewerId], references: [id])
   translations ContentTranslation[]

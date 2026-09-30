@@ -24,7 +24,14 @@ const CATEGORY_SELECTION = Object.freeze({
   createdAt: true,
   updatedAt: true,
   translations: { select: TRANSLATION_SELECTION, orderBy: { langCode: 'asc' } },
+  _count: { select: { contents: { where: { contentType: 'ARTICLE' } } } },
 });
+
+function exposeArticleCount(category) {
+  if (!category) return category;
+  const { _count, ...data } = category;
+  return { ...data, articleCount: _count?.contents ?? 0 };
+}
 
 export class CategoryRepository {
   async findActiveLocalized(langCode) {
@@ -48,7 +55,8 @@ export class CategoryRepository {
   }
 
   async findMany() {
-    return db.category.findMany({ select: CATEGORY_SELECTION, orderBy: { slug: 'asc' } });
+    const categories = await db.category.findMany({ select: CATEGORY_SELECTION, orderBy: { slug: 'asc' } });
+    return categories.map(exposeArticleCount);
   }
 
   async findById(id) {
@@ -141,6 +149,13 @@ export class CategoryRepository {
 
   async hasContent(id) {
     return db.content.findFirst({ where: { categoryId: id }, select: { id: true } });
+  }
+
+  async hasArticleContent(id) {
+    return db.content.findFirst({
+      where: { categoryId: id, contentType: 'ARTICLE' },
+      select: { id: true },
+    });
   }
 }
 

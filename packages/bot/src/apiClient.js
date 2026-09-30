@@ -62,12 +62,15 @@ const apiClient = Object.freeze({
     if (telegramChatId) query.set('telegramChatId', String(telegramChatId));
     return request(`/api/v1/categories?${query}`);
   },
-  listPublishedContent: async ({ categoryId, langCode, page = 1, limit }) => {
+  listPublishedContent: async ({ categoryId, categoryIds, contentType, rootContent = false, langCode, page = 1, limit }) => {
     const query = new URLSearchParams({
-      categoryId,
       lang: langCode,
       page: String(page),
     });
+    if (categoryId) query.set('categoryId', categoryId);
+    if (categoryIds?.length) query.set('categoryIds', categoryIds.join(','));
+    if (contentType) query.set('contentType', contentType);
+    if (rootContent) query.set('rootContent', 'true');
     if (limit !== undefined) query.set('limit', String(limit));
 
     const payload = await requestEnvelope(`/api/v1/content/published?${query}`);

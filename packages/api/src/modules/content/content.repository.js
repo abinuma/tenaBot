@@ -13,6 +13,7 @@ const TRANSLATION_SELECTION = Object.freeze({
 
 const CONTENT_SELECTION = Object.freeze({
   id: true,
+  contentType: true,
   status: true,
   categoryId: true,
   authorId: true,
@@ -26,10 +27,15 @@ const CONTENT_SELECTION = Object.freeze({
 });
 
 export class ContentRepository {
-  async findPublished({ categoryId, langCode, skip, take }) {
+  async findPublished({ categoryId, categoryIds, contentType, rootContent, langCode, skip, take }) {
     const where = {
       status: 'PUBLISHED',
-      categoryId,
+      ...(rootContent
+        ? { categoryId: null }
+        : categoryIds?.length
+          ? { categoryId: { in: categoryIds } }
+          : { categoryId }),
+      ...(contentType ? { contentType } : {}),
       translations: { some: { langCode, status: 'PUBLISHED' } },
     };
     return db.$transaction([
@@ -38,13 +44,18 @@ export class ContentRepository {
         select: {
           id: true,
           categoryId: true,
+          contentType: true,
           publishedAt: true,
           translations: {
             where: { langCode, status: 'PUBLISHED' },
             select: { title: true, body: true, mediaUrl: true },
           },
         },
-        orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [
+          { contentType: 'desc' },
+          { publishedAt: 'desc' },
+          { createdAt: 'desc' },
+        ],
         skip,
         take,
       }),
@@ -73,7 +84,8 @@ export class ContentRepository {
   async create(data) {
     return db.content.create({
       data: {
-        categoryId: data.categoryId,
+        categoryId: data.categoryId ?? null,
+        contentType: data.contentType,
         authorId: data.authorId,
         translations: { create: data.translations },
       },

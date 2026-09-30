@@ -25,16 +25,20 @@ export function buildCategoryKeyboard(
   categories,
   langCode,
   backToCategoryId = null,
-  showTopicListBack = false
+  showTopicListBack = false,
+  introductoryContent = []
 ) {
-  const rows = categories.map(category => [
+  const rows = introductoryContent.map(item => [
+    Markup.button.callback(`📄 ${truncateLabel(item.title)}`, contentItemCallback(item.id)),
+  ]);
+  rows.push(...categories.map(category => [
     category.actionType === 'APP_DOWNLOAD'
       ? Markup.button.callback(truncateLabel(category.name), appDownloadCallback(category.langCode))
       : Markup.button.callback(
           truncateLabel(category.name),
           categoryCallback(category.id, category.langCode)
         ),
-  ]);
+  ]));
   if (backToCategoryId) {
     rows.push([
       Markup.button.callback(
@@ -87,6 +91,10 @@ export function buildContentItemKeyboard({ mediaUrl, categoryId, langCode }) {
   if (categoryId) {
     rows.push([
       Markup.button.callback(t(langCode, 'buttons.back'), categoryCallback(categoryId, langCode)),
+    ]);
+  } else {
+    rows.push([
+      Markup.button.callback(t(langCode, 'buttons.back'), categoriesCallback(langCode)),
     ]);
   }
   rows.push([homeButton(langCode)]);

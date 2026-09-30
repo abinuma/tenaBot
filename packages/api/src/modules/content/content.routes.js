@@ -32,13 +32,37 @@ const readContent = [authenticate, authorize('CONTENT_MANAGER', 'HEALTH_REVIEWER
  *     tags: [Content]
  *     summary: List published content for the bot
  *     description: >
- *       Returns PUBLISHED content of one category with a PUBLISHED translation in
- *       the requested language, newest publication first. The language must
+ *       Returns PUBLISHED articles or introductory content with a PUBLISHED translation in
+ *       the requested language, newest publication first. Supply one categoryId,
+ *       comma-separated categoryIds, or rootContent=true for global root introductions. The language must
  *       reference an active language. Rate limited to 100 requests per minute per IP.
  *     security:
  *       - BotApiKey: []
  *     parameters:
- *       - $ref: '#/components/parameters/CategoryIdQueryParam'
+ *       - name: categoryId
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - name: categoryIds
+ *         in: query
+ *         required: false
+ *         description: Comma-separated category UUIDs.
+ *         schema:
+ *           type: string
+ *       - name: contentType
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [ARTICLE, INTRODUCTION]
+ *       - name: rootContent
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: ['true']
  *       - $ref: '#/components/parameters/LangParam'
  *       - $ref: '#/components/parameters/PageParam'
  *       - $ref: '#/components/parameters/LimitParam'
@@ -104,8 +128,8 @@ contentRouter.get('/', ...readContent, validate(listContentSchema, 'query'), lis
  *     tags: [Content]
  *     summary: Create content
  *     description: >
- *       Creates a DRAFT content item authored by the calling staff member, with at
- *       least one translation whose language codes must be unique, and writes a
+ *       Creates a DRAFT article for a leaf topic or introductory content at any topic level,
+ *       authored by the calling staff member, with at least one translation whose language codes must be unique, and writes a
  *       `CONTENT_CREATED` audit entry. Requires CONTENT_MANAGER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []

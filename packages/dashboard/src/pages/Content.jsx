@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import DataTable from '../components/common/DataTable.jsx';
 import Pagination from '../components/common/Pagination.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
@@ -7,7 +8,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
 
-const INITIAL_FORM = { categoryId: '', langCode: 'en', title: '', body: '', mediaUrl: '' };
+const INITIAL_FORM = { categoryId: '', contentType: 'ARTICLE', langCode: 'en', title: '', body: '', mediaUrl: '' };
 const WORKFLOW = {
   DRAFT: [
     {
@@ -40,6 +41,8 @@ function titleOf(content, langCode = 'en') {
 }
 
 export default function Content() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { roles, staff } = useAuth();
   const canEdit = roles.includes('CONTENT_MANAGER') || roles.includes('SUPER_ADMIN');
   const canReview = roles.includes('HEALTH_REVIEWER') || roles.includes('SUPER_ADMIN');
@@ -55,6 +58,7 @@ export default function Content() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const openedPreset = useRef('');
   const list = usePaginatedResource('/content', { initialPage: 1, limit: 10, enabled: true });
   const categoryResource = useApiResource('/categories/admin', {
     enabled: canEdit,
@@ -83,7 +87,8 @@ export default function Content() {
   );
   const categories = Array.isArray(categoryResource.data) ? categoryResource.data : [];
   const contentCategories = categories.filter(category =>
-    category.actionType !== 'APP_DOWNLOAD' && !category.subcategories?.length
+    category.actionType !== 'APP_DOWNLOAD'
+      && (form.contentType === 'INTRODUCTION' || !category.subcategories?.length)
   );
   const records = list.data?.items ?? [];
   const visibleRecords = useMemo(
@@ -100,6 +105,26 @@ export default function Content() {
     [records, statusFilter, query, effectiveSourceLanguageCode, isScopedTranslator]
   );
   const pagination = list.data?.pagination ?? {};
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const presetCategoryId = params.get('categoryId');
+    const presetType = params.get('contentType');
+    const rootLevel = params.get('rootLevel') === 'true';
+    const presetKey = `${location.search}`;
+    if (
+      !canEdit || (!presetCategoryId && !rootLevel) || !['ARTICLE', 'INTRODUCTION'].includes(presetType)
+      || (rootLevel && presetType !== 'INTRODUCTION')
+      || categoryResource.loading || openedPreset.current === presetKey
+    ) return;
+    const presetCategory = presetCategoryId ? categories.find(category => category.id === presetCategoryId) : null;
+    if (presetCategoryId && (!presetCategory || presetCategory.actionType === 'APP_DOWNLOAD')) return;
+    openedPreset.current = presetKey;
+    setFormMode('content');
+    setEditing(null);
+    setForm({ ...INITIAL_FORM, categoryId: presetCategoryId ?? '', contentType: presetType });
+    setFormOpen(true);
+  }, [location.search, canEdit, categories, categoryResource.loading]);
 
   function closeForm() {
     setFormOpen(false);
@@ -124,6 +149,7 @@ export default function Content() {
     setEditing(item);
     setForm({
       categoryId: item.categoryId,
+      contentType: item.contentType ?? 'ARTICLE',
       langCode: translation?.langCode ?? 'en',
       title: translation?.title ?? '',
       body: translation?.body ?? '',
@@ -174,13 +200,13 @@ export default function Content() {
       } else if (!editing) {
         await apiRequest('/content', {
           method: 'POST',
-          body: { categoryId: form.categoryId, translations: [translationBody] },
+          body: { categoryId: form.categoryId || null, contentType: form.contentType, translations: [translationBody] },
         });
       } else {
-        if (editing.categoryId !== form.categoryId)
+        if (editing.categoryId !== (form.categoryId || null))
           await apiRequest(`/content/${editing.id}`, {
             method: 'PUT',
-            body: { categoryId: form.categoryId },
+            body: { categoryId: form.categoryId || null },
           });
         const existing = editing.translations?.find(entry => entry.langCode === form.langCode);
         if (existing) {
@@ -197,6 +223,8 @@ export default function Content() {
       }
       closeForm();
       await list.reload();
+      const returnTo = new URLSearchParams(location.search).get('returnTo');
+      if (returnTo?.startsWith('/categories/')) navigate(returnTo);
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -214,6 +242,22 @@ export default function Content() {
       await list.reload();
     } catch (statusError) {
       setError(statusError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteContent(item) {
+    if (!canEdit) return;
+    const typeLabel = item.contentType === 'INTRODUCTION' ? 'introductory content' : 'article';
+    if (!window.confirm(`Delete this ${typeLabel} “${titleOf(item, effectiveSourceLanguageCode)}” and all of its translations?`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/content/${item.id}`, { method: 'DELETE' });
+      await list.reload();
+    } catch (deleteError) {
+      setError(deleteError.message);
     } finally {
       setBusy(false);
     }
@@ -322,7 +366,12 @@ export default function Content() {
         </>
       ),
     },
-    { key: 'category', label: 'Category', render: item => item.category?.slug ?? 'Unassigned' },
+    {
+      key: 'contentType',
+      label: 'Placement',
+      render: item => <span className="text-xs text-slate-600">{item.contentType === 'INTRODUCTION' ? 'Introductory content' : 'Article'}</span>,
+    },
+    { key: 'category', label: 'Category', render: item => item.category?.slug ?? (item.contentType === 'INTRODUCTION' ? 'Root level' : 'Unassigned') },
     {
       key: 'status',
       label: 'Workflow status',
@@ -349,6 +398,14 @@ export default function Content() {
             disabled={!canEdit}
           >
             Edit
+          </button>}
+          {canEdit && <button
+            className="text-[10px] font-bold text-rose-700 hover:underline disabled:opacity-40"
+            type="button"
+            onClick={() => deleteContent(item)}
+            disabled={busy}
+          >
+            Delete
           </button>}
           {isScopedTranslator && translatorTranslationAction(item)}
           {(isScopedTranslator
@@ -543,23 +600,49 @@ export default function Content() {
                 ? `${editing?.translations?.some(item => item.langCode === form.langCode) ? 'Edit' : 'Add'} ${form.langCode.toUpperCase()} translation`
                 : editing
                   ? 'Edit content'
-                  : 'Create content'}
+                  : form.contentType === 'INTRODUCTION' ? 'Create introductory content' : 'Create article'}
             </h2>
-            {formMode === 'content' && contentCategories.length === 0 ? (
+            {formMode === 'content' && form.contentType === 'ARTICLE' && contentCategories.length === 0 ? (
               <div className="rounded-lg border border-amber-100 bg-amber-50 p-4 text-xs text-amber-900">
                 Create and activate a category before adding content.
               </div>
             ) : (
               <form className="grid gap-4" onSubmit={saveContent}>
-                {formMode === 'content' ? (
+              {formMode === 'content' ? (
+                <>
+                  {!editing ? <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+                    Content placement
+                    <select
+                      className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                      value={form.contentType}
+                      onChange={event => {
+                        const contentType = event.target.value;
+                        const nextCategories = categories.filter(category =>
+                          category.actionType !== 'APP_DOWNLOAD'
+                            && (contentType === 'INTRODUCTION' || !category.subcategories?.length)
+                        );
+                        setForm({
+                          ...form,
+                          contentType,
+                          categoryId: nextCategories.some(category => category.id === form.categoryId)
+                            ? form.categoryId
+                            : nextCategories[0]?.id ?? '',
+                        });
+                      }}
+                    >
+                      <option value="ARTICLE">Article for a leaf topic</option>
+                      <option value="INTRODUCTION">Introductory content for a topic level</option>
+                    </select>
+                  </label> : <p className="m-0 text-xs text-slate-500">Type: {form.contentType === 'INTRODUCTION' ? 'Introductory content' : 'Article'}</p>}
                   <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
                     Category
                     <select
                       className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                      required
+                      required={form.contentType === 'ARTICLE'}
                       value={form.categoryId}
                       onChange={event => setForm({ ...form, categoryId: event.target.value })}
                     >
+                      {form.contentType === 'INTRODUCTION' && <option value="">Root level — before root topics</option>}
                       {contentCategories
                         .filter(category => category.isActive || category.id === editing?.categoryId)
                         .map(category => (
@@ -569,7 +652,8 @@ export default function Content() {
                         ))}
                     </select>
                   </label>
-                ) : (
+                </>
+              ) : (
                   <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
                     <strong className="block text-slate-700">Source content</strong>
                     <span>{titleOf(editing, effectiveSourceLanguageCode)} · {editing.category?.slug ?? 'Unassigned'}</span>

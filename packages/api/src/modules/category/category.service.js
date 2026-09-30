@@ -41,6 +41,9 @@ export class CategoryService {
       if (parent.actionType === 'APP_DOWNLOAD') {
         throw new ValidationError('Download actions cannot contain child topics.');
       }
+      if (await categoryRepository.hasArticleContent(parent.id)) {
+        throw new ConflictError('Delete the article assigned to this topic before adding child topics.');
+      }
       if (data.actionType === 'APP_DOWNLOAD') {
         await this.requireNoAppDownloadChild(data.parentCategoryId);
       }
@@ -88,6 +91,9 @@ export class CategoryService {
       parent = await this.requireCategory(resultingParentId);
       if (parent.actionType === 'APP_DOWNLOAD') {
         throw new ValidationError('Download actions cannot contain child topics.');
+      }
+      if (await categoryRepository.hasArticleContent(parent.id)) {
+        throw new ConflictError('Delete the article assigned to this topic before moving child topics here.');
       }
     }
     if (data.parentCategoryId) {

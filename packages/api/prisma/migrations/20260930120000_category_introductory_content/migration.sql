@@ -1,0 +1,7 @@
+CREATE TYPE "ContentType" AS ENUM ('ARTICLE', 'INTRODUCTION');
+
+ALTER TABLE "Content"
+ADD COLUMN "contentType" "ContentType" NOT NULL DEFAULT 'ARTICLE';
+
+ALTER TABLE "Content"
+ALTER COLUMN "categoryId" DROP NOT NULL;
