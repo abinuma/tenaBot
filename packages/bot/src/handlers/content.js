@@ -19,9 +19,16 @@ import {
   DEFAULT_LANGUAGE,
 } from '../utils/constants.js';
 import { getLanguageName } from '../utils/languages.js';
+import {
+  clearCategoryNavigation,
+  registerCategoryLocationRenderer,
+  rememberCategoryLocation,
+  refreshCategoryLocation,
+} from '../utils/categoryNavigation.js';
 import { replySequentially } from '../utils/telegram.js';
 import { createLogger } from '../utils/logger.js';
 import { profileComplete, startProfileSetup } from './profile.js';
+import { showAppDownloadOptions } from './appDownload.js';
 
 const log = createLogger('content');
 import {
@@ -103,6 +110,7 @@ async function showMissingTranslation(ctx, langCode, { categoryId, topicName } =
 /** 📚 Learn → active topics in the requested language. */
 export async function showTopicList(ctx, langOverride) {
   const langCode = resolveChatLanguage(ctx, langOverride);
+  clearCategoryNavigation(ctx);
   const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
   rememberTopicNames(ctx, langCode, categories);
   const roots = categories.filter(category => !category.parentCategoryId);
@@ -124,7 +132,12 @@ async function showCategoryOrContent(ctx, categoryId, langCode) {
   const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
   rememberTopicNames(ctx, langCode, categories);
   const category = categories.find(item => item.id === categoryId);
-  if (!category) return showTopicList(ctx, langCode);
+  if (!category) {
+    if (await refreshCategoryLocation(ctx, resolveChatLanguage(ctx))) return;
+    return showTopicList(ctx, langCode);
+  }
+  rememberCategoryLocation(ctx, categories, categoryId);
+  if (category.actionType === 'APP_DOWNLOAD') return showAppDownloadOptions(ctx, langCode);
   const children = categories.filter(item => item.parentCategoryId === categoryId);
   if (children.length === 0) return showTopicContent(ctx, categoryId, langCode, 1);
 
@@ -234,10 +247,15 @@ export async function showContentItem(ctx, contentId) {
 
 export function showMainMenu(ctx) {
   const langCode = resolveChatLanguage(ctx);
+  clearCategoryNavigation(ctx);
   return ctx.reply(formatMainMenuMessage(langCode), buildPersistentKeyboard(langCode));
 }
 
 export function registerContentHandlers(bot) {
+  registerCategoryLocationRenderer((ctx, categoryId, langCode) =>
+    categoryId ? showCategoryOrContent(ctx, categoryId, langCode) : showTopicList(ctx, langCode)
+  );
+
   bot.hears(
     buttonPattern('buttons.learn'),
     withFriendlyErrors(ctx => {
@@ -283,8 +301,16 @@ export function registerContentHandlers(bot) {
       await answerQuietly(ctx);
       if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
       const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
-      if (!categories.some(category => category.id === categoryId)) return showTopicList(ctx, langCode);
+      const category = categories.find(item => item.id === categoryId);
+      if (!category) {
+        if (await refreshCategoryLocation(ctx, resolveChatLanguage(ctx))) return;
+        return showTopicList(ctx, langCode);
+      }
       rememberTopicNames(ctx, langCode, categories);
+      rememberCategoryLocation(ctx, categories, categoryId);
+      if (category.actionType === 'APP_DOWNLOAD') {
+        return showAppDownloadOptions(ctx, langCode);
+      }
       return showTopicContent(ctx, categoryId, langCode, Number(page));
     })
   );

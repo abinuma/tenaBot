@@ -25,6 +25,7 @@ export const CALLBACK = Object.freeze({
   languageMenu: 'lang_menu',
   setLanguage: 'set_lang',
   mainMenu: 'main_menu',
+  appDownload: 'getapp',
   categories: 'cats',
   category: 'cat',
   categoryPage: 'catpage',
@@ -41,3 +42,4 @@ export const CATEGORY_PAGE_PATTERN = new RegExp(
   `^${CALLBACK.categoryPage}_(${UUID})_(${LANGUAGE_CODE})_(\\d{1,3})$`
 );
 export const CONTENT_ITEM_PATTERN = new RegExp(`^${CALLBACK.contentItem}_(${UUID})$`);
+export const APP_DOWNLOAD_PATTERN = new RegExp(`^${CALLBACK.appDownload}_(${LANGUAGE_CODE})$`);

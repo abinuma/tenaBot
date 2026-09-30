@@ -1,6 +1,7 @@
 generator client {
   provider = "prisma-client-js"
   output   = "../src/generated/prisma"
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -47,6 +48,11 @@ enum QuestionStatus {
 enum ProfileOptionType {
   AGE_GROUP
   RELIGION
+}
+
+enum CategoryActionType {
+  TOPIC
+  APP_DOWNLOAD
 }
 
 // ==========================================
@@ -160,9 +166,10 @@ model StaffSession {
 
 model Category {
   id               String   @id @default(uuid())
-  slug             String   @unique
+  slug             String
   parentCategoryId String?
   isActive         Boolean  @default(true)
+  actionType       CategoryActionType @default(TOPIC)
   targetAgeGroups  String[] @default([])
   targetGenders    String[] @default([])
   targetReligions  String[] @default([])
@@ -173,6 +180,8 @@ model Category {
   subcategories Category[]            @relation("CategoryHierarchy")
   translations  CategoryTranslation[]
   contents      Content[]
+
+  @@unique([parentCategoryId], map: "Category_one_app_download_per_parent_key", where: raw("\"actionType\" = 'APP_DOWNLOAD' AND \"parentCategoryId\" IS NOT NULL"))
 }
 
 model CategoryTranslation {

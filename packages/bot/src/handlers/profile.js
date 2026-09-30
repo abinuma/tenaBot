@@ -5,6 +5,7 @@ import { withFriendlyErrors } from '../middleware/errorHandler.js';
 import { forgetCachedUser, updateCachedUser } from '../middleware/userContext.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 import config from '../config.js';
+import { refreshCategoryLocation } from '../utils/categoryNavigation.js';
 
 const CANCEL_PROFILE = 'profile_cancel';
 const PROFILE_FIELDS = ['age', 'gender', 'religion'];
@@ -110,9 +111,12 @@ async function saveProfile(ctx) {
   await ctx.reply(t(langCode, 'profile.updated'));
   if (profileMode === 'edit') {
     await ctx.reply(await profileSummary(langCode, user.profile));
-    return ctx.reply(t(langCode, 'profile.editPrompt'), editFieldKeyboard(langCode));
+    await ctx.reply(t(langCode, 'profile.editPrompt'), editFieldKeyboard(langCode));
+    await refreshCategoryLocation(ctx, user.langCode ?? langCode);
+    return;
   }
-  return ctx.reply(await profileSummary(langCode, user.profile));
+  await ctx.reply(await profileSummary(langCode, user.profile));
+  await refreshCategoryLocation(ctx, user.langCode ?? langCode);
 }
 
 async function startProfile(ctx, { missingOnly = false, editing = false } = {}) {
@@ -235,6 +239,10 @@ export function registerDevResetHandler(bot) {
         profileDraft: null,
         profileFields: null,
         profileMode: null,
+        navigationPath: [],
+        currentCategoryId: null,
+        categoryId: null,
+        contentById: {},
       });
       await ctx.reply(t(langCode, 'profile.reset'));
       return startProfile(ctx, { missingOnly: true });

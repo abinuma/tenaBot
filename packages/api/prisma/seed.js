@@ -127,16 +127,20 @@ async function seedCategories() {
   ]
 
   for (const cat of categories) {
-    const created = await prisma.category.upsert({
-      where:  { slug: cat.slug },
-      update: {},
-      create: {
+    const existing = await prisma.category.findFirst({
+      where: { slug: cat.slug, actionType: 'TOPIC' },
+      select: { id: true, slug: true },
+    })
+    const created = existing ?? await prisma.category.create({
+      data: {
         slug: cat.slug,
         isActive: true,
+        actionType: 'TOPIC',
         translations: {
           create: cat.translations,
         },
       },
+      select: { id: true, slug: true },
     })
     console.log(`Seeded category: ${created.slug}`)
   }
@@ -155,7 +159,7 @@ const CATEGORY_SLUG_MAP = {
 
 async function seedContent(admin) {
   const categories = await prisma.category.findMany({
-    where: { slug: { in: Object.values(CATEGORY_SLUG_MAP) } },
+    where: { slug: { in: Object.values(CATEGORY_SLUG_MAP) }, actionType: 'TOPIC' },
   })
   const categoryBySlug = Object.fromEntries(categories.map(c => [c.slug, c]))
 

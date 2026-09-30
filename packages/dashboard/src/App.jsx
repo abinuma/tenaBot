@@ -58,6 +58,9 @@ export const router = createBrowserRouter([
                     <PlaceholderPage />
                   ),
               },
+              ...(path === 'categories'
+                ? [{ path: ':categoryId', element: <Categories /> }]
+                : []),
             ],
           })),
           { path: '*', element: <Navigate to="/" replace /> },

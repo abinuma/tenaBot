@@ -35,8 +35,11 @@ const manageCategory = [authenticate, authorize('CONTENT_MANAGER', 'SUPER_ADMIN'
  *     summary: List active categories in one language
  *     description: >
  *       Bot-facing listing of active categories that have a translation in the
- *       requested language, ordered by slug. Rate limited to 100 requests per
- *       minute per IP.
+ *       requested language, ordered by slug. When telegramChatId is supplied,
+ *       each category is filtered against that user’s profile. Parent targeting
+ *       validation ensures children cannot broaden an ancestor’s audience;
+ *       language translations remain independently available per category.
+ *       Rate limited to 100 requests per minute per IP.
  *     security:
  *       - BotApiKey: []
  *     parameters:
@@ -91,8 +94,10 @@ categoryRouter.get('/admin', ...manageCategory, list);
  *     summary: Create a category
  *     description: >
  *       Creates the category together with at least one translation, then writes a
- *       `CATEGORY_CREATED` audit entry. Slugs are unique, and every translation
- *       language code must reference an active language. Requires
+ *       `CATEGORY_CREATED` audit entry. Slugs may be reused, and every translation
+ *       language code must reference an active language. A child category’s age,
+ *       gender and religion targeting must be within its parent’s targeting; an
+ *       empty parent targeting dimension is unrestricted. Requires
  *       CONTENT_MANAGER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
@@ -155,7 +160,9 @@ categoryRouter.get('/:id', ...manageCategory, validate(categoryIdParamsSchema, '
  *     summary: Update a category
  *     description: >
  *       Updates the slug and/or active flag, then writes a `CATEGORY_UPDATED` audit
- *       entry with the changed fields. At least one field must be provided.
+ *       entry with the changed fields. At least one field must be provided. A child
+ *       category’s age, gender and religion targeting must remain within its
+ *       parent’s targeting; an empty parent targeting dimension is unrestricted.
  *       Requires CONTENT_MANAGER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []

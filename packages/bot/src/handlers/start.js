@@ -16,6 +16,10 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
       profileDraft: null,
       profileFields: null,
       profileMode: null,
+      navigationPath: [],
+      currentCategoryId: null,
+      categoryId: null,
+      contentById: {},
     });
 
     // A returning user already has a stored preference, so they are greeted in their own

@@ -604,18 +604,6 @@ components:
         isActive:
           type: boolean
           example: true
-        targetAgeGroups:
-          type: array
-          items: { type: string }
-          description: Active age-group codes that can see this topic; empty means all ages.
-        targetGenders:
-          type: array
-          items: { type: string, enum: [male, female] }
-          description: Genders that can see this topic; empty means all genders.
-        targetReligions:
-          type: array
-          items: { type: string }
-          description: Active religion codes that can see this topic; empty means all religions.
         createdAt:
           type: string
           format: date-time
@@ -959,6 +947,10 @@ components:
         isActive:
           type: boolean
           example: true
+        actionType:
+          type: string
+          enum: [TOPIC, APP_DOWNLOAD]
+          description: Topic navigation or a button that opens the mobile app store choices.
         targetAgeGroups:
           type: array
           description: Age-group codes allowed to see this topic; empty means all ages.
@@ -994,6 +986,9 @@ components:
         - parentCategoryId
         - heading
       properties:
+        actionType:
+          type: string
+          enum: [TOPIC, APP_DOWNLOAD]
         id:
           type: string
           format: uuid
@@ -1128,7 +1123,7 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-          description: Unique slug value in any language or writing system; normalized to Unicode NFC.
+          description: Reusable identifier for a category. Duplicate values are allowed. Any language or writing system is accepted and normalized to Unicode NFC.
           example: ልጅህንለመንከባከብ
         parentCategoryId:
           type: string
@@ -1139,6 +1134,10 @@ components:
           type: boolean
           default: true
           example: true
+        actionType:
+          type: string
+          enum: [TOPIC, APP_DOWNLOAD]
+          default: TOPIC
         targetAgeGroups:
           type: array
           items: { type: string }
@@ -1164,7 +1163,7 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-          description: Unique slug value in any language or writing system; normalized to Unicode NFC.
+          description: Reusable identifier for a category. Duplicate values are allowed. Any language or writing system is accepted and normalized to Unicode NFC.
           example: ልጅህንለመንከባከብ
         parentCategoryId:
           type: string
@@ -1173,6 +1172,9 @@ components:
         isActive:
           type: boolean
           example: true
+        actionType:
+          type: string
+          enum: [TOPIC, APP_DOWNLOAD]
         targetAgeGroups:
           type: array
           items: { type: string }

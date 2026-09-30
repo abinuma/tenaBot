@@ -64,7 +64,9 @@ export default function Content() {
     initialValue: [],
   });
   const categories = Array.isArray(categoryResource.data) ? categoryResource.data : [];
-  const contentCategories = categories.filter(category => !category.subcategories?.length);
+  const contentCategories = categories.filter(category =>
+    category.actionType !== 'APP_DOWNLOAD' && !category.subcategories?.length
+  );
   const records = list.data?.items ?? [];
   const visibleRecords = useMemo(
     () =>

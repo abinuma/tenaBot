@@ -88,7 +88,15 @@ export class ContentRepository {
   }
 
   async categoryExists(id) {
-    return db.category.findUnique({ where: { id }, select: { id: true, parentCategoryId: true, subcategories: { select: { id: true } } } });
+    return db.category.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        parentCategoryId: true,
+        actionType: true,
+        subcategories: { select: { id: true } },
+      },
+    });
   }
 
   async isLanguageActive(code) {

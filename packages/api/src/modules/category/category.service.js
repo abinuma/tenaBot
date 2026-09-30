@@ -4,7 +4,7 @@ import categoryRepository from './category.repository.js';
 
 function toLocalizedCategory(category) {
   const [translation] = category.translations;
-  return { id: category.id, slug: category.slug, parentCategoryId: category.parentCategoryId, ...translation };
+  return { id: category.id, slug: category.slug, parentCategoryId: category.parentCategoryId, actionType: category.actionType, ...translation };
 }
 
 export class CategoryService {
@@ -21,21 +21,8 @@ export class CategoryService {
       (!category.targetGenders?.length || category.targetGenders.includes(profile.gender)) &&
       (!category.targetReligions?.length || category.targetReligions.includes(profile.religion));
 
-    const visibleIds = new Set();
-    const unresolved = new Map(categories.map(category => [category.id, category]));
-    while (unresolved.size) {
-      let progressed = false;
-      for (const [id, category] of unresolved) {
-        if (category.parentCategoryId && !visibleIds.has(category.parentCategoryId)) continue;
-        if (matchesAudience(category)) visibleIds.add(id);
-        unresolved.delete(id);
-        progressed = true;
-      }
-      if (!progressed) break;
-    }
-
     return categories
-      .filter(category => visibleIds.has(category.id))
+      .filter(matchesAudience)
       .map(toLocalizedCategory);
   }
 
@@ -48,9 +35,19 @@ export class CategoryService {
   }
 
   async create(data, actorId) {
-    if (data.parentCategoryId) await this.requireCategory(data.parentCategoryId);
+    let parent = null;
+    if (data.parentCategoryId) {
+      parent = await this.requireCategory(data.parentCategoryId);
+      if (parent.actionType === 'APP_DOWNLOAD') {
+        throw new ValidationError('Download actions cannot contain child topics.');
+      }
+      if (data.actionType === 'APP_DOWNLOAD') {
+        await this.requireNoAppDownloadChild(data.parentCategoryId);
+      }
+    }
+    this.requireAudienceWithinParent(data, parent);
     await this.requireActiveLanguages(data.translations.map(({ langCode }) => langCode));
-    await this.requireActiveTargetOptions(data);
+    await this.requireActiveTargetOptions(data, parent ?? {});
     try {
       const category = await categoryRepository.create(data);
       await auditService.log(actorId, 'CATEGORY_CREATED', 'Category', category.id, {
@@ -60,22 +57,58 @@ export class CategoryService {
       });
       return category;
     } catch (err) {
-      if (err?.code === 'P2002') throw new ConflictError('A category with this slug already exists.');
+      if (err?.code === 'P2002') {
+        if (data.actionType === 'APP_DOWNLOAD' && data.parentCategoryId) {
+          throw new ConflictError('This topic already has an app download option.', [
+            { field: 'actionType', message: 'Only one app download option is allowed under each topic.' },
+          ]);
+        }
+        throw new ConflictError('This category conflicts with an existing record.');
+      }
       throw err;
     }
   }
 
   async update(id, data, actorId) {
     const existing = await this.requireCategory(id);
-    await this.requireActiveTargetOptions(data, existing);
+    if (data.actionType === 'APP_DOWNLOAD') {
+      if (await categoryRepository.hasSubcategories(id)) {
+        throw new ConflictError('A topic with child topics cannot be changed to a download action.');
+      }
+      if (await categoryRepository.hasContent(id)) {
+        throw new ConflictError('A topic with articles cannot be changed to a download action.');
+      }
+    }
+    const resultingParentId = data.parentCategoryId === undefined
+      ? existing.parentCategoryId
+      : data.parentCategoryId;
+    let parent = null;
+    if (resultingParentId) {
+      if (resultingParentId === id) throw new ValidationError('A topic cannot be its own subtopic parent.');
+      parent = await this.requireCategory(resultingParentId);
+      if (parent.actionType === 'APP_DOWNLOAD') {
+        throw new ValidationError('Download actions cannot contain child topics.');
+      }
+    }
     if (data.parentCategoryId) {
-      if (data.parentCategoryId === id) throw new ValidationError('A topic cannot be its own subtopic parent.');
-      await this.requireCategory(data.parentCategoryId);
       const hierarchy = await categoryRepository.findHierarchyIds();
       const parentById = new Map(hierarchy.map(category => [category.id, category.parentCategoryId]));
       for (let parentId = data.parentCategoryId; parentId; parentId = parentById.get(parentId)) {
         if (parentId === id) throw new ValidationError('A topic cannot be moved below one of its own descendants.');
       }
+    }
+    await this.requireActiveTargetOptions(data, {
+      targetAgeGroups: [...new Set([...(existing.targetAgeGroups ?? []), ...(parent?.targetAgeGroups ?? [])])],
+      targetReligions: [...new Set([...(existing.targetReligions ?? []), ...(parent?.targetReligions ?? [])])],
+    });
+    this.requireAudienceWithinParent(data, parent, existing);
+    const resultingActionType = data.actionType ?? existing.actionType;
+    if (
+      resultingParentId &&
+      resultingActionType === 'APP_DOWNLOAD' &&
+      (data.actionType === 'APP_DOWNLOAD' || data.parentCategoryId !== undefined)
+    ) {
+      await this.requireNoAppDownloadChild(resultingParentId, id);
     }
     try {
       const category = await categoryRepository.update(id, data);
@@ -84,7 +117,14 @@ export class CategoryService {
       });
       return category;
     } catch (err) {
-      if (err?.code === 'P2002') throw new ConflictError('A category with this slug already exists.');
+      if (err?.code === 'P2002') {
+        if (resultingActionType === 'APP_DOWNLOAD' && resultingParentId) {
+          throw new ConflictError('This topic already has an app download option.', [
+            { field: 'actionType', message: 'Only one app download option is allowed under each topic.' },
+          ]);
+        }
+        throw new ConflictError('This category conflicts with an existing record.');
+      }
       throw err;
     }
   }
@@ -176,10 +216,45 @@ export class CategoryService {
     }
   }
 
+  requireAudienceWithinParent(data, parent, existing = {}) {
+    if (!parent) return;
+
+    const dimensions = [
+      ['targetAgeGroups', 'targetAgeGroups', 'age groups'],
+      ['targetGenders', 'targetGenders', 'genders'],
+      ['targetReligions', 'targetReligions', 'religions'],
+    ];
+    const errors = [];
+    for (const [field, parentField, label] of dimensions) {
+      const childValues = data[field] ?? existing[field] ?? [];
+      const parentValues = parent[parentField] ?? [];
+      // An empty parent list means that dimension is unrestricted.
+      if (parentValues.length && (
+        childValues.length === 0 || childValues.some(value => !parentValues.includes(value))
+      )) {
+        errors.push({
+          field,
+          message: `A child topic can only include ${label} allowed by its parent.`,
+        });
+      }
+    }
+    if (errors.length) {
+      throw new ValidationError('A child topic cannot broaden its parent’s audience.', errors);
+    }
+  }
+
   async requireActiveLanguage(code) {
     if (!(await categoryRepository.isLanguageActive(code))) {
       throw new ValidationError('Language code must reference an active language.', [
         { field: 'langCode', message: `Unsupported or inactive language code: ${code}` },
+      ]);
+    }
+  }
+
+  async requireNoAppDownloadChild(parentCategoryId, excludeCategoryId) {
+    if (await categoryRepository.hasAppDownloadChild(parentCategoryId, excludeCategoryId)) {
+      throw new ConflictError('This topic already has an app download option.', [
+        { field: 'actionType', message: 'Only one app download option is allowed under each topic.' },
       ]);
     }
   }

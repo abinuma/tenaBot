@@ -61,6 +61,8 @@ export default {
     noTopicsYet: 'No health topics are available yet. Please check back soon.',
     unavailable: 'This article is no longer available.\n\nPlease open the topic again.',
     topicsMoved: 'The topics have moved. Opening the current list…',
+    navigationMoved: 'Your settings changed, so I moved to the nearest topic still available on this path.',
+    navigationReturnedToRoots: 'Your settings changed, and none of the topics on this path are available now. Showing the root topics.',
   },
 
   menu: {

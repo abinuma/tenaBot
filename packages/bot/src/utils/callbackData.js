@@ -13,6 +13,7 @@ export const learnCallback = () => CALLBACK.learn;
 export const languageMenuCallback = () => CALLBACK.languageMenu;
 export const setLanguageCallback = langCode => build(CALLBACK.setLanguage, langCode);
 export const mainMenuCallback = () => CALLBACK.mainMenu;
+export const appDownloadCallback = langCode => build(CALLBACK.appDownload, langCode);
 export const categoriesCallback = langCode => build(CALLBACK.categories, langCode);
 export const categoryCallback = (categoryId, langCode) =>
   build(CALLBACK.category, categoryId, langCode);

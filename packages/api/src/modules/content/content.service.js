@@ -118,6 +118,11 @@ export class ContentService {
         { field: 'categoryId', message: 'Category not found.' },
       ]);
     }
+    if (category.actionType === 'APP_DOWNLOAD') {
+      throw new ValidationError('Download actions cannot contain article content.', [
+        { field: 'categoryId', message: 'Choose a topic category instead.' },
+      ]);
+    }
     if (category.subcategories.length) {
       throw new ValidationError('Content must be assigned to a subtopic when its topic has subtopics.', [
         { field: 'categoryId', message: 'Choose one of this topic’s subtopics.' },

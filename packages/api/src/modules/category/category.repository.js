@@ -17,6 +17,7 @@ const CATEGORY_SELECTION = Object.freeze({
   parent: { select: { id: true, slug: true } },
   subcategories: { select: { id: true, slug: true } },
   isActive: true,
+  actionType: true,
   targetAgeGroups: true,
   targetGenders: true,
   targetReligions: true,
@@ -33,6 +34,7 @@ export class CategoryRepository {
         id: true,
         slug: true,
         parentCategoryId: true,
+        actionType: true,
         targetAgeGroups: true,
         targetGenders: true,
         targetReligions: true,
@@ -59,6 +61,7 @@ export class CategoryRepository {
         slug: data.slug,
         parentCategoryId: data.parentCategoryId ?? null,
         isActive: data.isActive,
+        actionType: data.actionType,
         targetAgeGroups: data.targetAgeGroups,
         targetGenders: data.targetGenders,
         targetReligions: data.targetReligions,
@@ -123,6 +126,21 @@ export class CategoryRepository {
 
   async hasSubcategories(id) {
     return db.category.findFirst({ where: { parentCategoryId: id }, select: { id: true } });
+  }
+
+  async hasAppDownloadChild(parentCategoryId, excludeCategoryId) {
+    return db.category.findFirst({
+      where: {
+        parentCategoryId,
+        actionType: 'APP_DOWNLOAD',
+        ...(excludeCategoryId ? { id: { not: excludeCategoryId } } : {}),
+      },
+      select: { id: true },
+    });
+  }
+
+  async hasContent(id) {
+    return db.content.findFirst({ where: { categoryId: id }, select: { id: true } });
   }
 }
 

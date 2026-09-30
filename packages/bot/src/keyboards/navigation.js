@@ -7,6 +7,7 @@ import {
   categoryPageCallback,
   contentItemCallback,
   mainMenuCallback,
+  appDownloadCallback,
 } from '../utils/callbackData.js';
 
 const homeButton = langCode => Markup.button.callback(t(langCode, 'buttons.home'), mainMenuCallback());
@@ -27,10 +28,12 @@ export function buildCategoryKeyboard(
   showTopicListBack = false
 ) {
   const rows = categories.map(category => [
-    Markup.button.callback(
-      truncateLabel(category.name),
-      categoryCallback(category.id, category.langCode)
-    ),
+    category.actionType === 'APP_DOWNLOAD'
+      ? Markup.button.callback(truncateLabel(category.name), appDownloadCallback(category.langCode))
+      : Markup.button.callback(
+          truncateLabel(category.name),
+          categoryCallback(category.id, category.langCode)
+        ),
   ]);
   if (backToCategoryId) {
     rows.push([
