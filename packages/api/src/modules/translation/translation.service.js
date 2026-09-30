@@ -46,6 +46,7 @@ export class TranslationService {
   }
 
   async create(contentId, data, staff) {
+    await this.requireAssignedLanguage(staff, data.langCode);
     await this.requireContent(contentId);
     await this.requireActiveLanguage(data.langCode);
 
@@ -65,7 +66,9 @@ export class TranslationService {
   }
 
   async update(contentId, langCode, data, staff) {
+    await this.requireAssignedLanguage(staff, langCode);
     const translation = await this.requireTranslation(contentId, langCode);
+    this.requireDraftForTranslator(translation, staff);
     const updated = await translationRepository.update(translation.id, data);
     await auditService.log(staff.id, 'TRANSLATION_UPDATED', 'ContentTranslation', translation.id, {
       contentId,
@@ -76,6 +79,7 @@ export class TranslationService {
   }
 
   async updateStatus(contentId, langCode, requestedStatus, staff) {
+    await this.requireAssignedLanguage(staff, langCode);
     const translation = await this.requireTranslation(contentId, langCode);
 
     const transition = TRANSITIONS[translation.status]?.[requestedStatus];
@@ -101,7 +105,9 @@ export class TranslationService {
   }
 
   async remove(contentId, langCode, staff) {
+    await this.requireAssignedLanguage(staff, langCode);
     const translation = await this.requireTranslation(contentId, langCode);
+    this.requireDraftForTranslator(translation, staff);
     await translationRepository.delete(translation.id);
     await auditService.log(
       staff.id,
@@ -131,6 +137,24 @@ export class TranslationService {
       throw new ValidationError('Language code must reference an active language.', [
         { field: 'langCode', message: `Unsupported or inactive language code: ${code}` },
       ]);
+    }
+  }
+
+  async requireAssignedLanguage(staff, langCode) {
+    if (!staff.roles.includes('TRANSLATOR') || staff.roles.includes('SUPER_ADMIN')) return;
+    if (!staff.translatorLanguages.includes(langCode)) {
+      throw new AuthorizationError('You are not assigned to work in this language.');
+    }
+    await this.requireActiveLanguage(langCode);
+  }
+
+  requireDraftForTranslator(translation, staff) {
+    if (
+      staff.roles.includes('TRANSLATOR') &&
+      !staff.roles.includes('SUPER_ADMIN') &&
+      translation.status !== 'DRAFT'
+    ) {
+      throw new ValidationError('Only draft translations can be edited by a translator.');
     }
   }
 }

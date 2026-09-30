@@ -4,10 +4,10 @@ export const NAVIGATION = Object.freeze([
     label: 'Content',
     to: '/content',
     icon: '▤',
-    roles: ['CONTENT_MANAGER', 'HEALTH_REVIEWER', 'SUPER_ADMIN'],
+    roles: ['CONTENT_MANAGER', 'HEALTH_REVIEWER', 'TRANSLATOR', 'SUPER_ADMIN'],
   },
   { label: 'Questions', to: '/questions', icon: '✳', roles: ['SUPPORT_AGENT', 'SUPER_ADMIN'] },
-  { label: 'Categories', to: '/categories', icon: '▦', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] },
+  { label: 'Categories', to: '/categories', icon: '▦', roles: ['CONTENT_MANAGER', 'TRANSLATOR', 'SUPER_ADMIN'] },
   { label: 'Staff', to: '/staff', icon: '♙', roles: ['SUPER_ADMIN'] },
   {
     label: 'Languages',

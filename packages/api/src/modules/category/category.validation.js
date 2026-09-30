@@ -80,9 +80,9 @@ export const updateCategorySchema = z
     isActive: z.boolean().optional(),
     parentCategoryId: z.string().uuid().nullable().optional(),
     actionType: z.enum(['TOPIC', 'APP_DOWNLOAD']).optional(),
-    targetAgeGroups,
-    targetGenders,
-    targetReligions,
+    targetAgeGroups: targetAgeGroups.optional(),
+    targetGenders: targetGenders.optional(),
+    targetReligions: targetReligions.optional(),
   })
   .strict()
   .refine(data => Object.keys(data).length > 0, { message: 'At least one field must be provided' });

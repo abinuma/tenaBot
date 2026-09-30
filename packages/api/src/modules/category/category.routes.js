@@ -26,6 +26,8 @@ import {
 
 const categoryRouter = Router();
 const manageCategory = [authenticate, authorize('CONTENT_MANAGER', 'SUPER_ADMIN')];
+const readCategory = [authenticate, authorize('CONTENT_MANAGER', 'SUPER_ADMIN', 'TRANSLATOR')];
+const manageCategoryTranslation = [authenticate, authorize('CONTENT_MANAGER', 'SUPER_ADMIN', 'TRANSLATOR')];
 
 /**
  * @openapi
@@ -69,7 +71,8 @@ categoryRouter.get('/', botRateLimiter, authenticateBot, validate(getLocalizedCa
  *     summary: List every category
  *     description: >
  *       Admin listing of all topics and subtopics, active or not, ordered by slug,
- *       with parent references and translations. Requires
+ *       with parent references and translations. Translators have read-only
+ *       hierarchy access; category structure changes still require
  *       CONTENT_MANAGER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
@@ -85,7 +88,7 @@ categoryRouter.get('/', botRateLimiter, authenticateBot, validate(getLocalizedCa
  *       403:
  *         $ref: '#/components/responses/AuthorizationError'
  */
-categoryRouter.get('/admin', ...manageCategory, list);
+categoryRouter.get('/admin', ...readCategory, list);
 /**
  * @openapi
  * /api/v1/categories:
@@ -130,7 +133,7 @@ categoryRouter.post('/', ...manageCategory, validate(createCategorySchema), crea
  *   get:
  *     tags: [Categories]
  *     summary: Get a category
- *     description: Returns one category with all of its translations. Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     description: Returns one category with all of its translations. Requires CONTENT_MANAGER, TRANSLATOR or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:
@@ -151,7 +154,7 @@ categoryRouter.post('/', ...manageCategory, validate(createCategorySchema), crea
  *       404:
  *         $ref: '#/components/responses/NotFound'
  */
-categoryRouter.get('/:id', ...manageCategory, validate(categoryIdParamsSchema, 'params'), get);
+categoryRouter.get('/:id', ...readCategory, validate(categoryIdParamsSchema, 'params'), get);
 /**
  * @openapi
  * /api/v1/categories/{id}:
@@ -237,7 +240,9 @@ categoryRouter.delete('/:id', ...manageCategory, validate(categoryIdParamsSchema
  *     description: >
  *       Adds the translation for one language code and writes a
  *       `CATEGORY_TRANSLATION_CREATED` audit entry. The category can only have one
- *       translation per language. Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *       translation per language. TRANSLATOR accounts may add only an assigned
+ *       active target language; other category mutations remain restricted to
+ *       CONTENT_MANAGER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:
@@ -268,7 +273,7 @@ categoryRouter.delete('/:id', ...manageCategory, validate(categoryIdParamsSchema
  */
 categoryRouter.post(
   '/:id/translations',
-  ...manageCategory,
+  ...manageCategoryTranslation,
   validate(categoryIdParamsSchema, 'params'),
   validate(createTranslationSchema),
   createTranslation
@@ -282,7 +287,9 @@ categoryRouter.post(
  *     description: >
  *       Updates the name and/or description of one language and writes a
  *       `CATEGORY_TRANSLATION_UPDATED` audit entry. At least one field must be
- *       provided. Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *       provided. Translators may update only translations in their assigned
+ *       active target languages. Requires TRANSLATOR, CONTENT_MANAGER or
+ *       SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:
@@ -312,7 +319,7 @@ categoryRouter.post(
  */
 categoryRouter.put(
   '/:id/translations/:langCode',
-  ...manageCategory,
+  ...manageCategoryTranslation,
   validate(categoryTranslationParamsSchema, 'params'),
   validate(updateTranslationSchema),
   updateTranslation

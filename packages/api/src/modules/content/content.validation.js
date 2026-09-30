@@ -21,7 +21,7 @@ export const getPublishedContentSchema = z
   .object({ categoryId: z.string().uuid(), lang: languageCode, ...pagination })
   .strict();
 
-export const listContentSchema = z.object(pagination).strict();
+export const listContentSchema = z.object({ categoryId: z.string().uuid().optional(), ...pagination }).strict();
 
 export const createContentSchema = z
   .object({

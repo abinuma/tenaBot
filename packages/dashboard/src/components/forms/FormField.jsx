@@ -1,7 +1,7 @@
 export function FormField({ label, id, hint, error, className = '', children, ...props }) {
   return (
-    <div className={`grid gap-1.5 ${className}`}>
-      <label className="text-[11px] font-bold text-slate-700" htmlFor={id}>{label}</label>
+    <div className={`grid gap-[6px] ${className}`}>
+      <label className="m-0 block text-[11px] leading-[14px] font-bold text-slate-700" htmlFor={id}>{label}</label>
       {children ?? <input className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50" id={id} aria-invalid={Boolean(error)} aria-describedby={[hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined} {...props} />}
       {hint && <small className="text-[10px] leading-relaxed text-slate-400" id={`${id}-hint`}>{hint}</small>}
       {error && <small id={`${id}-error`} className="text-[10px] text-rose-700" role="alert">{error}</small>}

@@ -14,9 +14,9 @@ import Login from './pages/Login.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
 
 const workspaceRoles = {
-  content: ['CONTENT_MANAGER', 'HEALTH_REVIEWER', 'SUPER_ADMIN'],
+  content: ['CONTENT_MANAGER', 'HEALTH_REVIEWER', 'TRANSLATOR', 'SUPER_ADMIN'],
   questions: ['SUPPORT_AGENT', 'SUPER_ADMIN'],
-  categories: ['CONTENT_MANAGER', 'SUPER_ADMIN'],
+  categories: ['CONTENT_MANAGER', 'TRANSLATOR', 'SUPER_ADMIN'],
   staff: ['SUPER_ADMIN'],
   languages: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR', 'HEALTH_REVIEWER', 'ANALYST'],
   'profile-options': ['SUPER_ADMIN', 'CONTENT_MANAGER'],

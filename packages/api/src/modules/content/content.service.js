@@ -39,7 +39,10 @@ export class ContentService {
 
   async list(query) {
     const pagination = parsePagination(query);
-    const [content, total] = await contentRepository.findMany(pagination);
+    const [content, total] = await contentRepository.findMany({
+      ...pagination,
+      categoryId: query.categoryId,
+    });
     return { content, pagination: { page: pagination.page, limit: pagination.limit, total } };
   }
 

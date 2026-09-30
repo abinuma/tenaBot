@@ -23,7 +23,7 @@ import {
 
 const contentRouter = Router();
 const manageContent = [authenticate, authorize('CONTENT_MANAGER', 'SUPER_ADMIN')];
-const readContent = [authenticate, authorize('CONTENT_MANAGER', 'HEALTH_REVIEWER', 'SUPER_ADMIN')];
+const readContent = [authenticate, authorize('CONTENT_MANAGER', 'HEALTH_REVIEWER', 'TRANSLATOR', 'SUPER_ADMIN')];
 
 /**
  * @openapi
@@ -73,10 +73,13 @@ contentRouter.get(
  *     description: >
  *       Admin listing of every content item regardless of status, most recently
  *       updated first, each with its category reference and all translations.
- *       Requires CONTENT_MANAGER, HEALTH_REVIEWER or SUPER_ADMIN.
+ *       An optional categoryId scopes the result to a leaf topic for translation
+ *       work from that category's detail page.
+ *       Requires CONTENT_MANAGER, HEALTH_REVIEWER, TRANSLATOR or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:
+ *       - $ref: '#/components/parameters/CategoryIdQueryParam'
  *       - $ref: '#/components/parameters/PageParam'
  *       - $ref: '#/components/parameters/LimitParam'
  *     responses:
@@ -135,7 +138,7 @@ contentRouter.post('/', ...manageContent, validate(createContentSchema), create)
  *     summary: Get a content item
  *     description: >
  *       Returns one content item with its category reference and all translations.
- *       Requires CONTENT_MANAGER, HEALTH_REVIEWER or SUPER_ADMIN.
+ *       Requires CONTENT_MANAGER, HEALTH_REVIEWER, TRANSLATOR or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:

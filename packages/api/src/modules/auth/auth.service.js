@@ -59,8 +59,11 @@ function tokenExpiryDate(token) {
 export class AuthService {
   async login({ email, password }) {
     const staff = await authRepository.findStaffByEmail(email);
-    if (!staff || !staff.isActive || !(await bcrypt.compare(password, staff.passwordHash))) {
+    if (!staff || !(await bcrypt.compare(password, staff.passwordHash))) {
       throw new AuthenticationError('Invalid email or password');
+    }
+    if (!staff.isActive) {
+      throw new AuthenticationError('This staff account has been deactivated. Contact a Super Admin for access.');
     }
 
     return this.issueTokenPair(staff);

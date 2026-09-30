@@ -14,7 +14,8 @@ import {
 
 const translationRouter = Router();
 
-// Translators, Content Managers, and Super Admins can manage translations
+// Translators, Content Managers, and Super Admins can manage translations.
+// Translator writes are additionally limited to languages assigned by a Super Admin.
 const manageTranslation = [
   authenticate,
   authorize('TRANSLATOR', 'HEALTH_REVIEWER', 'CONTENT_MANAGER', 'SUPER_ADMIN'),

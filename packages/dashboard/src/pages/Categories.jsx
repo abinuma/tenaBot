@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import DataTable from '../components/common/DataTable.jsx';
+import Pagination from '../components/common/Pagination.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import { apiRequest } from '../api/client.js';
-import { useApiResource } from '../hooks/useApiResource.js';
-import { FormField } from '../components/forms/FormField.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
+import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
 
 const emptyForm = {
   slug: '', name: '', heading: '', description: '', langCode: 'en', isActive: true,
@@ -56,8 +58,9 @@ function categoryTrail(category, categories) {
   return trail.reverse();
 }
 
-function categoryLabel(category) {
-  return category.translations?.find(item => item.langCode === 'en')?.name
+function categoryLabel(category, langCode = 'en') {
+  return category.translations?.find(item => item.langCode === langCode)?.name
+    ?? category.translations?.find(item => item.langCode === 'en')?.name
     ?? category.translations?.[0]?.name
     ?? category.slug;
 }
@@ -84,20 +87,43 @@ function editFormValues(category) {
 export default function Categories() {
   const { categoryId } = useParams();
   const navigate = useNavigate();
+  const { roles, staff } = useAuth();
+  const isScopedTranslator = roles.includes('TRANSLATOR') && !roles.includes('SUPER_ADMIN');
+  const canManageCategories = roles.includes('CONTENT_MANAGER') || roles.includes('SUPER_ADMIN');
+  const translatorLanguages = staff?.translatorLanguages ?? [];
   const resource = useApiResource('/categories/admin', { initialValue: [] });
+  const articleResource = usePaginatedResource(
+    `/content?categoryId=${encodeURIComponent(categoryId ?? '')}`,
+    { initialPage: 1, limit: 20, enabled: Boolean(categoryId) && isScopedTranslator }
+  );
   const languagesResource = useApiResource('/languages/admin', { initialValue: [] });
-  const ageGroupsResource = useApiResource('/profile-options/age-groups/admin', { initialValue: [] });
-  const religionsResource = useApiResource('/profile-options/religions/admin', { initialValue: [] });
+  const ageGroupsResource = useApiResource('/profile-options/age-groups/admin', {
+    enabled: canManageCategories,
+    initialValue: [],
+  });
+  const religionsResource = useApiResource('/profile-options/religions/admin', {
+    enabled: canManageCategories,
+    initialValue: [],
+  });
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState(null);
   const [translationTarget, setTranslationTarget] = useState(null);
   const [translation, setTranslation] = useState(emptyTranslation);
+  const [translationMode, setTranslationMode] = useState('add');
+  const [viewTranslationLanguageCode, setViewTranslationLanguageCode] = useState('');
+  const [showCategoryTranslation, setShowCategoryTranslation] = useState(false);
+  const [sourceLanguageCode, setSourceLanguageCode] = useState('en');
+  const [targetLanguageCode, setTargetLanguageCode] = useState('');
+  const [articleTranslationTarget, setArticleTranslationTarget] = useState(null);
+  const [articleTranslationForm, setArticleTranslationForm] = useState({ title: '', body: '', mediaUrl: '' });
   const [lastCreateDefaults, setLastCreateDefaults] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  const [formScrollRequest, setFormScrollRequest] = useState(0);
   const [fieldErrors, setFieldErrors] = useState({});
+  const formSectionRef = useRef(null);
   const handledRoute = useRef(categoryId ?? 'root');
   const openedAppDownloadRoute = useRef(null);
   const categories = Array.isArray(resource.data) ? resource.data : [];
@@ -119,6 +145,30 @@ export default function Categories() {
   }, [successMessage]);
   const languages = Array.isArray(languagesResource.data) ? languagesResource.data : [];
   const activeLanguages = languages.filter(language => language.isActive);
+  const effectiveSourceLanguageCode = activeLanguages.some(language => language.code === sourceLanguageCode)
+    ? sourceLanguageCode
+    : activeLanguages[0]?.code ?? '';
+  const translatorTargetLanguages = activeLanguages.filter(language =>
+    translatorLanguages.includes(language.code) && language.code !== effectiveSourceLanguageCode
+  );
+  const translatorSourceLanguages = activeLanguages.filter(language =>
+    !translatorLanguages.includes(language.code)
+  );
+  const effectiveTargetLanguageCode = translatorTargetLanguages.some(language => language.code === targetLanguageCode)
+    ? targetLanguageCode
+    : translatorTargetLanguages[0]?.code ?? '';
+  const localizedVisibleCategories = visibleCategories;
+  const selectedSourceTranslation = selectedCategory?.translations.find(
+    item => item.langCode === effectiveSourceLanguageCode
+  );
+  const selectedViewTranslation = selectedCategory?.translations.find(
+    item => item.langCode === viewTranslationLanguageCode
+  );
+  const articleItems = (articleResource.data?.items ?? []).filter(item =>
+    !isScopedTranslator || item.translations?.some(
+      translationItem => translationItem.langCode === effectiveSourceLanguageCode
+    )
+  );
   const ageGroups = (Array.isArray(ageGroupsResource.data) ? ageGroupsResource.data : []).filter(option => option.isActive);
   const religions = (Array.isArray(religionsResource.data) ? religionsResource.data : []).filter(option => option.isActive);
   const selectedParent = categories.find(category => category.id === form.parentCategoryId) ?? null;
@@ -338,6 +388,7 @@ export default function Categories() {
     setError('');
     setFieldErrors({});
     setFormOpen(true);
+    setFormScrollRequest(value => value + 1);
   }
 
   useEffect(() => {
@@ -357,12 +408,12 @@ export default function Categories() {
     const selectedRouteKey = `${categoryId}:${selectedCategory.actionType}`;
     if (openedAppDownloadRoute.current === selectedRouteKey) return;
     openedAppDownloadRoute.current = selectedRouteKey;
-    if (selectedCategory.actionType === 'APP_DOWNLOAD') {
+    if (selectedCategory.actionType === 'APP_DOWNLOAD' && canManageCategories) {
       setEditing(selectedCategory);
       setForm(editFormValues(selectedCategory));
       setFormOpen(true);
     }
-  }, [categoryId, selectedCategory]);
+  }, [categoryId, selectedCategory, canManageCategories]);
 
   async function toggleActive(category) {
     setBusy(true);
@@ -407,13 +458,26 @@ export default function Categories() {
     setBusy(true);
     setError('');
     try {
-      await apiRequest(`/categories/${translationTarget.id}/translations`, {
-        method: 'POST',
-        body: { ...translation, description: translation.description || null },
-      });
+      await apiRequest(
+        translationMode === 'edit'
+          ? `/categories/${translationTarget.id}/translations/${translation.langCode}`
+          : `/categories/${translationTarget.id}/translations`,
+        {
+          method: translationMode === 'edit' ? 'PUT' : 'POST',
+          body: {
+            name: translation.name,
+            heading: translation.heading || null,
+            description: translation.description || null,
+            ...(translationMode === 'add' ? { langCode: translation.langCode } : {}),
+          },
+        }
+      );
       setTranslationTarget(null);
       setTranslation(emptyTranslation);
       setFieldErrors({});
+      setSuccessMessage(
+        `${translation.langCode.toUpperCase()} translation ${translationMode === 'edit' ? 'updated' : 'added'} successfully.`
+      );
       await resource.reload();
     } catch (saveError) {
       mapApiErrors(saveError);
@@ -422,10 +486,32 @@ export default function Categories() {
     }
   }
 
+  function startTranslationForTarget(category) {
+    const existing = category.translations.find(
+      item => item.langCode === effectiveTargetLanguageCode
+    );
+    setTranslationMode(existing ? 'edit' : 'add');
+    setTranslationTarget(category);
+    setFormOpen(false);
+    setTranslation({
+      langCode: effectiveTargetLanguageCode,
+      name: existing?.name ?? '',
+      heading: existing?.heading ?? '',
+      description: existing?.description ?? '',
+    });
+    setError('');
+    setFieldErrors({});
+  }
+
   function startAddingTranslation(category) {
+    if (isScopedTranslator) {
+      startTranslationForTarget(category);
+      return;
+    }
     const language = activeLanguages.find(item =>
       !category.translations.some(translationItem => translationItem.langCode === item.code)
     );
+    setTranslationMode('add');
     setTranslationTarget(category);
     setFormOpen(false);
     setTranslation({ ...emptyTranslation, langCode: language?.code ?? '' });
@@ -433,11 +519,94 @@ export default function Categories() {
     setFieldErrors({});
   }
 
+  function startArticleTranslation(item) {
+    const target = item.translations.find(
+      entry => entry.langCode === effectiveTargetLanguageCode
+    );
+    setArticleTranslationTarget(item);
+    setArticleTranslationForm({
+      title: target?.title ?? '',
+      body: target?.body ?? '',
+      mediaUrl: target?.mediaUrl ?? '',
+    });
+    setError('');
+  }
+
+  async function saveArticleTranslation(event) {
+    event.preventDefault();
+    if (!articleTranslationTarget || !effectiveTargetLanguageCode) return;
+    setBusy(true);
+    setError('');
+    try {
+      const existing = articleTranslationTarget.translations.find(
+        entry => entry.langCode === effectiveTargetLanguageCode
+      );
+      const body = { ...articleTranslationForm, mediaUrl: articleTranslationForm.mediaUrl || null };
+      await apiRequest(
+        existing
+          ? `/translations/content/${articleTranslationTarget.id}/${effectiveTargetLanguageCode}`
+          : `/translations/content/${articleTranslationTarget.id}`,
+        {
+          method: existing ? 'PUT' : 'POST',
+          body: existing ? body : { ...body, langCode: effectiveTargetLanguageCode },
+        }
+      );
+      setArticleTranslationTarget(null);
+      setSuccessMessage(`${effectiveTargetLanguageCode.toUpperCase()} article translation saved.`);
+      await articleResource.reload();
+    } catch (saveError) {
+      setError(saveError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitArticleTranslation(item, translationItem) {
+    if (
+      translationItem.status !== 'DRAFT' ||
+      (isScopedTranslator && translationItem.langCode !== effectiveTargetLanguageCode)
+    ) return;
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/translations/content/${item.id}/${translationItem.langCode}/status`, {
+        method: 'PUT',
+        body: { status: 'UNDER_REVIEW' },
+      });
+      await articleResource.reload();
+    } catch (submitError) {
+      setError(submitError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteArticleDraft(item, translationItem) {
+    if (
+      translationItem.status !== 'DRAFT' ||
+      translationItem.langCode !== effectiveTargetLanguageCode ||
+      !window.confirm(`Delete this ${translationItem.langCode.toUpperCase()} draft translation?`)
+    ) return;
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/translations/content/${item.id}/${translationItem.langCode}`, {
+        method: 'DELETE',
+      });
+      await articleResource.reload();
+    } catch (deleteError) {
+      setError(deleteError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function startSubtopic(topic) {
     setEditing(null);
     setError('');
     setFieldErrors({});
     setFormOpen(true);
+    setFormScrollRequest(value => value + 1);
     setForm({
       ...createFormValues(topic.id, {
         langCode: form.langCode || activeLanguages[0]?.code || 'en',
@@ -455,12 +624,17 @@ export default function Categories() {
     setError('');
     setFieldErrors({});
     setFormOpen(true);
+    setFormScrollRequest(value => value + 1);
     setForm(createFormValues());
   }
 
   useEffect(() => {
-    if (formOpen) document.getElementById('category-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [formOpen]);
+    if (!formOpen) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      formSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [formOpen, formScrollRequest]);
 
   const columns = [
     {
@@ -469,13 +643,8 @@ export default function Categories() {
       render: category => (
         <>
           <strong className="block text-xs font-semibold text-slate-700" style={{ paddingLeft: `${topicDepth(category, categories) * 12}px` }}>
-            <Link className="text-brand-700 hover:underline" to={`/categories/${category.id}`}>{category.slug}</Link>
+            <Link className="text-brand-700 hover:underline" to={`/categories/${category.id}`}>{isScopedTranslator ? categoryLabel(category, effectiveSourceLanguageCode) : category.slug}</Link>
           </strong>
-          {category.parent?.slug && <span className="block text-[10px] text-slate-400" style={{ paddingLeft: `${topicDepth(category, categories) * 12}px` }}>Under {category.parent.slug}</span>}
-          <span className="text-[10px] text-slate-400">
-            {category.translations.length} translation
-            {category.translations.length === 1 ? '' : 's'}
-          </span>
           {category.actionType === 'APP_DOWNLOAD' && (
             <span className="mt-1 inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-[9px] font-semibold text-sky-700">
               App download action
@@ -486,24 +655,55 @@ export default function Categories() {
     },
     {
       key: 'translations',
-      label: 'Names',
-      render: category => (
-        <div className="flex flex-wrap gap-1.5">
-          {category.translations.map(item => (
-            <span
-              className="rounded-md bg-slate-100 px-2 py-1 text-[10px] text-slate-600"
-              key={item.langCode}
-            >
-              {item.langCode.toUpperCase()}: {item.name}
-            </span>
-          ))}
-        </div>
-      ),
+      label: 'Translations',
+      render: category => <span className="text-xs text-slate-600">{category.translations.length}</span>,
     },
     {
       key: 'isActive',
       label: 'Status',
       render: category => <StatusBadge status={category.isActive ? 'ACTIVE' : 'INACTIVE'} />,
+    },
+  ];
+
+  const articleColumns = [
+    {
+      key: 'article',
+      label: 'Article in source language',
+      render: item => {
+        const source = item.translations.find(entry => entry.langCode === effectiveSourceLanguageCode);
+        const target = item.translations.find(entry => entry.langCode === effectiveTargetLanguageCode);
+        return (
+          <>
+            <strong className="block text-xs font-semibold text-slate-700">{source?.title ?? 'Untitled article'}</strong>
+            <span className="text-[10px] text-slate-400">{effectiveTargetLanguageCode.toUpperCase()} · {target?.status ?? 'Not started'}</span>
+          </>
+        );
+      },
+    },
+    {
+      key: 'targetStatus',
+      label: 'Translation status',
+      render: item => {
+        const target = item.translations.find(entry => entry.langCode === effectiveTargetLanguageCode);
+        return target ? <StatusBadge status={target.status} /> : <span className="text-xs text-slate-400">Not started</span>;
+      },
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      align: 'right',
+      render: item => {
+        const target = item.translations.find(entry => entry.langCode === effectiveTargetLanguageCode);
+        return !effectiveTargetLanguageCode ? null : !target || target.status === 'DRAFT' ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            <button className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => startArticleTranslation(item)}>
+              {target ? 'Edit draft' : `Add ${effectiveTargetLanguageCode.toUpperCase()} translation`}
+            </button>
+            {target && <button className="text-[10px] font-bold text-rose-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => deleteArticleDraft(item, target)}>Delete draft</button>}
+            {target && <button className="text-[10px] font-bold text-brand-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => submitArticleTranslation(item, target)}>Submit for review</button>}
+          </div>
+        ) : null;
+      },
     },
   ];
 
@@ -533,28 +733,32 @@ export default function Categories() {
           <p className="mb-1 text-[9px] font-extrabold tracking-[1.6px] text-brand-600">
             {selectedCategory ? 'TOPIC MANAGEMENT' : 'CONTENT STRUCTURE'}
           </p>
-          <h1 className="m-0 font-serif text-3xl font-medium text-ink">{selectedCategory?.translations?.[0]?.name ?? 'Categories'}</h1>
+          <h1 className="m-0 font-serif text-3xl font-medium text-ink">{selectedCategory ? categoryLabel(selectedCategory, effectiveSourceLanguageCode) : 'Categories'}</h1>
           <p className="mb-0 mt-2 text-xs text-slate-500">
-            {selectedCategory ? isAppDownloadPage
-              ? `Manage this app download option. Slug: ${selectedCategory.slug}`
-              : `Manage this topic, its translations, and its child topics. Slug: ${selectedCategory.slug}`
-              : 'Manage root topics. Open a topic to manage its child topics and translations.'}
+            {isScopedTranslator
+              ? selectedCategory
+                ? `Translate this topic from ${effectiveSourceLanguageCode.toUpperCase()} to ${effectiveTargetLanguageCode.toUpperCase() || 'an assigned language'}. Slug: ${selectedCategory.slug}`
+                : 'Browse the topic hierarchy in your selected source language and translate into an assigned language.'
+              : selectedCategory ? isAppDownloadPage
+                ? `Manage this app download option. Slug: ${selectedCategory.slug}`
+                : `Manage this topic, its translations, and its child topics. Slug: ${selectedCategory.slug}`
+                : 'Manage root topics. Open a topic to manage its child topics and translations.'}
           </p>
           {selectedCategory && <nav className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5" aria-label="Topic hierarchy">
             <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-slate-400">Topic location</p>
             {selectedTrail.length === 1
-              ? <p className="m-0 text-xs font-semibold text-slate-700">Root topic/category · {categoryLabel(selectedCategory)}</p>
+              ? <p className="m-0 text-xs font-semibold text-slate-700">Root topic/category · {categoryLabel(selectedCategory, effectiveSourceLanguageCode)}</p>
               : <ol className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 p-0 text-xs">
                 {selectedTrail.map((topic, index) => <li className="flex items-center gap-2" key={topic.id}>
                   {index > 0 && <span className="text-slate-400" aria-hidden="true">›</span>}
                   {topic.id === selectedCategory.id
-                    ? <span className="font-semibold text-slate-800" aria-current="page">{categoryLabel(topic)}</span>
-                    : <Link className="font-medium text-brand-700 hover:underline" to={`/categories/${topic.id}`}>{index === 0 ? `Root category: ${categoryLabel(topic)}` : categoryLabel(topic)}</Link>}
+                    ? <span className="font-semibold text-slate-800" aria-current="page">{categoryLabel(topic, effectiveSourceLanguageCode)}</span>
+                    : <Link className="font-medium text-brand-700 hover:underline" to={`/categories/${topic.id}`}>{index === 0 ? `Root category: ${categoryLabel(topic, effectiveSourceLanguageCode)}` : categoryLabel(topic, effectiveSourceLanguageCode)}</Link>}
                 </li>)}
               </ol>}
           </nav>}
         </div>
-        {!selectedCategory && <button
+        {!selectedCategory && canManageCategories && <button
           className="inline-flex min-h-10 items-center rounded-lg bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
           type="button"
           onClick={startRootTopic}
@@ -563,27 +767,118 @@ export default function Categories() {
         </button>}
       </header>
 
+      {isScopedTranslator && selectedCategory && (
+        <section className="grid gap-3 rounded-xl border border-indigo-100 bg-white p-4 sm:grid-cols-2">
+          <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+            Translate from
+            <select className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs" value={effectiveSourceLanguageCode} onChange={event => setSourceLanguageCode(event.target.value)} disabled={!translatorSourceLanguages.length || Boolean(translationTarget) || Boolean(articleTranslationTarget)}>
+              {translatorSourceLanguages.map(language => <option key={language.code} value={language.code}>{language.name} ({language.code})</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+            Translate into
+            <select className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs" value={effectiveTargetLanguageCode} onChange={event => setTargetLanguageCode(event.target.value)} disabled={!translatorTargetLanguages.length || Boolean(translationTarget) || Boolean(articleTranslationTarget)}>
+              {translatorTargetLanguages.map(language => <option key={language.code} value={language.code}>{language.name} ({language.code})</option>)}
+            </select>
+          </label>
+          {(!effectiveTargetLanguageCode || !translatorTargetLanguages.length || !translatorSourceLanguages.length) && (
+            <p className="m-0 text-xs text-amber-800 sm:col-span-2">Ask a Super Admin to assign an active target language different from your source language.</p>
+          )}
+        </section>
+      )}
+      {isScopedTranslator && !selectedCategory && (
+        <p className="m-0 rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs text-indigo-900">Select a topic to translate.</p>
+      )}
+
       {categoryId && !resource.loading && !selectedCategory && <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900" role="alert"><p className="m-0">This topic could not be found.</p><button className="mt-3 font-semibold text-brand-700 hover:underline" type="button" onClick={() => navigate('/categories')}>Return to root topics</button></section>}
 
       {selectedCategory && <section className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-4">
-        {selectedCategory.actionType !== 'APP_DOWNLOAD' && <button className="rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50" type="button" disabled={busy} onClick={() => startSubtopic(selectedCategory)}>＋ Child topic</button>}
-        <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50" type="button" onClick={() => startEdit(selectedCategory)}>Edit topic</button>
-        <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50" type="button" onClick={() => startAddingTranslation(selectedCategory)}>Add language</button>
-        <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50" type="button" disabled={busy} onClick={() => toggleActive(selectedCategory)}>{selectedCategory.isActive ? 'Deactivate' : 'Activate'}</button>
-        <button className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50" type="button" disabled={busy} onClick={() => deleteCategory(selectedCategory)}>Delete topic</button>
+        {canManageCategories && selectedCategory.actionType !== 'APP_DOWNLOAD' && <button className="rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50" type="button" disabled={busy} onClick={() => startSubtopic(selectedCategory)}>＋ Child topic</button>}
+        {canManageCategories && <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50" type="button" onClick={() => startEdit(selectedCategory)}>Edit topic</button>}
+        {isScopedTranslator && selectedSourceTranslation && <button className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50" type="button" disabled={busy || !effectiveTargetLanguageCode} onClick={() => startAddingTranslation(selectedCategory)}>{selectedCategory.translations.some(item => item.langCode === effectiveTargetLanguageCode) ? `Edit ${effectiveTargetLanguageCode.toUpperCase()} translation` : `Add ${effectiveTargetLanguageCode.toUpperCase()} translation`}</button>}
+        {isScopedTranslator && !selectedSourceTranslation && <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">This topic has no {effectiveSourceLanguageCode.toUpperCase()} source translation, so there is no source text to translate here.</p>}
+        {canManageCategories && <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50" type="button" onClick={() => startAddingTranslation(selectedCategory)}>Add language</button>}
+        {canManageCategories && <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50" type="button" disabled={busy} onClick={() => toggleActive(selectedCategory)}>{selectedCategory.isActive ? 'Deactivate' : 'Activate'}</button>}
+        {canManageCategories && <button className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50" type="button" disabled={busy} onClick={() => deleteCategory(selectedCategory)}>Delete topic</button>}
       </section>}
 
-      {(error || resource.error || languagesResource.error || ageGroupsResource.error || religionsResource.error) && (
+      {roles.includes('SUPER_ADMIN') && selectedCategory && (
+        <div className="space-y-3">
+          <label className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700">
+            <input
+              className="h-4 w-4 accent-brand-600"
+              type="checkbox"
+              checked={showCategoryTranslation}
+              onChange={event => setShowCategoryTranslation(event.target.checked)}
+              disabled={!selectedCategory.translations.length}
+            />
+            See translation
+          </label>
+          {showCategoryTranslation && <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="mb-1 mt-0 font-serif text-lg font-medium text-slate-700">Category translations</h2>
+              <p className="m-0 text-xs text-slate-500">
+                {selectedCategory.translations.length
+                  ? `${selectedCategory.translations.length} language${selectedCategory.translations.length === 1 ? '' : 's'} available for this category.`
+                  : 'This category has no translations yet.'}
+              </p>
+            </div>
+            <label className="grid min-w-52 gap-1.5 text-[11px] font-bold text-slate-700">
+              View translation
+              <select
+                className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                value={viewTranslationLanguageCode}
+                onChange={event => setViewTranslationLanguageCode(event.target.value)}
+                disabled={!selectedCategory.translations.length}
+              >
+                {!selectedCategory.translations.some(item => item.langCode === viewTranslationLanguageCode) && (
+                  <option value="">Select a language</option>
+                )}
+                {selectedCategory.translations.map(item => {
+                  const language = languages.find(entry => entry.code === item.langCode);
+                  return <option key={item.langCode} value={item.langCode}>{language?.name ?? item.langCode} ({item.langCode})</option>;
+                })}
+              </select>
+            </label>
+          </div>
+          {selectedViewTranslation && (
+            <dl className="mt-4 grid gap-3 rounded-lg bg-slate-50 p-4 text-xs sm:grid-cols-2">
+              <div>
+                <dt className="font-bold text-slate-500">Button name</dt>
+                <dd className="mb-0 mt-1 whitespace-pre-wrap text-slate-800">{selectedViewTranslation.name || '—'}</dd>
+              </div>
+              <div>
+                <dt className="font-bold text-slate-500">Heading / question</dt>
+                <dd className="mb-0 mt-1 whitespace-pre-wrap text-slate-800">{selectedViewTranslation.heading || '—'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="font-bold text-slate-500">Description</dt>
+                <dd className="mb-0 mt-1 whitespace-pre-wrap text-slate-800">{selectedViewTranslation.description || '—'}</dd>
+              </div>
+            </dl>
+          )}
+          {!selectedViewTranslation && (
+            <p className="mb-0 mt-4 rounded-lg bg-slate-50 p-4 text-xs text-slate-500">Select a language with an available translation to view it.</p>
+          )}
+          </section>}
+        </div>
+      )}
+
+      {(error || resource.error || languagesResource.error || ageGroupsResource.error || religionsResource.error || articleResource.error) && (
         <div
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
           role="alert"
         >
-          <span>{error || resource.error?.message || languagesResource.error?.message || ageGroupsResource.error?.message || religionsResource.error?.message}</span>
-          {(resource.error || languagesResource.error || ageGroupsResource.error || religionsResource.error) && (
+          <span>{error || resource.error?.message || languagesResource.error?.message || ageGroupsResource.error?.message || religionsResource.error?.message || articleResource.error?.message}</span>
+          {(resource.error || languagesResource.error || ageGroupsResource.error || religionsResource.error || articleResource.error) && (
             <button
               className="font-bold text-brand-700"
               type="button"
-              onClick={() => resource.reload().catch(() => {})}
+              onClick={() => {
+                resource.reload().catch(() => {});
+                articleResource.reload().catch(() => {});
+              }}
             >
               Retry
             </button>
@@ -594,16 +889,46 @@ export default function Categories() {
       {(!categoryId || (selectedCategory && !isAppDownloadPage)) && <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
         <DataTable
           columns={columns}
-          rows={visibleCategories}
+          rows={localizedVisibleCategories}
           loading={resource.loading}
           error={resource.error}
           onRetry={() => resource.reload().catch(() => {})}
           emptyTitle={selectedCategory ? 'No child topics yet' : 'No root topics yet'}
-          emptyDescription={selectedCategory ? 'Add a child topic to continue this branch of the topic hierarchy.' : 'Create the first root topic to organize the content library.'}
+          emptyDescription={selectedCategory
+            ? isScopedTranslator ? '' : 'Add a child topic to continue this branch of the topic hierarchy.'
+            : 'Create the first root topic to organize the content library.'}
         />
       </section>}
-      {formOpen && (!isAppDownloadPage || editing?.id === selectedCategory.id) && <section
+      {isScopedTranslator && selectedCategory && !isAppDownloadPage && !selectedCategory.subcategories?.length && (
+        <section className="rounded-xl border border-indigo-100 bg-white p-3 sm:p-5">
+          <div className="mb-4">
+            <h2 className="mb-1 mt-0 font-serif text-xl font-medium text-slate-700">Article translations</h2>
+            <p className="m-0 text-xs text-slate-500">
+              Source: {languages.find(language => language.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode} · Target: {languages.find(language => language.code === effectiveTargetLanguageCode)?.name ?? effectiveTargetLanguageCode}
+            </p>
+          </div>
+          <DataTable
+            columns={articleColumns}
+            rows={articleItems}
+            loading={articleResource.loading}
+            error={articleResource.error}
+            onRetry={() => articleResource.reload().catch(() => {})}
+            emptyTitle="No source-language articles here"
+            emptyDescription="Articles in this leaf topic that have a translation in the selected source language will appear here."
+          />
+          <Pagination
+            page={articleResource.page}
+            limit={articleResource.limit}
+            total={articleResource.total}
+            totalPages={articleResource.totalPages}
+            onPageChange={articleResource.setPage}
+            label="articles"
+          />
+        </section>
+      )}
+      {canManageCategories && formOpen && (!isAppDownloadPage || editing?.id === selectedCategory.id) && <section
         id="category-form"
+        ref={formSectionRef}
         className={`rounded-xl border bg-white p-5 sm:p-6 ${Object.keys(fieldErrors).length || error ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200'}`}
       >
         <h2 className="mb-4 mt-0 font-serif text-xl font-medium text-slate-700">
@@ -627,12 +952,16 @@ export default function Categories() {
             hint="Optional identifier for this topic. It can use any language and may be reused by other topics."
             error={fieldErrors.slug}
           />
-          <div className="grid gap-1.5">
-            <label className="text-[11px] font-bold text-slate-700" htmlFor="category-lang">
-              Translation language
-            </label>
+          <FormField
+            id="category-lang"
+            label="Translation language"
+            className="!gap-0"
+            error={fieldErrors.langCode}
+          >
             <select
-              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+              className="m-0 mt-[6px] h-10 min-h-10 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs leading-4"
+              aria-invalid={Boolean(fieldErrors.langCode)}
+              aria-describedby={fieldErrors.langCode ? 'category-lang-error' : undefined}
               id="category-lang"
               value={form.langCode}
               onChange={event => {
@@ -655,11 +984,11 @@ export default function Categories() {
                 </option>
               ))}
             </select>
-            {fieldErrors.langCode && <small className="text-[10px] text-rose-700" role="alert">{fieldErrors.langCode}</small>}
-          </div>
+          </FormField>
           <FormField
             id="category-name"
             label="Display name"
+            className="self-start"
             value={form.name}
             onChange={event => setForm({ ...form, name: event.target.value })}
             required
@@ -671,22 +1000,35 @@ export default function Categories() {
             label={form.parentCategoryId
               ? 'Heading / question shown when users open this topic'
               : 'Question shown above root topics for matching users'}
-            value={form.heading}
-            onChange={event => setForm({ ...form, heading: event.target.value })}
-            maxLength={500}
-            placeholder="What would you like to know about this topic?"
             hint={matchingHeadingTopic
               ? `A matching topic, “${matchingHeadingTopic.slug}”, already uses this question for the selected language and audience.`
               : form.parentCategoryId
               ? 'Localized per language, shown above child topic buttons or articles.'
               : 'Localized per language and shown on the root-topic menu when this topic matches the user’s profile.'}
             error={fieldErrors.heading}
-          />}
-          <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
-            Parent topic (leave empty for a root topic)
+          >
+            <textarea
+              className="min-h-10 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50"
+              id="category-heading"
+              rows={1}
+              value={form.heading}
+              onChange={event => setForm({ ...form, heading: event.target.value })}
+              maxLength={500}
+              placeholder="What would you like to know about this topic?"
+              aria-invalid={Boolean(fieldErrors.heading)}
+              aria-describedby={['category-heading-hint', fieldErrors.heading && 'category-heading-error'].filter(Boolean).join(' ')}
+            />
+          </FormField>}
+          <FormField
+            id="category-parent"
+            label="Parent topic (leave empty for a root topic)"
+            error={fieldErrors.parentCategoryId}
+          >
             <select
-              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50"
               aria-invalid={Boolean(fieldErrors.parentCategoryId)}
+              aria-describedby={fieldErrors.parentCategoryId ? 'category-parent-error' : undefined}
+              id="category-parent"
               value={form.parentCategoryId}
               onChange={event => {
                 const nextForm = constrainTargetsToParent(
@@ -702,8 +1044,7 @@ export default function Categories() {
                 <option value={category.id} key={category.id}>{category.slug}</option>
               ))}
             </select>
-            {fieldErrors.parentCategoryId && <small className="text-[10px] font-normal text-rose-700" role="alert">{fieldErrors.parentCategoryId}</small>}
-          </label>
+          </FormField>
           <FormField
             id="category-description"
             label="Description (optional)"
@@ -799,6 +1140,59 @@ export default function Categories() {
         </form>
       </section>}
 
+      {articleTranslationTarget && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4"
+          role="presentation"
+          onMouseDown={event => {
+            if (event.target === event.currentTarget && !busy) setArticleTranslationTarget(null);
+          }}
+        >
+          <section className="my-6 w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="article-translation-title">
+            <h2 id="article-translation-title" className="mb-4 mt-0 font-serif text-xl font-medium text-slate-700">
+              {articleTranslationTarget.translations.some(item => item.langCode === effectiveTargetLanguageCode) ? 'Edit' : 'Add'} {effectiveTargetLanguageCode.toUpperCase()} article translation
+            </h2>
+            <div className="mb-4 rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs text-slate-700">
+              <strong className="block">Source · {languages.find(language => language.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode}</strong>
+              <p className="mb-2 mt-1 font-semibold">{articleTranslationTarget.translations.find(item => item.langCode === effectiveSourceLanguageCode)?.title}</p>
+              <p className="m-0 max-h-40 overflow-y-auto whitespace-pre-wrap leading-relaxed">{articleTranslationTarget.translations.find(item => item.langCode === effectiveSourceLanguageCode)?.body}</p>
+            </div>
+            <form className="grid gap-4" onSubmit={saveArticleTranslation}>
+              <FormField
+                id="article-translation-title-input"
+                label="Translated article title"
+                required
+                maxLength={250}
+                value={articleTranslationForm.title}
+                onChange={event => setArticleTranslationForm({ ...articleTranslationForm, title: event.target.value })}
+              />
+              <TextAreaField
+                id="article-translation-body-input"
+                label="Translated article body"
+                required
+                maxLength={20000}
+                rows={8}
+                value={articleTranslationForm.body}
+                onChange={event => setArticleTranslationForm({ ...articleTranslationForm, body: event.target.value })}
+              />
+              <FormField
+                id="article-translation-media-input"
+                label="Media URL (optional)"
+                type="url"
+                maxLength={2000}
+                value={articleTranslationForm.mediaUrl}
+                onChange={event => setArticleTranslationForm({ ...articleTranslationForm, mediaUrl: event.target.value })}
+              />
+              {error && <p className="m-0 text-xs text-rose-700" role="alert">{error}</p>}
+              <div className="flex justify-end gap-2 pt-2">
+                <button className="rounded-lg border border-slate-200 px-4 py-2 text-xs" type="button" disabled={busy} onClick={() => setArticleTranslationTarget(null)}>Cancel</button>
+                <button className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50" type="submit" disabled={busy || !effectiveTargetLanguageCode}>{busy ? 'Saving…' : 'Save translation draft'}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
       {translationTarget && (
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"
@@ -814,31 +1208,41 @@ export default function Categories() {
             aria-labelledby="translation-title"
           >
             <h2 id="translation-title" className="mb-4 mt-0 font-serif text-xl font-medium">
-              Add language to {translationTarget.slug}
+              {translationMode === 'edit' ? 'Edit' : 'Add'} {translation.langCode.toUpperCase()} translation for {translationTarget.slug}
             </h2>
             <form className="grid gap-4" onSubmit={saveTranslation}>
-              <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
-                Language
-                <select
-                  className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                  aria-invalid={Boolean(fieldErrors.langCode)}
-                  value={translation.langCode}
-                  onChange={event => {
-                    setFieldErrors({ ...fieldErrors, langCode: undefined });
-                    setTranslation({ ...translation, langCode: event.target.value })
-                  }}
-                >
-                  {activeLanguages.filter(
-                    language =>
+              {isScopedTranslator ? (
+                <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs text-slate-700">
+                  <strong className="block">Source language: {languages.find(language => language.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode}</strong>
+                  <p className="mb-0 mt-1">{translationTarget.translations.find(item => item.langCode === effectiveSourceLanguageCode)?.name}</p>
+                  {translationTarget.translations.find(item => item.langCode === effectiveSourceLanguageCode)?.heading && (
+                    <p className="mb-0 mt-1">{translationTarget.translations.find(item => item.langCode === effectiveSourceLanguageCode)?.heading}</p>
+                  )}
+                  <p className="mb-0 mt-2 text-[10px] text-slate-500">Target: {languages.find(language => language.code === translation.langCode)?.name ?? translation.langCode} ({translation.langCode})</p>
+                </div>
+              ) : (
+                <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+                  Language
+                  <select
+                    className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                    aria-invalid={Boolean(fieldErrors.langCode)}
+                    value={translation.langCode}
+                    onChange={event => {
+                      setFieldErrors({ ...fieldErrors, langCode: undefined });
+                      setTranslation({ ...translation, langCode: event.target.value })
+                    }}
+                  >
+                    {activeLanguages.filter(language =>
                       !translationTarget.translations.some(item => item.langCode === language.code)
-                  ).map(language => (
-                    <option value={language.code} key={language.code}>
-                      {language.name} ({language.code})
-                    </option>
-                  ))}
-                </select>
-                {fieldErrors.langCode && <small className="text-[10px] font-normal text-rose-700" role="alert">{fieldErrors.langCode}</small>}
-              </label>
+                    ).map(language => (
+                      <option value={language.code} key={language.code}>
+                        {language.name} ({language.code})
+                      </option>
+                    ))}
+                  </select>
+                  {fieldErrors.langCode && <small className="text-[10px] font-normal text-rose-700" role="alert">{fieldErrors.langCode}</small>}
+                </label>
+              )}
               <FormField
                 id="new-translation-name"
                 label="Translated topic button name"
@@ -884,12 +1288,13 @@ export default function Categories() {
                   type="submit"
                   disabled={
                     busy ||
-                    activeLanguages.every(language =>
+                    !translation.langCode ||
+                    (translationMode === 'add' && !isScopedTranslator && activeLanguages.every(language =>
                       translationTarget.translations.some(item => item.langCode === language.code)
-                    ) || !translation.langCode
+                    ))
                   }
                 >
-                  {busy ? 'Saving…' : 'Add translation'}
+                  {busy ? 'Saving…' : translationMode === 'edit' ? 'Save translation' : 'Add translation'}
                 </button>
               </div>
             </form>

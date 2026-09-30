@@ -8,6 +8,7 @@ const STAFF_SELECTION = Object.freeze({
   createdAt: true,
   updatedAt: true,
   roles: { select: { role: true } },
+  translatorLanguages: { select: { langCode: true } },
 });
 
 export class StaffRepository {
@@ -29,17 +30,21 @@ export class StaffRepository {
   }
 
   async create(data) {
+    const { roles, translatorLanguages = [], ...staffData } = data;
     return db.staff.create({
       data: {
-        ...data,
-        roles: { create: data.roles.map(role => ({ role })) },
+        ...staffData,
+        roles: { create: roles.map(role => ({ role })) },
+        translatorLanguages: {
+          create: translatorLanguages.map(langCode => ({ langCode })),
+        },
       },
       select: STAFF_SELECTION,
     });
   }
 
   async update(id, data) {
-    const { roles, ...staffData } = data;
+    const { roles, translatorLanguages, ...staffData } = data;
     return db.staff.update({
       where: { id },
       data: {
@@ -52,6 +57,14 @@ export class StaffRepository {
               },
             }
           : {}),
+        ...(translatorLanguages
+          ? {
+              translatorLanguages: {
+                deleteMany: {},
+                create: translatorLanguages.map(langCode => ({ langCode })),
+              },
+            }
+          : {}),
       },
       select: STAFF_SELECTION,
     });
@@ -59,6 +72,13 @@ export class StaffRepository {
 
   async updatePassword(id, passwordHash) {
     return db.staff.update({ where: { id }, data: { passwordHash } });
+  }
+
+  async findActiveLanguageCodes(codes) {
+    return db.language.findMany({
+      where: { code: { in: codes }, isActive: true },
+      select: { code: true },
+    });
   }
 }
 

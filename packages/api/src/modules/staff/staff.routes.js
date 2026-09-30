@@ -57,7 +57,8 @@ staffRouter.get('/', validate(listStaffSchema, 'query'), list);
  *     summary: Create a staff account
  *     description: >
  *       Creates the account with the given roles and writes a `STAFF_CREATED` audit
- *       entry. Passwords must be 12 to 128 characters. Requires SUPER_ADMIN.
+ *       entry. Translator accounts require one or more active translatorLanguages.
+ *       Passwords must be 4 to 128 characters. Requires SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     requestBody:
@@ -90,9 +91,10 @@ staffRouter.post('/', validate(createStaffSchema), create);
  *     tags: [Staff]
  *     summary: Update a staff account
  *     description: >
- *       Updates the email, name and/or replaces the role set, then writes a
- *       `STAFF_UPDATED` audit entry. A Super Admin cannot remove their own
- *       SUPER_ADMIN role. Requires SUPER_ADMIN.
+ *       Updates the email, name, role set and/or translator language assignments,
+ *       then writes a `STAFF_UPDATED` audit entry. Translator assignments must
+ *       reference active languages. Removing the TRANSLATOR role clears assignments.
+ *       A Super Admin cannot remove their own SUPER_ADMIN role. Requires SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:
@@ -173,7 +175,7 @@ staffRouter.patch(
  *     description: >
  *       Stores the new password hash, revokes every active session of that staff
  *       member and writes a `STAFF_PASSWORD_RESET` audit entry. The new password
- *       must be 12 to 128 characters. Requires SUPER_ADMIN.
+ *       must be 4 to 128 characters. Requires SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:

@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError, ValidationError } from '../../utils/apiError.js';
+import { AuthorizationError, ConflictError, NotFoundError, ValidationError } from '../../utils/apiError.js';
 import auditService from '../audit/audit.service.js';
 import categoryRepository from './category.repository.js';
 
@@ -110,10 +110,13 @@ export class CategoryService {
     ) {
       await this.requireNoAppDownloadChild(resultingParentId, id);
     }
+    const updateData = Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== undefined)
+    );
     try {
-      const category = await categoryRepository.update(id, data);
+      const category = await categoryRepository.update(id, updateData);
       await auditService.log(actorId, 'CATEGORY_UPDATED', 'Category', category.id, {
-        changedFields: Object.keys(data),
+        changedFields: Object.keys(updateData),
       });
       return category;
     } catch (err) {
@@ -145,12 +148,13 @@ export class CategoryService {
     }
   }
 
-  async createTranslation(id, data, actorId) {
+  async createTranslation(id, data, staff) {
+    await this.requireTranslatorLanguage(staff, data.langCode);
     await this.requireCategory(id);
     await this.requireActiveLanguage(data.langCode);
     try {
       const translation = await categoryRepository.createTranslation(id, data);
-      await auditService.log(actorId, 'CATEGORY_TRANSLATION_CREATED', 'Category', id, {
+      await auditService.log(staff.id, 'CATEGORY_TRANSLATION_CREATED', 'Category', id, {
         langCode: translation.langCode,
       });
       return translation;
@@ -162,11 +166,12 @@ export class CategoryService {
     }
   }
 
-  async updateTranslation(id, langCode, data, actorId) {
+  async updateTranslation(id, langCode, data, staff) {
+    await this.requireTranslatorLanguage(staff, langCode);
     await this.requireCategory(id);
     try {
       const translation = await categoryRepository.updateTranslation(id, langCode, data);
-      await auditService.log(actorId, 'CATEGORY_TRANSLATION_UPDATED', 'Category', id, {
+      await auditService.log(staff.id, 'CATEGORY_TRANSLATION_UPDATED', 'Category', id, {
         langCode,
         changedFields: Object.keys(data),
       });
@@ -249,6 +254,14 @@ export class CategoryService {
         { field: 'langCode', message: `Unsupported or inactive language code: ${code}` },
       ]);
     }
+  }
+
+  async requireTranslatorLanguage(staff, langCode) {
+    if (!staff.roles.includes('TRANSLATOR') || staff.roles.includes('SUPER_ADMIN')) return;
+    if (!staff.translatorLanguages.includes(langCode)) {
+      throw new AuthorizationError('You are not assigned to translate into this language.');
+    }
+    await this.requireActiveLanguage(langCode);
   }
 
   async requireNoAppDownloadChild(parentCategoryId, excludeCategoryId) {

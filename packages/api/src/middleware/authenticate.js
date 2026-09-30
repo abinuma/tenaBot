@@ -48,7 +48,7 @@ export async function authenticate(req, res, next) {
 
     const staff = await db.staff.findUnique({
       where: { id: payload.sub },
-      include: { roles: true },
+      include: { roles: true, translatorLanguages: { select: { langCode: true } } },
     });
 
     if (!staff) {
@@ -64,6 +64,7 @@ export async function authenticate(req, res, next) {
       name: staff.name ?? null,
       isActive: staff.isActive,
       roles: staff.roles.map(role => role.role),
+      translatorLanguages: staff.translatorLanguages.map(({ langCode }) => langCode),
     };
 
     next();

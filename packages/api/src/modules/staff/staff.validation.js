@@ -6,8 +6,15 @@ const roles = z.array(role).min(1).max(ROLES.length).refine(values => new Set(va
   message: 'Roles must not contain duplicates',
 });
 const email = z.string().trim().toLowerCase().email().max(254);
-const password = z.string().min(12).max(128);
+const password = z.string().min(4).max(128);
 const name = z.string().trim().min(1).max(100);
+const languageCode = z.string().trim().toLowerCase().regex(/^[a-z]{2,3}$/);
+const translatorLanguages = z
+  .array(languageCode)
+  .max(100)
+  .refine(values => new Set(values).size === values.length, {
+    message: 'Translator languages must not contain duplicates',
+  });
 
 export const staffIdParamsSchema = z.object({ id: z.string().uuid() }).strict();
 
@@ -24,17 +31,61 @@ export const createStaffSchema = z
     password,
     name: name.optional(),
     roles,
+    translatorLanguages: translatorLanguages.default([]),
   })
-  .strict();
+  .strict()
+  .superRefine((data, context) => {
+    const isTranslator = data.roles.includes('TRANSLATOR');
+    if (isTranslator && data.translatorLanguages.length === 0) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['translatorLanguages'],
+        message: 'Select at least one language for a translator.',
+      });
+    }
+    if (!isTranslator && data.translatorLanguages.length > 0) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['translatorLanguages'],
+        message: 'Languages can only be assigned to a translator.',
+      });
+    }
+  });
 
 export const updateStaffSchema = z
   .object({
     email: email.optional(),
     name: name.nullable().optional(),
     roles: roles.optional(),
+    translatorLanguages: translatorLanguages.optional(),
   })
   .strict()
-  .refine(data => Object.keys(data).length > 0, { message: 'At least one field must be provided' });
+  .refine(data => Object.keys(data).length > 0, { message: 'At least one field must be provided' })
+  .superRefine((data, context) => {
+    if (
+      data.roles &&
+      data.translatorLanguages &&
+      data.roles.includes('TRANSLATOR') &&
+      data.translatorLanguages.length === 0
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['translatorLanguages'],
+        message: 'Select at least one language for a translator.',
+      });
+    }
+    if (
+      data.roles &&
+      data.translatorLanguages?.length &&
+      !data.roles.includes('TRANSLATOR')
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['translatorLanguages'],
+        message: 'Languages can only be assigned to a translator.',
+      });
+    }
+  });
 
 export const updateStaffActiveSchema = z.object({ isActive: z.boolean() }).strict();
 

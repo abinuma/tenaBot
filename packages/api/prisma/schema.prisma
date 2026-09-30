@@ -67,6 +67,7 @@ model Language {
   updatedAt DateTime @updatedAt
 
   users                     User[]
+  translatorStaff            StaffLanguageAssignment[]
   categoryTranslations      CategoryTranslation[]
   contentTranslations       ContentTranslation[]
   questions                 Question[]
@@ -136,10 +137,23 @@ model Staff {
   updatedAt    DateTime @updatedAt
 
   roles             StaffRole[]
+  translatorLanguages StaffLanguageAssignment[]
   sessions          StaffSession[]
   createdContents   Content[]          @relation("ContentAuthor")
   reviewedContents  Content[]          @relation("ContentReviewer")
   questionResponses QuestionResponse[]
+}
+
+model StaffLanguageAssignment {
+  staffId   String
+  langCode  String
+  createdAt DateTime @default(now())
+
+  staff    Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  language Language @relation(fields: [langCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([staffId, langCode])
+  @@index([langCode])
 }
 
 model StaffRole {

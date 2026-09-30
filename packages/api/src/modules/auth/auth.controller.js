@@ -34,5 +34,6 @@ export function me(req, res) {
     email: req.staff.email,
     name: req.staff.name,
     roles: req.staff.roles,
+    translatorLanguages: req.staff.translatorLanguages,
   });
 }

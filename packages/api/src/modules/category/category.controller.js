@@ -61,7 +61,7 @@ export async function createTranslation(req, res, next) {
   try {
     created(
       res,
-      await categoryService.createTranslation(req.validated.params.id, req.validated.body, req.staff.id)
+      await categoryService.createTranslation(req.validated.params.id, req.validated.body, req.staff)
     );
   } catch (err) {
     next(err);
@@ -76,7 +76,7 @@ export async function updateTranslation(req, res, next) {
         req.validated.params.id,
         req.validated.params.langCode,
         req.validated.body,
-        req.staff.id
+        req.staff
       )
     );
   } catch (err) {

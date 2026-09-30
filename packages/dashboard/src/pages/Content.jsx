@@ -7,15 +7,6 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
 
-const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'am', label: 'Amharic' },
-  { code: 'om', label: 'Afaan Oromo' },
-  { code: 'ti', label: 'Tigrinya' },
-  { code: 'sid', label: 'Sidama' },
-  { code: 'ktb', label: 'Kambaata' },
-  { code: 'wal', label: 'Wolaita' },
-];
 const INITIAL_FORM = { categoryId: '', langCode: 'en', title: '', body: '', mediaUrl: '' };
 const WORKFLOW = {
   DRAFT: [
@@ -39,8 +30,9 @@ const WORKFLOW = {
   ],
 };
 
-function titleOf(content) {
+function titleOf(content, langCode = 'en') {
   return (
+    content.translations?.find(item => item.langCode === langCode)?.title ||
     content.translations?.find(item => item.langCode === 'en')?.title ||
     content.translations?.[0]?.title ||
     'Untitled content'
@@ -48,13 +40,18 @@ function titleOf(content) {
 }
 
 export default function Content() {
-  const { roles } = useAuth();
+  const { roles, staff } = useAuth();
   const canEdit = roles.includes('CONTENT_MANAGER') || roles.includes('SUPER_ADMIN');
   const canReview = roles.includes('HEALTH_REVIEWER') || roles.includes('SUPER_ADMIN');
+  const isScopedTranslator = roles.includes('TRANSLATOR') && !roles.includes('SUPER_ADMIN');
+  const translatorLanguages = staff?.translatorLanguages ?? [];
+  const [sourceLanguageCode, setSourceLanguageCode] = useState('en');
+  const [targetLanguageCode, setTargetLanguageCode] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [query, setQuery] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [formMode, setFormMode] = useState('content');
   const [form, setForm] = useState(INITIAL_FORM);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -63,6 +60,27 @@ export default function Content() {
     enabled: canEdit,
     initialValue: [],
   });
+  const languageResource = useApiResource('/languages/admin', { initialValue: [] });
+  const languages = Array.isArray(languageResource.data) ? languageResource.data : [];
+  const activeLanguages = languages.filter(language => language.isActive);
+  const effectiveSourceLanguageCode = activeLanguages.some(language => language.code === sourceLanguageCode)
+    ? sourceLanguageCode
+    : activeLanguages[0]?.code ?? '';
+  const activeTranslatorLanguages = translatorLanguages.filter(code =>
+    languages.some(language => language.code === code && language.isActive)
+  );
+  const translatorTargetLanguages = activeTranslatorLanguages.filter(
+    code => code !== effectiveSourceLanguageCode
+  );
+  const translatorSourceLanguages = activeLanguages.filter(
+    language => !activeTranslatorLanguages.includes(language.code)
+  );
+  const effectiveTargetLanguageCode = translatorTargetLanguages.includes(targetLanguageCode)
+    ? targetLanguageCode
+    : translatorTargetLanguages[0] ?? '';
+  const editingSourceTranslation = editing?.translations?.find(
+    item => item.langCode === effectiveSourceLanguageCode
+  );
   const categories = Array.isArray(categoryResource.data) ? categoryResource.data : [];
   const contentCategories = categories.filter(category =>
     category.actionType !== 'APP_DOWNLOAD' && !category.subcategories?.length
@@ -73,21 +91,26 @@ export default function Content() {
       records.filter(item => {
         const matchesStatus = !statusFilter || item.status === statusFilter;
         const haystack =
-          `${titleOf(item)} ${item.category?.slug ?? ''} ${item.translations?.map(t => t.title).join(' ') ?? ''}`.toLowerCase();
-        return matchesStatus && (!query.trim() || haystack.includes(query.trim().toLowerCase()));
+          `${titleOf(item, effectiveSourceLanguageCode)} ${item.category?.slug ?? ''} ${item.translations?.map(t => t.title).join(' ') ?? ''}`.toLowerCase();
+        const hasSource = !isScopedTranslator || item.translations?.some(
+          translation => translation.langCode === effectiveSourceLanguageCode
+        );
+        return hasSource && matchesStatus && (!query.trim() || haystack.includes(query.trim().toLowerCase()));
       }),
-    [records, statusFilter, query]
+    [records, statusFilter, query, effectiveSourceLanguageCode, isScopedTranslator]
   );
   const pagination = list.data?.pagination ?? {};
 
   function closeForm() {
     setFormOpen(false);
     setEditing(null);
+    setFormMode('content');
     setForm(INITIAL_FORM);
     setError('');
   }
 
   function beginCreate() {
+    setFormMode('content');
     setEditing(null);
     setForm({ ...INITIAL_FORM, categoryId: contentCategories[0]?.id ?? '' });
     setError('');
@@ -95,12 +118,27 @@ export default function Content() {
   }
 
   function beginEdit(item) {
+    setFormMode('content');
     const translation =
       item.translations?.find(entry => entry.langCode === 'en') ?? item.translations?.[0];
     setEditing(item);
     setForm({
       categoryId: item.categoryId,
       langCode: translation?.langCode ?? 'en',
+      title: translation?.title ?? '',
+      body: translation?.body ?? '',
+      mediaUrl: translation?.mediaUrl ?? '',
+    });
+    setError('');
+    setFormOpen(true);
+  }
+
+  function beginTranslation(item, langCode, translation = null) {
+    setEditing(item);
+    setFormMode('translation');
+    setForm({
+      categoryId: item.categoryId,
+      langCode,
       title: translation?.title ?? '',
       body: translation?.body ?? '',
       mediaUrl: translation?.mediaUrl ?? '',
@@ -120,7 +158,20 @@ export default function Content() {
         body: form.body,
         mediaUrl: form.mediaUrl || null,
       };
-      if (!editing) {
+      if (formMode === 'translation') {
+        const existing = editing.translations?.find(entry => entry.langCode === form.langCode);
+        if (existing) {
+          await apiRequest(`/translations/content/${editing.id}/${form.langCode}`, {
+            method: 'PUT',
+            body: { title: form.title, body: form.body, mediaUrl: form.mediaUrl || null },
+          });
+        } else {
+          await apiRequest(`/translations/content/${editing.id}`, {
+            method: 'POST',
+            body: translationBody,
+          });
+        }
+      } else if (!editing) {
         await apiRequest('/content', {
           method: 'POST',
           body: { categoryId: form.categoryId, translations: [translationBody] },
@@ -169,6 +220,7 @@ export default function Content() {
   }
 
   async function changeTranslationStatus(contentId, translation) {
+    if (isScopedTranslator && !activeTranslatorLanguages.includes(translation.langCode)) return;
     const transition =
       translation.status === 'DRAFT' &&
       (roles.includes('TRANSLATOR') || roles.includes('SUPER_ADMIN'))
@@ -194,15 +246,78 @@ export default function Content() {
     }
   }
 
+  async function removeTranslation(item, translation) {
+    if (
+      !isScopedTranslator ||
+      !activeTranslatorLanguages.includes(translation.langCode) ||
+      translation.status !== 'DRAFT'
+    ) return;
+    if (!window.confirm(`Delete the ${translation.langCode.toUpperCase()} draft translation for “${titleOf(item, effectiveSourceLanguageCode)}”?`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/translations/content/${item.id}/${translation.langCode}`, {
+        method: 'DELETE',
+      });
+      await list.reload();
+    } catch (removeError) {
+      setError(removeError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function translatorTranslationAction(item) {
+    if (!effectiveTargetLanguageCode) return null;
+    const translation = item.translations?.find(
+      entry => entry.langCode === effectiveTargetLanguageCode
+    );
+    if (!translation) {
+      return (
+        <button
+          className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40"
+          type="button"
+          disabled={busy}
+          onClick={() => beginTranslation(item, effectiveTargetLanguageCode)}
+        >
+          Add {effectiveTargetLanguageCode.toUpperCase()} translation
+        </button>
+      );
+    }
+    if (translation.status !== 'DRAFT') return null;
+    return (
+      <span className="flex items-center gap-2" key={`translation-${effectiveTargetLanguageCode}`}>
+        <button
+          className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40"
+          type="button"
+          disabled={busy}
+          onClick={() => beginTranslation(item, effectiveTargetLanguageCode, translation)}
+        >
+          Edit {effectiveTargetLanguageCode.toUpperCase()} draft
+        </button>
+        <button
+          className="text-[10px] font-bold text-rose-700 hover:underline disabled:opacity-40"
+          type="button"
+          disabled={busy}
+          onClick={() => removeTranslation(item, translation)}
+        >
+          Delete draft
+        </button>
+      </span>
+    );
+  }
+
   const columns = [
     {
       key: 'title',
       label: 'Content',
       render: item => (
         <>
-          <strong className="block text-xs font-semibold text-slate-700">{titleOf(item)}</strong>
+          <strong className="block text-xs font-semibold text-slate-700">{titleOf(item, effectiveSourceLanguageCode)}</strong>
           <span className="text-[10px] text-slate-400">
-            {item.translations?.length ?? 0} translation{item.translations?.length === 1 ? '' : 's'}
+            {isScopedTranslator
+              ? `${effectiveSourceLanguageCode.toUpperCase()} source · ${item.translations?.find(entry => entry.langCode === effectiveTargetLanguageCode)?.status ?? 'target not started'}`
+              : `${item.translations?.length ?? 0} translation${item.translations?.length === 1 ? '' : 's'}`}
           </span>
         </>
       ),
@@ -227,15 +342,20 @@ export default function Content() {
       align: 'right',
       render: item => (
         <div className="flex flex-wrap justify-end gap-2">
-          <button
+          {canEdit && <button
             className="text-[10px] font-bold text-brand-700 hover:underline disabled:opacity-40"
             type="button"
             onClick={() => beginEdit(item)}
             disabled={!canEdit}
           >
             Edit
-          </button>
-          {item.translations?.map(translation => {
+          </button>}
+          {isScopedTranslator && translatorTranslationAction(item)}
+          {(isScopedTranslator
+            ? item.translations?.filter(translation => translation.langCode === effectiveTargetLanguageCode)
+            : item.translations
+          )?.map(translation => {
+            if (isScopedTranslator && !activeTranslatorLanguages.includes(translation.langCode)) return null;
             const translationNext =
               translation.status === 'DRAFT' &&
               (roles.includes('TRANSLATOR') || roles.includes('SUPER_ADMIN'))
@@ -290,7 +410,9 @@ export default function Content() {
           </p>
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">Content library</h1>
           <p className="mb-0 mt-2 text-xs text-slate-500">
-            Manage content and move it through review and publication.
+            {isScopedTranslator
+              ? 'Translate the selected source content into an assigned language and submit the draft for review.'
+              : 'Manage content and move it through review and publication.'}
           </p>
         </div>
         {canEdit && (
@@ -303,18 +425,48 @@ export default function Content() {
           </button>
         )}
       </header>
-      {(error || list.error || categoryResource.error) && (
+      {isScopedTranslator && (
+        <section className="grid gap-3 rounded-xl border border-indigo-100 bg-white p-4 sm:grid-cols-2">
+          <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+            Translate from
+            <select className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs" value={effectiveSourceLanguageCode} onChange={event => setSourceLanguageCode(event.target.value)} disabled={!translatorSourceLanguages.length || formOpen}>
+              {translatorSourceLanguages.map(language => <option key={language.code} value={language.code}>{language.name} ({language.code})</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+            Translate into
+            <select className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs" value={effectiveTargetLanguageCode} onChange={event => setTargetLanguageCode(event.target.value)} disabled={!translatorTargetLanguages.length || formOpen}>
+              {translatorTargetLanguages.map(code => {
+                const language = languages.find(item => item.code === code);
+                return <option key={code} value={code}>{language?.name ?? code} ({code})</option>;
+              })}
+            </select>
+          </label>
+        </section>
+      )}
+      {isScopedTranslator && !languageResource.loading && activeTranslatorLanguages.length === 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          No active translation languages are assigned to your account. Ask a Super Admin to assign an active language.
+        </div>
+      )}
+      {isScopedTranslator && !languageResource.loading && activeTranslatorLanguages.length > 0 && !translatorTargetLanguages.length && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          The selected source language is also your only assigned target language. Choose another source language or ask a Super Admin to assign a different target language.
+        </div>
+      )}
+      {(error || list.error || categoryResource.error || languageResource.error) && (
         <div
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
           role="alert"
         >
-          <span>{error || list.error?.message || categoryResource.error?.message}</span>
+          <span>{error || list.error?.message || categoryResource.error?.message || languageResource.error?.message}</span>
           <button
             className="font-bold text-brand-700"
             type="button"
             onClick={() => {
               list.reload().catch(() => {});
               categoryResource.reload().catch(() => {});
+              languageResource.reload().catch(() => {});
             }}
           >
             Retry
@@ -387,58 +539,85 @@ export default function Content() {
               id="content-form-title"
               className="mb-5 mt-0 font-serif text-2xl font-medium text-slate-700"
             >
-              {editing ? 'Edit content' : 'Create content'}
+              {formMode === 'translation'
+                ? `${editing?.translations?.some(item => item.langCode === form.langCode) ? 'Edit' : 'Add'} ${form.langCode.toUpperCase()} translation`
+                : editing
+                  ? 'Edit content'
+                  : 'Create content'}
             </h2>
-            {contentCategories.length === 0 ? (
+            {formMode === 'content' && contentCategories.length === 0 ? (
               <div className="rounded-lg border border-amber-100 bg-amber-50 p-4 text-xs text-amber-900">
                 Create and activate a category before adding content.
               </div>
             ) : (
               <form className="grid gap-4" onSubmit={saveContent}>
-                <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
-                  Category
-                  <select
-                    className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                    required
-                    value={form.categoryId}
-                    onChange={event => setForm({ ...form, categoryId: event.target.value })}
-                  >
-                    {contentCategories
-                      .filter(category => category.isActive || category.id === editing?.categoryId)
-                      .map(category => (
-                        <option value={category.id} key={category.id}>
-                          {category.parentCategoryId ? `↳ ${category.parent?.slug ?? 'Topic'} / ` : ''}{category.slug}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                {formMode === 'content' ? (
+                  <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+                    Category
+                    <select
+                      className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                      required
+                      value={form.categoryId}
+                      onChange={event => setForm({ ...form, categoryId: event.target.value })}
+                    >
+                      {contentCategories
+                        .filter(category => category.isActive || category.id === editing?.categoryId)
+                        .map(category => (
+                          <option value={category.id} key={category.id}>
+                            {category.parentCategoryId ? `↳ ${category.parent?.slug ?? 'Topic'} / ` : ''}{category.slug}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                ) : (
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                    <strong className="block text-slate-700">Source content</strong>
+                    <span>{titleOf(editing, effectiveSourceLanguageCode)} · {editing.category?.slug ?? 'Unassigned'}</span>
+                    {editingSourceTranslation?.body && (
+                      <span className="mt-2 block max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-white p-2 text-[11px] leading-relaxed text-slate-600">
+                        {editingSourceTranslation.body}
+                      </span>
+                    )}
+                    {editingSourceTranslation?.mediaUrl && (
+                      <a className="mt-2 inline-block text-[11px] font-semibold text-brand-700 hover:underline" href={editingSourceTranslation.mediaUrl} target="_blank" rel="noreferrer">
+                        Open source media
+                      </a>
+                    )}
+                  </div>
+                )}
                 <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
                   Language
-                  <select
-                    className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                    value={form.langCode}
-                    onChange={event => {
-                      const translation = editing?.translations.find(
-                        item => item.langCode === event.target.value
-                      );
-                      setForm({
-                        ...form,
-                        langCode: event.target.value,
-                        title: translation?.title ?? '',
-                        body: translation?.body ?? '',
-                        mediaUrl: translation?.mediaUrl ?? '',
-                      });
-                    }}
-                  >
-                    {LANGUAGES.map(language => (
-                      <option value={language.code} key={language.code}>
-                        {language.label} ({language.code})
-                        {editing?.translations.some(item => item.langCode === language.code)
-                          ? ''
-                          : ' — Add translation'}
-                      </option>
-                    ))}
-                  </select>
+                  {formMode === 'translation' ? (
+                    <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700">
+                      {languages.find(language => language.code === form.langCode)?.name ?? form.langCode} ({form.langCode})
+                    </span>
+                  ) : (
+                    <select
+                      className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                      value={form.langCode}
+                      onChange={event => {
+                        const translation = editing?.translations.find(
+                          item => item.langCode === event.target.value
+                        );
+                        setForm({
+                          ...form,
+                          langCode: event.target.value,
+                          title: translation?.title ?? '',
+                          body: translation?.body ?? '',
+                          mediaUrl: translation?.mediaUrl ?? '',
+                        });
+                      }}
+                    >
+                      {languages.filter(language => language.isActive || editing?.translations.some(item => item.langCode === language.code)).map(language => (
+                        <option value={language.code} key={language.code}>
+                          {language.name} ({language.code})
+                          {editing?.translations.some(item => item.langCode === language.code)
+                            ? ''
+                            : ' — Add translation'}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </label>
                 <FormField
                   id="content-title"
@@ -484,7 +663,7 @@ export default function Content() {
                     type="submit"
                     disabled={busy}
                   >
-                    {busy ? 'Saving…' : editing ? 'Save changes' : 'Create draft'}
+                    {busy ? 'Saving…' : formMode === 'translation' ? 'Save translation draft' : editing ? 'Save changes' : 'Create draft'}
                   </button>
                 </div>
               </form>

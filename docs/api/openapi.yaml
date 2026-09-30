@@ -588,6 +588,7 @@ components:
         - createdAt
         - updatedAt
         - roles
+        - translatorLanguages
       properties:
         id:
           type: string
@@ -618,6 +619,14 @@ components:
             $ref: "#/components/schemas/Role"
           example:
             - SUPER_ADMIN
+        translatorLanguages:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            pattern: '^[a-z]{2,3}$'
+          description: Language codes a Super Admin assigned to this translator.
+          example: [am, om]
     StaffEnvelope:
       type: object
       required:
@@ -664,7 +673,7 @@ components:
           example: agent@tenalink.et
         password:
           type: string
-          minLength: 12
+          minLength: 4
           maxLength: 128
           format: password
           example: a-strong-temporary-password
@@ -683,6 +692,14 @@ components:
           example:
             - SUPPORT_AGENT
           description: Granted roles. Must be unique and contain at least one role.
+        translatorLanguages:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            pattern: '^[a-z]{2,3}$'
+          description: Required when roles includes TRANSLATOR; every selected language must be active.
+          example: [am, om]
     StaffUpdateRequest:
       type: object
       additionalProperties: false
@@ -710,6 +727,14 @@ components:
           example:
             - SUPPORT_AGENT
             - TRANSLATOR
+        translatorLanguages:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            pattern: '^[a-z]{2,3}$'
+          description: Replace the translator's assigned active languages. Required if adding the TRANSLATOR role.
+          example: [am, om]
     StaffActiveUpdateRequest:
       type: object
       additionalProperties: false
@@ -728,7 +753,7 @@ components:
       properties:
         password:
           type: string
-          minLength: 12
+          minLength: 4
           maxLength: 128
           format: password
           example: a-strong-temporary-password

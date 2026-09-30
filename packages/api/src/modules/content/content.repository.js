@@ -52,15 +52,17 @@ export class ContentRepository {
     ]);
   }
 
-  async findMany({ skip, take }) {
+  async findMany({ skip, take, categoryId }) {
+    const where = categoryId ? { categoryId } : {};
     return db.$transaction([
       db.content.findMany({
+        where,
         select: CONTENT_SELECTION,
         orderBy: { updatedAt: 'desc' },
         skip,
         take,
       }),
-      db.content.count(),
+      db.content.count({ where }),
     ]);
   }
 

@@ -5,11 +5,17 @@ import StatusBadge from '../components/common/StatusBadge.jsx';
 import { FormField } from '../components/forms/FormField.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { usePaginatedResource } from '../hooks/useApiResource.js';
+import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { ROLE_LABELS } from '../utils/roles.js';
 
 const ROLES = Object.keys(ROLE_LABELS);
-const EMPTY_FORM = { email: '', name: '', password: '', roles: ['CONTENT_MANAGER'] };
+const EMPTY_FORM = {
+  email: '',
+  name: '',
+  password: '',
+  roles: ['CONTENT_MANAGER'],
+  translatorLanguages: [],
+};
 
 export default function Staff() {
   const { staff: currentStaff } = useAuth();
@@ -21,6 +27,8 @@ export default function Staff() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const resource = usePaginatedResource('/staff', { initialPage: 1, limit: 20 });
+  const languagesResource = useApiResource('/languages/admin', { initialValue: [] });
+  const languages = Array.isArray(languagesResource.data) ? languagesResource.data : [];
   const staffItems = resource.data?.items ?? [];
   const pagination = resource.data?.pagination ?? {};
 
@@ -43,6 +51,7 @@ export default function Staff() {
       name: member.name ?? '',
       password: '',
       roles: member.roles ?? [],
+      translatorLanguages: member.translatorLanguages ?? [],
     });
     setError('');
     setFormOpen(true);
@@ -56,6 +65,15 @@ export default function Staff() {
     }));
   }
 
+  function toggleTranslatorLanguage(code) {
+    setForm(current => ({
+      ...current,
+      translatorLanguages: current.translatorLanguages.includes(code)
+        ? current.translatorLanguages.filter(language => language !== code)
+        : [...current.translatorLanguages, code],
+    }));
+  }
+
   async function saveStaff(event) {
     event.preventDefault();
     setBusy(true);
@@ -64,7 +82,12 @@ export default function Staff() {
       if (editing) {
         await apiRequest(`/staff/${editing.id}`, {
           method: 'PUT',
-          body: { email: form.email, name: form.name.trim() || null, roles: form.roles },
+          body: {
+            email: form.email,
+            name: form.name.trim() || null,
+            roles: form.roles,
+            translatorLanguages: form.roles.includes('TRANSLATOR') ? form.translatorLanguages : [],
+          },
         });
       } else {
         const name = form.name.trim();
@@ -74,6 +97,7 @@ export default function Staff() {
             email: form.email,
             ...(name ? { name } : {}),
             roles: form.roles,
+            translatorLanguages: form.roles.includes('TRANSLATOR') ? form.translatorLanguages : [],
             password: form.password,
           },
         });
@@ -302,11 +326,11 @@ export default function Staff() {
                   type="password"
                   autoComplete="new-password"
                   required
-                  minLength={12}
+                  minLength={4}
                   maxLength={128}
                   value={form.password}
                   onChange={event => setForm({ ...form, password: event.target.value })}
-                  hint="Use at least 12 characters. Share this temporary password securely."
+                  hint="Use at least 4 characters. Share this temporary password securely."
                 />
               )}
               <fieldset className="grid gap-2 rounded-lg border border-slate-200 p-4">
@@ -337,6 +361,53 @@ export default function Staff() {
                   </p>
                 )}
               </fieldset>
+              {form.roles.includes('TRANSLATOR') && (
+                <fieldset className="grid gap-2 rounded-lg border border-indigo-100 bg-indigo-50/40 p-4">
+                  <legend className="px-1 text-[11px] font-bold text-slate-700">
+                    Translator languages
+                  </legend>
+                  <p className="m-0 text-[10px] text-slate-500">
+                    The translator can create, edit, and submit translations only in the selected active languages.
+                  </p>
+                  {languagesResource.loading ? (
+                    <p className="m-0 text-[10px] text-slate-500">Loading languages…</p>
+                  ) : languages.length === 0 ? (
+                    <p className="m-0 text-[10px] text-rose-700">
+                      No languages are available. Add and activate a language first.
+                    </p>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {languages.map(language => {
+                        const checked = form.translatorLanguages.includes(language.code);
+                        return (
+                          <label
+                            className={`flex items-center gap-2 text-[11px] ${language.isActive || checked ? 'text-slate-600' : 'text-slate-400'}`}
+                            key={language.code}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={!language.isActive && !checked}
+                              onChange={() => toggleTranslatorLanguage(language.code)}
+                            />
+                            {language.name} ({language.code}){!language.isActive ? ' — inactive' : ''}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {form.translatorLanguages.length === 0 && (
+                    <p className="m-0 text-[10px] text-rose-700">
+                      Select at least one language for this translator.
+                    </p>
+                  )}
+                  {languagesResource.error && (
+                    <p className="m-0 text-[10px] text-rose-700" role="alert">
+                      Could not load languages: {languagesResource.error.message}
+                    </p>
+                  )}
+                </fieldset>
+              )}
               {error && (
                 <p className="m-0 text-xs text-rose-700" role="alert">
                   {error}
@@ -354,7 +425,11 @@ export default function Staff() {
                 <button
                   className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50"
                   type="submit"
-                  disabled={busy || form.roles.length === 0}
+                  disabled={
+                    busy ||
+                    form.roles.length === 0 ||
+                    (form.roles.includes('TRANSLATOR') && form.translatorLanguages.length === 0)
+                  }
                 >
                   {busy ? 'Saving…' : editing ? 'Save changes' : 'Create account'}
                 </button>
@@ -394,13 +469,13 @@ export default function Staff() {
                 type="password"
                 autoComplete="new-password"
                 required
-                minLength={12}
+                minLength={4}
                 maxLength={128}
                 value={password}
                 onChange={event => setPassword(event.target.value)}
               />
               <p className="m-0 text-[10px] text-slate-500">
-                At least 12 characters. The staff member will need to sign in again.
+                At least 4 characters. The staff member will need to sign in again.
               </p>
               {error && (
                 <p className="m-0 text-xs text-rose-700" role="alert">
