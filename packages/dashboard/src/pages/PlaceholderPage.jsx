@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import BackIcon from '../components/common/BackIcon.jsx';
 
 const PAGE_DETAILS = {
   content: ['Content library', 'Create, review, and publish trusted health information.'],
@@ -26,9 +27,10 @@ export default function PlaceholderPage() {
       </div>
       <Link
         to="/"
-        className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline"
+        className="mt-3 inline-flex h-9 w-9 items-center justify-center rounded-full text-brand-700 hover:bg-slate-100"
+        aria-label="Back to overview"
       >
-        ← Back to overview
+        <BackIcon />
       </Link>
     </section>
   );

@@ -63,8 +63,11 @@ export class ContentRepository {
     ]);
   }
 
-  async findMany({ skip, take, categoryId }) {
-    const where = categoryId ? { categoryId } : {};
+  async findMany({ skip, take, categoryId, contentType }) {
+    const where = {
+      ...(categoryId ? { categoryId } : {}),
+      ...(contentType ? { contentType } : {}),
+    };
     return db.$transaction([
       db.content.findMany({
         where,

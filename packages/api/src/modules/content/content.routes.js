@@ -98,12 +98,19 @@ contentRouter.get(
  *       Admin listing of every content item regardless of status, most recently
  *       updated first, each with its category reference and all translations.
  *       An optional categoryId scopes the result to a leaf topic for translation
- *       work from that category's detail page.
+ *       work from that category's detail page. An optional contentType filters
+ *       to ARTICLE or INTRODUCTION records.
  *       Requires CONTENT_MANAGER, HEALTH_REVIEWER, TRANSLATOR or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:
  *       - $ref: '#/components/parameters/CategoryIdQueryParam'
+ *       - name: contentType
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [ARTICLE, INTRODUCTION]
  *       - $ref: '#/components/parameters/PageParam'
  *       - $ref: '#/components/parameters/LimitParam'
  *     responses:

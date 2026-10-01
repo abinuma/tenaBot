@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import BackIcon from '../components/common/BackIcon.jsx';
 
 export default function Forbidden() {
   return (
@@ -14,10 +15,11 @@ export default function Forbidden() {
           Your staff permissions don’t include this workspace area.
         </p>
         <Link
-          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
+          className="mt-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white hover:bg-brand-700"
           to="/"
+          aria-label="Back to overview"
         >
-          Return to overview
+          <BackIcon />
         </Link>
       </section>
     </main>

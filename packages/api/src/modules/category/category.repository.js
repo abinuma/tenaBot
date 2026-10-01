@@ -6,6 +6,7 @@ const TRANSLATION_SELECTION = Object.freeze({
   name: true,
   heading: true,
   description: true,
+  submissionConfirmation: true,
   createdAt: true,
   updatedAt: true,
 });
@@ -49,7 +50,7 @@ export class CategoryRepository {
         targetReligions: true,
         translations: {
           where: { langCode },
-          select: { name: true, heading: true, description: true },
+          select: { name: true, heading: true, description: true, submissionConfirmation: true },
         },
       },
       orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }, { id: 'asc' }],

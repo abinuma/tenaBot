@@ -43,6 +43,7 @@ export function startQuestionIdeaFlow(ctx, actionCategory, langCode = resolveCha
     botFlow: 'topicQuestionIdea',
     topicQuestionCategoryId: actionCategory.id,
     topicQuestionName: topicName,
+    topicQuestionConfirmation: actionCategory.submissionConfirmation ?? null,
   });
   return ctx.reply(t(langCode, 'question.ideaPrompt'), topicQuestionKeyboard(langCode));
 }
@@ -90,6 +91,7 @@ export function registerQuestionHandlers(bot, { healthDisclaimer }) {
         botFlow: null,
         topicQuestionCategoryId: null,
         topicQuestionName: null,
+        topicQuestionConfirmation: null,
       });
       return ctx.reply(t(resolveChatLanguage(ctx), 'question.cancelled'));
     })
@@ -102,6 +104,7 @@ export function registerQuestionHandlers(bot, { healthDisclaimer }) {
       profileDraft: null,
       topicQuestionCategoryId: null,
       topicQuestionName: null,
+      topicQuestionConfirmation: null,
     });
     return ctx.reply(formatRequestCancelledMessage(resolveChatLanguage(ctx), flow));
   });
@@ -136,13 +139,15 @@ export function registerQuestionHandlers(bot, { healthDisclaimer }) {
         ...(flow === 'topicQuestionIdea' ? { categoryId: session.topicQuestionCategoryId } : {}),
       });
       const topicName = session.topicQuestionName;
+      const confirmation = session.topicQuestionConfirmation?.trim();
       updateChatSession(ctx.chat.id, {
         botFlow: null,
         topicQuestionCategoryId: null,
         topicQuestionName: null,
+        topicQuestionConfirmation: null,
       });
       return ctx.reply(flow === 'topicQuestionIdea'
-        ? t(langCode, 'question.ideaSubmitted', { topic: topicName })
+        ? confirmation ?? t(langCode, 'question.ideaSubmitted', { topic: topicName })
         : t(langCode, 'question.submitted'));
     })
   );

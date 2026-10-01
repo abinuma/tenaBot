@@ -47,6 +47,15 @@ export class CategoryService {
   }
 
   async create(data, actorId) {
+    if (data.actionType === 'QUESTION_SUBMISSION') {
+      data.translations.forEach((item, index) => {
+        if (!item.submissionConfirmation?.trim()) {
+          throw new ValidationError('Add a submission confirmation message for each language.', [
+            { field: `translations.${index}.submissionConfirmation`, message: 'Enter the message shown after a question or idea is submitted.' },
+          ]);
+        }
+      });
+    }
     let parent = null;
     if (data.parentCategoryId) {
       parent = await this.requireCategory(data.parentCategoryId);
@@ -103,6 +112,13 @@ export class CategoryService {
   async update(id, data, actorId) {
     const existing = await this.requireCategory(id);
     const requestedActionType = data.actionType ?? existing.actionType;
+    if (requestedActionType === 'QUESTION_SUBMISSION'
+      && existing.actionType !== 'QUESTION_SUBMISSION'
+      && !existing.translations?.some(item => item.submissionConfirmation?.trim())) {
+      throw new ValidationError('Add a submission confirmation message before enabling this option.', [
+        { field: 'submissionConfirmation', message: 'Enter the message shown after a question or idea is submitted.' },
+      ]);
+    }
     if (requestedActionType !== 'TOPIC') {
       if (await categoryRepository.hasSubcategories(id)) {
         throw new ConflictError('A topic with child topics cannot be changed to a special action.');
@@ -203,7 +219,12 @@ export class CategoryService {
 
   async createTranslation(id, data, staff) {
     await this.requireTranslatorLanguage(staff, data.langCode);
-    await this.requireCategory(id);
+    const category = await this.requireCategory(id);
+    if (category.actionType === 'QUESTION_SUBMISSION' && !data.submissionConfirmation?.trim()) {
+      throw new ValidationError('Add a submission confirmation message for this language.', [
+        { field: 'submissionConfirmation', message: 'Enter the message shown after a question or idea is submitted.' },
+      ]);
+    }
     await this.requireActiveLanguage(data.langCode);
     try {
       const translation = await categoryRepository.createTranslation(id, data);
@@ -221,7 +242,14 @@ export class CategoryService {
 
   async updateTranslation(id, langCode, data, staff) {
     await this.requireTranslatorLanguage(staff, langCode);
-    await this.requireCategory(id);
+    const category = await this.requireCategory(id);
+    if (category.actionType === 'QUESTION_SUBMISSION'
+      && Object.hasOwn(data, 'submissionConfirmation')
+      && !data.submissionConfirmation?.trim()) {
+      throw new ValidationError('Add a submission confirmation message for this language.', [
+        { field: 'submissionConfirmation', message: 'Enter the message shown after a question or idea is submitted.' },
+      ]);
+    }
     try {
       const translation = await categoryRepository.updateTranslation(id, langCode, data);
       await auditService.log(staff.id, 'CATEGORY_TRANSLATION_UPDATED', 'Category', id, {

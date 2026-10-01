@@ -214,6 +214,7 @@ model CategoryTranslation {
   name        String
   heading     String?
   description String?
+  submissionConfirmation String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

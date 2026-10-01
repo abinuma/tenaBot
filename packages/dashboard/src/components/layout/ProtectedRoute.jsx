@@ -12,7 +12,13 @@ export default function ProtectedRoute({ roles = [] }) {
         className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top_right,_#e3f2ed,_transparent_50%),_#f5f7fb] p-6"
         aria-live="polite"
       >
-        <p className="text-sm text-slate-500">Restoring your staff session…</p>
+        <p className="flex items-center gap-3 text-sm text-slate-500" role="status">
+          <span
+            className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600"
+            aria-hidden="true"
+          />
+          Restoring your staff session…
+        </p>
       </main>
     );
   if (!isAuthenticated) {

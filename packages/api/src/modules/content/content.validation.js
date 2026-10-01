@@ -37,7 +37,11 @@ export const getPublishedContentSchema = z
     path: ['categoryId'],
   });
 
-export const listContentSchema = z.object({ categoryId: z.string().uuid().optional(), ...pagination }).strict();
+export const listContentSchema = z.object({
+  categoryId: z.string().uuid().optional(),
+  contentType: z.enum(['ARTICLE', 'INTRODUCTION']).optional(),
+  ...pagination,
+}).strict();
 
 export const createContentSchema = z
   .object({

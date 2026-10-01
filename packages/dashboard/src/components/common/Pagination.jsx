@@ -1,3 +1,5 @@
+import BackIcon from './BackIcon.jsx';
+
 export default function Pagination({
   page,
   limit,
@@ -29,7 +31,7 @@ export default function Pagination({
           disabled={page <= 1}
           aria-label="Previous page"
         >
-          ← <span>Previous</span>
+          <BackIcon className="mx-1 h-4 w-4" />
         </button>
         <span className="min-w-10 text-center text-slate-600">
           {page} / {pages}

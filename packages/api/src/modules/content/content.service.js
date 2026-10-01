@@ -51,6 +51,7 @@ export class ContentService {
     const [content, total] = await contentRepository.findMany({
       ...pagination,
       categoryId: query.categoryId,
+      contentType: query.contentType,
     });
     return { content, pagination: { page: pagination.page, limit: pagination.limit, total } };
   }

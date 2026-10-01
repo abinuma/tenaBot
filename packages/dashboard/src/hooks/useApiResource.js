@@ -36,7 +36,7 @@ export function useApiResource(path, { enabled = true, initialValue = null } = {
     };
   }, [enabled, reload]);
 
-  return { data, error, loading, reload };
+  return { data, setData, error, loading, reload };
 }
 
 export function usePaginatedResource(path, { initialPage = 1, limit = 20, enabled = true } = {}) {
