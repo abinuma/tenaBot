@@ -16,6 +16,7 @@ export default {
     devReset: '🧪 መገለጫን ዳግም አስጀምር',
     back: '⬅ ተመለስ',
     home: '🏠 ዋና ማውጫ',
+    rootTopics: '🏠 ወደ ዋና ርዕሶች ይሂዱ',
     next: '➡️ ቀጣይ',
     more: '▶ ቪዲዮ ይመልከቱ',
 
@@ -55,6 +56,8 @@ export default {
     topicsMoved: 'ይዘቶቹ ተዛውረዋል። አሁን ያለውን ዝርዝር እየከፈትነው ነው…',
     navigationMoved: 'ቅንብሮችዎ ተቀይረዋል፤ በዚህ መንገድ ላይ አሁንም የሚገኘውን ቅርብ ርዕስ ከፍተናል።',
     navigationReturnedToRoots: 'ቅንብሮችዎ ተቀይረዋል፤ በዚህ መንገድ ላይ የሚገኝ ርዕስ የለም። ዋና ርዕሶችን እያሳየን ነው።',
+    oldTopicUnavailable: 'በ{lang} ውስጥ ለዚህ ርዕስ የሚገኝ ንዑስ ርዕስ ወይም ጽሑፍ የለም። ከዚህ በታች ወዳለው {topic} መሄድ ይፈልጋሉ?',
+    oldTopicUnavailableNoDescendant: 'በ{lang} ውስጥ ከ{topic} በታች የሚገኝ ንዑስ ርዕስ ወይም ጽሑፍ የለም።',
   },
 
   menu: {

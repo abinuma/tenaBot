@@ -2,7 +2,7 @@ import { Markup } from 'telegraf';
 import config from '../config.js';
 import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
-import { resolveChatLanguage } from '../session/chatSession.js';
+import { getChatSession, resolveChatLanguage } from '../session/chatSession.js';
 import { APP_DOWNLOAD_PATTERN } from '../utils/constants.js';
 
 export function showAppDownloadOptions(ctx, langOverride) {
@@ -22,7 +22,13 @@ export function registerAppDownloadHandler(bot) {
     APP_DOWNLOAD_PATTERN,
     withFriendlyErrors(async ctx => {
       await ctx.answerCbQuery();
-      return showAppDownloadOptions(ctx, ctx.match[1]);
+      const callbackLanguage = ctx.match[1];
+      const currentLanguage = resolveChatLanguage(ctx);
+      const override = getChatSession(ctx.chat?.id)?.browsingLanguageOverride;
+      const langCode = callbackLanguage === currentLanguage || callbackLanguage === override
+        ? callbackLanguage
+        : currentLanguage;
+      return showAppDownloadOptions(ctx, langCode);
     })
   );
 }

@@ -8,6 +8,8 @@ import {
   contentItemCallback,
   mainMenuCallback,
   appDownloadCallback,
+  fallbackCategoriesCallback,
+  fallbackCategoryCallback,
 } from '../utils/callbackData.js';
 
 const homeButton = langCode => Markup.button.callback(t(langCode, 'buttons.home'), mainMenuCallback());
@@ -108,8 +110,8 @@ export function buildContentItemKeyboard({ mediaUrl, categoryId, langCode }) {
  */
 export function buildMissingTranslationKeyboard({ categoryId, parentCategoryId, langCode }) {
   const yesAction = categoryId
-    ? categoryCallback(categoryId, FALLBACK_LANGUAGE)
-    : categoriesCallback(FALLBACK_LANGUAGE);
+    ? fallbackCategoryCallback(categoryId, FALLBACK_LANGUAGE)
+    : fallbackCategoriesCallback(FALLBACK_LANGUAGE);
 
   return Markup.inlineKeyboard([
     [
@@ -130,9 +132,25 @@ export function buildMissingTranslationKeyboard({ categoryId, parentCategoryId, 
   ]);
 }
 
+export function buildNearestTopicKeyboard(category, langCode) {
+  const rows = [];
+  if (category) {
+    const topicAction = category.actionType === 'APP_DOWNLOAD'
+      ? appDownloadCallback(langCode)
+      : categoryCallback(category.id, langCode);
+    rows.push([Markup.button.callback(truncateLabel(category.name), topicAction)]);
+  }
+  rows.push([Markup.button.callback(
+    t(langCode, 'buttons.rootTopics'),
+    categoriesCallback(langCode)
+  )]);
+  return Markup.inlineKeyboard(rows);
+}
+
 export default {
   buildCategoryKeyboard,
   buildContentListKeyboard,
   buildContentItemKeyboard,
   buildMissingTranslationKeyboard,
+  buildNearestTopicKeyboard,
 };

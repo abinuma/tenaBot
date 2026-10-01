@@ -20,6 +20,7 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
       currentCategoryId: null,
       categoryId: null,
       contentById: {},
+      browsingLanguageOverride: null,
     });
 
     // A returning user already has a stored preference, so they are greeted in their own

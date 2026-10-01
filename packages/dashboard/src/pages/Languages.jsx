@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import DataTable from '../components/common/DataTable.jsx';
-import StatusBadge from '../components/common/StatusBadge.jsx';
 import { FormField } from '../components/forms/FormField.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource } from '../hooks/useApiResource.js';
@@ -85,8 +84,7 @@ export default function Languages() {
 
   const columns = [
     { key: 'code', label: 'Language code', render: language => <span className="font-mono text-xs font-bold">{language.code}</span> },
-    { key: 'name', label: 'Name' },
-    { key: 'isActive', label: 'Availability', render: language => <StatusBadge status={language.isActive ? 'ACTIVE' : 'INACTIVE'} /> },
+    { key: 'name', label: 'Display name' },
     ...(canManage ? [{
       key: 'actions', label: 'Actions', render: language => (
         <div className="flex flex-wrap gap-2">
@@ -110,13 +108,13 @@ export default function Languages() {
         <article className="rounded-xl border border-slate-200 bg-white p-4"><p className="m-0 text-[10px] font-semibold text-slate-500">Currently active</p><strong className="mt-2 block font-serif text-3xl font-semibold text-brand-700">{resource.loading ? '…' : activeCount}</strong></article>
       </section>
       {error && <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert">{error}</p>}
-      {canManage && <form className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4" onSubmit={saveLanguage}>
+      {canManage && <form className="grid min-w-0 grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={saveLanguage}>
         <FormField id="language-code" label="Language code" hint="ISO 639-1 or 639-3 code">
-          <input className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs" id="language-code" required maxLength={3} pattern="[A-Za-z]{2,3}" value={form.code} onChange={event => setForm({ ...form, code: event.target.value.toLowerCase() })} />
+          <input className="min-h-10 w-full min-w-0 rounded-lg border border-slate-200 px-3 text-xs" id="language-code" required maxLength={3} pattern="[A-Za-z]{2,3}" value={form.code} onChange={event => setForm({ ...form, code: event.target.value.toLowerCase() })} />
         </FormField>
-        <FormField id="language-name" label="Display name"><input className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs" id="language-name" required maxLength={100} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></FormField>
-        <label className="flex items-center gap-2 self-center text-xs font-medium text-slate-700"><input type="checkbox" checked={form.isActive} onChange={event => setForm({ ...form, isActive: event.target.checked })} />Active in bot</label>
-        <div className="flex items-center gap-2">{editing && <button type="button" className="rounded-lg border px-3 py-2 text-xs" onClick={resetForm}>Cancel</button>}<button className="rounded-lg bg-brand-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50" disabled={busy}>{editing ? 'Save changes' : 'Add language'}</button></div>
+        <FormField id="language-name" label="Display name"><input className="min-h-10 w-full min-w-0 rounded-lg border border-slate-200 px-3 text-xs" id="language-name" required maxLength={100} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></FormField>
+        <label className="flex min-h-10 items-center gap-2 self-end text-xs font-medium text-slate-700"><input type="checkbox" checked={form.isActive} onChange={event => setForm({ ...form, isActive: event.target.checked })} />Active in bot</label>
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">{editing && <button type="button" className="rounded-lg border px-3 py-2 text-xs" onClick={resetForm}>Cancel</button>}<button className="rounded-lg bg-brand-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50" disabled={busy}>{editing ? 'Save changes' : 'Add language'}</button></div>
       </form>}
       <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2 className="m-0 font-serif text-lg font-medium text-slate-700">Language directory</h2><p className="mb-0 mt-1 text-[10px] text-slate-400">Only active languages appear as choices for new users.</p></div><input className="min-h-10 min-w-48 rounded-lg border border-slate-200 px-3 text-xs" aria-label="Search languages" placeholder="Search name or code" value={query} onChange={event => setQuery(event.target.value)} /></div>

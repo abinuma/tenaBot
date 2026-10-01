@@ -28,6 +28,8 @@ export const CALLBACK = Object.freeze({
   appDownload: 'getapp',
   categories: 'cats',
   category: 'cat',
+  fallbackCategories: 'catsfb',
+  fallbackCategory: 'catfb',
   categoryPage: 'catpage',
   contentItem: 'item',
 });
@@ -38,6 +40,8 @@ export const LANGUAGE_CODE = '[a-z]{2,3}';
 export const LANGUAGES_PATTERN = new RegExp(`^${CALLBACK.setLanguage}_(${LANGUAGE_CODE})$`);
 export const CATEGORIES_PATTERN = new RegExp(`^${CALLBACK.categories}_(${LANGUAGE_CODE})$`);
 export const CATEGORY_PATTERN = new RegExp(`^${CALLBACK.category}_(${UUID})_(${LANGUAGE_CODE})$`);
+export const FALLBACK_CATEGORIES_PATTERN = new RegExp(`^${CALLBACK.fallbackCategories}_(${LANGUAGE_CODE})$`);
+export const FALLBACK_CATEGORY_PATTERN = new RegExp(`^${CALLBACK.fallbackCategory}_(${UUID})_(${LANGUAGE_CODE})$`);
 export const CATEGORY_PAGE_PATTERN = new RegExp(
   `^${CALLBACK.categoryPage}_(${UUID})_(${LANGUAGE_CODE})_(\\d{1,3})$`
 );

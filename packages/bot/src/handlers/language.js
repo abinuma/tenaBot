@@ -58,7 +58,14 @@ export function registerLanguageHandlers(bot) {
       const user = await apiClient.registerUser(ctx.state.telegramChatId, langCode);
       ctx.state.user = user;
       updateCachedUser(user);
-      updateChatSession(ctx.chat?.id, { language: langCode });
+      updateChatSession(ctx.chat?.id, {
+        language: langCode,
+        browsingLanguageOverride: null,
+        contentById: {},
+        categoryId: null,
+        topicName: null,
+        contentPage: null,
+      });
 
       // The confirmation is shown in the language that was just chosen, which is what
       // makes the switch feel immediate.

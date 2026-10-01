@@ -5,6 +5,7 @@ import {
   buildContentItemKeyboard,
   buildContentListKeyboard,
   buildMissingTranslationKeyboard,
+  buildNearestTopicKeyboard,
 } from '../keyboards/navigation.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 import { buttonPattern, t } from '../i18n/index.js';
@@ -14,6 +15,8 @@ import {
   CATEGORIES_PATTERN,
   CATEGORY_PAGE_PATTERN,
   CATEGORY_PATTERN,
+  FALLBACK_CATEGORIES_PATTERN,
+  FALLBACK_CATEGORY_PATTERN,
   CONTENT_ITEM_PATTERN,
   CONTENT_PAGE_SIZE,
   DEFAULT_LANGUAGE,
@@ -76,6 +79,73 @@ async function listIntroductoryContent(query) {
     log.warn({ err: error, categoryId: query.categoryId }, 'Could not load introductory content; continuing topic navigation');
     return [];
   }
+}
+
+function nearestAvailableDescendant(ctx, categories, categoryId) {
+  const parentById = new Map();
+  for (const parentMap of Object.values(sessionOf(ctx).topicParents ?? {})) {
+    for (const [id, parentId] of Object.entries(parentMap ?? {})) parentById.set(id, parentId);
+  }
+  for (const category of categories) parentById.set(category.id, category.parentCategoryId ?? null);
+
+  const availableById = new Map(categories.map(category => [category.id, category]));
+  const visited = new Set([categoryId]);
+  let frontier = [categoryId];
+  while (frontier.length) {
+    const next = [];
+    for (const [id, parentId] of parentById) {
+      if (parentId && frontier.includes(parentId) && !visited.has(id)) {
+        visited.add(id);
+        next.push(id);
+      }
+    }
+    const available = next.map(id => availableById.get(id)).filter(Boolean);
+    if (available.length) return available[0];
+    frontier = next;
+  }
+  return null;
+}
+
+function rememberedTopicName(ctx, categoryId) {
+  for (const names of Object.values(sessionOf(ctx).topicNames ?? {})) {
+    if (names?.[categoryId]) return names[categoryId];
+  }
+  return categoryId;
+}
+
+async function showUnavailableOldTopic(ctx, categoryId, langCode, categories) {
+  const nearest = nearestAvailableDescendant(ctx, categories, categoryId);
+  updateChatSession(ctx.chat?.id, {
+    contentById: {},
+    categoryId: null,
+    topicName: null,
+    contentPage: null,
+  });
+  if (!nearest) {
+    return ctx.reply(t(langCode, 'content.oldTopicUnavailableNoDescendant', {
+      lang: escapeHtml(await getLanguageName(langCode)),
+      topic: escapeHtml(rememberedTopicName(ctx, categoryId)),
+    }), buildNearestTopicKeyboard(null, langCode));
+  }
+
+  return ctx.reply(t(langCode, 'content.oldTopicUnavailable', {
+    lang: escapeHtml(await getLanguageName(langCode)),
+    topic: escapeHtml(nearest.name),
+  }), {
+    parse_mode: 'HTML',
+    ...buildNearestTopicKeyboard(nearest, langCode),
+  });
+}
+
+function languageForCategoryButton(ctx, callbackLanguage, explicitFallback = false) {
+  const currentLanguage = resolveChatLanguage(ctx);
+  if (explicitFallback) {
+    updateChatSession(ctx.chat?.id, { browsingLanguageOverride: callbackLanguage });
+    return { langCode: callbackLanguage, stale: false };
+  }
+  const override = sessionOf(ctx).browsingLanguageOverride;
+  if (override && callbackLanguage === override) return { langCode: override, stale: false };
+  return { langCode: currentLanguage, stale: callbackLanguage !== currentLanguage };
 }
 
 /** Topic names only come with the topic list, so they are cached per chat. */
@@ -151,11 +221,12 @@ export async function showTopicList(ctx, langOverride) {
   });
 }
 
-async function showCategoryOrContent(ctx, categoryId, langCode) {
+async function showCategoryOrContent(ctx, categoryId, langCode, { staleButton = false, page = 1 } = {}) {
   const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
   rememberTopicNames(ctx, langCode, categories);
   const category = categories.find(item => item.id === categoryId);
   if (!category) {
+    if (staleButton) return showUnavailableOldTopic(ctx, categoryId, langCode, categories);
     if (await refreshCategoryLocation(ctx, resolveChatLanguage(ctx))) return;
     return showTopicList(ctx, langCode);
   }
@@ -163,7 +234,7 @@ async function showCategoryOrContent(ctx, categoryId, langCode) {
   if (category.actionType === 'APP_DOWNLOAD') return showAppDownloadOptions(ctx, langCode);
   if (category.actionType === 'QUESTION_SUBMISSION') return startQuestionIdeaFlow(ctx, category, langCode);
   const children = categories.filter(item => item.parentCategoryId === categoryId);
-  if (children.length === 0) return showTopicContent(ctx, categoryId, langCode, 1);
+  if (children.length === 0) return showTopicContent(ctx, categoryId, langCode, page, { staleButton });
 
   const introductoryContent = await listIntroductoryContent({
     categoryId,
@@ -191,7 +262,7 @@ async function showCategoryOrContent(ctx, categoryId, langCode) {
 }
 
 /** Topic → published articles in the requested language, one page at a time. */
-export async function showTopicContent(ctx, categoryId, langOverride, page = 1) {
+export async function showTopicContent(ctx, categoryId, langOverride, page = 1, { staleButton = false } = {}) {
   const langCode = resolveChatLanguage(ctx, langOverride);
   const { content, pagination } = await apiClient.listPublishedContent({
     categoryId,
@@ -211,7 +282,14 @@ export async function showTopicContent(ctx, categoryId, langOverride, page = 1) 
   });
 
   const parentCategoryId = sessionOf(ctx).topicParents?.[langCode]?.[categoryId] ?? null;
-  if (content.length === 0) return showMissingTranslation(ctx, langCode, { categoryId, topicName });
+  if (content.length === 0) {
+    if (staleButton) {
+      const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
+      rememberTopicNames(ctx, langCode, categories);
+      return showUnavailableOldTopic(ctx, categoryId, langCode, categories);
+    }
+    return showMissingTranslation(ctx, langCode, { categoryId, topicName });
+  }
   if (content.length === 1 && (pagination?.total ?? 1) === 1) {
     return showContentItem(ctx, content[0].id);
   }
@@ -292,6 +370,16 @@ export function showMainMenu(ctx) {
   return ctx.reply(formatMainMenuMessage(langCode), buildPersistentKeyboard(langCode));
 }
 
+async function handleCategoryButton(ctx, categoryId, callbackLanguage, { explicitFallback = false, page = 1 } = {}) {
+  await answerQuietly(ctx);
+  if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
+  const selection = languageForCategoryButton(ctx, callbackLanguage, explicitFallback);
+  return showCategoryOrContent(ctx, categoryId, selection.langCode, {
+    staleButton: selection.stale,
+    page,
+  });
+}
+
 export function registerContentHandlers(bot) {
   registerCategoryLocationRenderer((ctx, categoryId, langCode) =>
     categoryId ? showCategoryOrContent(ctx, categoryId, langCode) : showTopicList(ctx, langCode)
@@ -318,9 +406,21 @@ export function registerContentHandlers(bot) {
   bot.action(
     CATEGORIES_PATTERN,
     withFriendlyErrors(async ctx => {
+      const [, callbackLanguage] = ctx.match;
+      await answerQuietly(ctx);
+      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
+      const { langCode } = languageForCategoryButton(ctx, callbackLanguage);
+      return showTopicList(ctx, langCode);
+    })
+  );
+
+  bot.action(
+    FALLBACK_CATEGORIES_PATTERN,
+    withFriendlyErrors(async ctx => {
       const [, langCode] = ctx.match;
       await answerQuietly(ctx);
       if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
+      languageForCategoryButton(ctx, langCode, true);
       return showTopicList(ctx, langCode);
     })
   );
@@ -329,9 +429,15 @@ export function registerContentHandlers(bot) {
     CATEGORY_PATTERN,
     withFriendlyErrors(async ctx => {
       const [, categoryId, langCode] = ctx.match;
-      await answerQuietly(ctx);
-      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
-      return showCategoryOrContent(ctx, categoryId, langCode);
+      return handleCategoryButton(ctx, categoryId, langCode);
+    })
+  );
+
+  bot.action(
+    FALLBACK_CATEGORY_PATTERN,
+    withFriendlyErrors(async ctx => {
+      const [, categoryId, langCode] = ctx.match;
+      return handleCategoryButton(ctx, categoryId, langCode, { explicitFallback: true });
     })
   );
 
@@ -339,23 +445,7 @@ export function registerContentHandlers(bot) {
     CATEGORY_PAGE_PATTERN,
     withFriendlyErrors(async ctx => {
       const [, categoryId, langCode, page] = ctx.match;
-      await answerQuietly(ctx);
-      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
-      const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
-      const category = categories.find(item => item.id === categoryId);
-      if (!category) {
-        if (await refreshCategoryLocation(ctx, resolveChatLanguage(ctx))) return;
-        return showTopicList(ctx, langCode);
-      }
-      rememberTopicNames(ctx, langCode, categories);
-      rememberCategoryLocation(ctx, categories, categoryId);
-      if (category.actionType === 'APP_DOWNLOAD') {
-        return showAppDownloadOptions(ctx, langCode);
-      }
-      if (category.actionType === 'QUESTION_SUBMISSION') {
-        return startQuestionIdeaFlow(ctx, category, langCode);
-      }
-      return showTopicContent(ctx, categoryId, langCode, Number(page));
+      return handleCategoryButton(ctx, categoryId, langCode, { page: Number(page) });
     })
   );
 

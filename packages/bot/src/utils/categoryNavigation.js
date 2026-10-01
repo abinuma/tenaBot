@@ -79,6 +79,13 @@ export function rememberCategoryLocation(ctx, categories, categoryId) {
 
 /** Re-evaluate the active point and then its visited ancestors after a preference change. */
 export async function refreshCategoryLocation(ctx, langCode) {
+  updateChatSession(ctx.chat?.id, {
+    browsingLanguageOverride: null,
+    contentById: {},
+    categoryId: null,
+    topicName: null,
+    contentPage: null,
+  });
   const path = categoryNavigationPath(ctx);
   if (path.length === 0) return false;
 
@@ -93,12 +100,6 @@ export async function refreshCategoryLocation(ctx, langCode) {
 
   // Article callbacks from the old profile or language must no longer read from
   // the previous list's in-memory cache.
-  updateChatSession(ctx.chat?.id, {
-    contentById: {},
-    categoryId: null,
-    topicName: null,
-    contentPage: null,
-  });
   if (matchIndex >= 0) {
     const nearestCategoryId = path[matchIndex];
     const moved = nearestCategoryId !== path.at(-1);

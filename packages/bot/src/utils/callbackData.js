@@ -15,8 +15,11 @@ export const setLanguageCallback = langCode => build(CALLBACK.setLanguage, langC
 export const mainMenuCallback = () => CALLBACK.mainMenu;
 export const appDownloadCallback = langCode => build(CALLBACK.appDownload, langCode);
 export const categoriesCallback = langCode => build(CALLBACK.categories, langCode);
+export const fallbackCategoriesCallback = langCode => build(CALLBACK.fallbackCategories, langCode);
 export const categoryCallback = (categoryId, langCode) =>
   build(CALLBACK.category, categoryId, langCode);
+export const fallbackCategoryCallback = (categoryId, langCode) =>
+  build(CALLBACK.fallbackCategory, categoryId, langCode);
 export const categoryPageCallback = (categoryId, langCode, page) =>
   build(CALLBACK.categoryPage, categoryId, langCode, String(page));
 export const contentItemCallback = contentId => build(CALLBACK.contentItem, contentId);

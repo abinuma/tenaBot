@@ -966,9 +966,20 @@ export default function Categories() {
       },
     }] : []),
     {
-      key: 'isActive',
-      label: 'Status',
-      render: category => <StatusBadge status={category.isActive ? 'ACTIVE' : 'INACTIVE'} />,
+      key: 'actions',
+      label: 'Action',
+      align: 'right',
+      render: category => canManageCategories ? (
+        <button
+          className={`rounded-lg border px-2.5 py-1.5 text-[10px] font-bold disabled:cursor-wait disabled:opacity-50 ${category.isActive ? 'border-rose-200 text-rose-700 hover:bg-rose-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'}`}
+          type="button"
+          disabled={busy}
+          aria-label={`${category.isActive ? 'Deactivate' : 'Activate'} ${categoryLabel(category)}`}
+          onClick={() => toggleActive(category)}
+        >
+          {category.isActive ? 'Deactivate' : 'Activate'}
+        </button>
+      ) : <StatusBadge status={category.isActive ? 'ACTIVE' : 'INACTIVE'} />,
     },
   ];
 
@@ -1158,7 +1169,6 @@ export default function Categories() {
         {isScopedTranslator && selectedSourceTranslation && <button className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50" type="button" disabled={busy || !effectiveTargetLanguageCode} onClick={() => startAddingTranslation(selectedCategory)}>{selectedCategory.translations.some(item => item.langCode === effectiveTargetLanguageCode) ? `Edit ${effectiveTargetLanguageCode.toUpperCase()} translation` : `Add ${effectiveTargetLanguageCode.toUpperCase()} translation`}</button>}
         {isScopedTranslator && !selectedSourceTranslation && <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">This topic has no {effectiveSourceLanguageCode.toUpperCase()} source translation, so there is no source text to translate here.</p>}
         {canManageCategories && <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50" type="button" onClick={() => startAddingTranslation(selectedCategory)}>Add language</button>}
-        {canManageCategories && <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50" type="button" disabled={busy} onClick={() => toggleActive(selectedCategory)}>{selectedCategory.isActive ? 'Deactivate' : 'Activate'}</button>}
         {canManageCategories && <button className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50" type="button" disabled={busy} onClick={() => deleteCategory(selectedCategory)}>Delete topic</button>}
       </section>}
 

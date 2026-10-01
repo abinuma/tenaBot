@@ -22,6 +22,7 @@ export default {
     devReset: '🧪 Reset Profile / Start Fresh',
     back: '⬅ Back',
     home: '🏠 Main Menu',
+    rootTopics: '🏠 Go to main topics',
     next: '➡️ Next',
     more: '▶ Watch Video',
 
@@ -63,6 +64,8 @@ export default {
     topicsMoved: 'The topics have moved. Opening the current list…',
     navigationMoved: 'Your settings changed, so I moved to the nearest topic still available on this path.',
     navigationReturnedToRoots: 'Your settings changed, and none of the topics on this path are available now. Showing the root topics.',
+    oldTopicUnavailable: 'This topic has no available child topics or article in {lang}. Would you like to explore {topic} below it?',
+    oldTopicUnavailableNoDescendant: 'There are no child topics or articles available in {lang} for {topic}.',
   },
 
   menu: {
