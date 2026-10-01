@@ -29,6 +29,7 @@ import { replySequentially } from '../utils/telegram.js';
 import { createLogger } from '../utils/logger.js';
 import { profileComplete, startProfileSetup } from './profile.js';
 import { showAppDownloadOptions } from './appDownload.js';
+import { startQuestionIdeaFlow } from './question.js';
 
 const log = createLogger('content');
 import {
@@ -160,6 +161,7 @@ async function showCategoryOrContent(ctx, categoryId, langCode) {
   }
   rememberCategoryLocation(ctx, categories, categoryId);
   if (category.actionType === 'APP_DOWNLOAD') return showAppDownloadOptions(ctx, langCode);
+  if (category.actionType === 'QUESTION_SUBMISSION') return startQuestionIdeaFlow(ctx, category, langCode);
   const children = categories.filter(item => item.parentCategoryId === categoryId);
   if (children.length === 0) return showTopicContent(ctx, categoryId, langCode, 1);
 
@@ -210,6 +212,9 @@ export async function showTopicContent(ctx, categoryId, langOverride, page = 1) 
 
   const parentCategoryId = sessionOf(ctx).topicParents?.[langCode]?.[categoryId] ?? null;
   if (content.length === 0) return showMissingTranslation(ctx, langCode, { categoryId, topicName });
+  if (content.length === 1 && (pagination?.total ?? 1) === 1) {
+    return showContentItem(ctx, content[0].id);
+  }
 
   const langName = await getLanguageName(langCode);
   const hasNextPage = pagination
@@ -346,6 +351,9 @@ export function registerContentHandlers(bot) {
       rememberCategoryLocation(ctx, categories, categoryId);
       if (category.actionType === 'APP_DOWNLOAD') {
         return showAppDownloadOptions(ctx, langCode);
+      }
+      if (category.actionType === 'QUESTION_SUBMISSION') {
+        return startQuestionIdeaFlow(ctx, category, langCode);
       }
       return showTopicContent(ctx, categoryId, langCode, Number(page));
     })

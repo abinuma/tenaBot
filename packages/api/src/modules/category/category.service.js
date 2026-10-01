@@ -34,19 +34,42 @@ export class CategoryService {
     return this.requireCategory(id);
   }
 
+  async reorder(parentCategoryId, categoryIds, actorId) {
+    const updated = await categoryRepository.reorderSiblings(parentCategoryId, categoryIds);
+    if (!updated) {
+      throw new ValidationError('The submitted categories must include every sibling topic exactly once.');
+    }
+    await auditService.log(actorId, 'CATEGORY_ORDER_UPDATED', 'Category', parentCategoryId ?? 'root', {
+      parentCategoryId,
+      categoryIds,
+    });
+    return { parentCategoryId, categoryIds };
+  }
+
   async create(data, actorId) {
     let parent = null;
     if (data.parentCategoryId) {
       parent = await this.requireCategory(data.parentCategoryId);
-      if (parent.actionType === 'APP_DOWNLOAD') {
-        throw new ValidationError('Download actions cannot contain child topics.');
+      if (parent.actionType !== 'TOPIC') {
+        throw new ValidationError('Special actions cannot contain child topics.');
       }
       if (await categoryRepository.hasArticleContent(parent.id)) {
         throw new ConflictError('Delete the article assigned to this topic before adding child topics.');
       }
+      if (parent.parentCategoryId && await categoryRepository.hasQuestionSubmissionChild(parent.parentCategoryId)) {
+        throw new ConflictError('Remove the question/idea option from this branch before adding deeper topics.');
+      }
       if (data.actionType === 'APP_DOWNLOAD') {
         await this.requireNoAppDownloadChild(data.parentCategoryId);
       }
+      if (data.actionType === 'QUESTION_SUBMISSION') {
+        await this.requireQuestionSubmissionPlacement(parent.id);
+        await this.requireNoQuestionSubmissionChild(data.parentCategoryId);
+      }
+    } else if (data.actionType === 'QUESTION_SUBMISSION') {
+      throw new ValidationError('Question/idea options must be placed under a parent topic.', [
+        { field: 'parentCategoryId', message: 'Choose a parent topic for this action.' },
+      ]);
     }
     this.requireAudienceWithinParent(data, parent);
     await this.requireActiveLanguages(data.translations.map(({ langCode }) => langCode));
@@ -66,6 +89,11 @@ export class CategoryService {
             { field: 'actionType', message: 'Only one app download option is allowed under each topic.' },
           ]);
         }
+        if (data.actionType === 'QUESTION_SUBMISSION' && data.parentCategoryId) {
+          throw new ConflictError('This topic already has a question/idea option.', [
+            { field: 'actionType', message: 'Only one question/idea option is allowed under each topic.' },
+          ]);
+        }
         throw new ConflictError('This category conflicts with an existing record.');
       }
       throw err;
@@ -74,12 +102,13 @@ export class CategoryService {
 
   async update(id, data, actorId) {
     const existing = await this.requireCategory(id);
-    if (data.actionType === 'APP_DOWNLOAD') {
+    const requestedActionType = data.actionType ?? existing.actionType;
+    if (requestedActionType !== 'TOPIC') {
       if (await categoryRepository.hasSubcategories(id)) {
-        throw new ConflictError('A topic with child topics cannot be changed to a download action.');
+        throw new ConflictError('A topic with child topics cannot be changed to a special action.');
       }
       if (await categoryRepository.hasContent(id)) {
-        throw new ConflictError('A topic with articles cannot be changed to a download action.');
+        throw new ConflictError('A topic with articles cannot be changed to a special action.');
       }
     }
     const resultingParentId = data.parentCategoryId === undefined
@@ -89,11 +118,14 @@ export class CategoryService {
     if (resultingParentId) {
       if (resultingParentId === id) throw new ValidationError('A topic cannot be its own subtopic parent.');
       parent = await this.requireCategory(resultingParentId);
-      if (parent.actionType === 'APP_DOWNLOAD') {
-        throw new ValidationError('Download actions cannot contain child topics.');
+      if (parent.actionType !== 'TOPIC') {
+        throw new ValidationError('Special actions cannot contain child topics.');
       }
       if (await categoryRepository.hasArticleContent(parent.id)) {
         throw new ConflictError('Delete the article assigned to this topic before moving child topics here.');
+      }
+      if (data.parentCategoryId !== existing.parentCategoryId && parent.parentCategoryId && await categoryRepository.hasQuestionSubmissionChild(parent.parentCategoryId, id)) {
+        throw new ConflictError('Remove the question/idea option from this branch before adding deeper topics.');
       }
     }
     if (data.parentCategoryId) {
@@ -109,6 +141,16 @@ export class CategoryService {
     });
     this.requireAudienceWithinParent(data, parent, existing);
     const resultingActionType = data.actionType ?? existing.actionType;
+    if (resultingActionType === 'QUESTION_SUBMISSION') {
+      if (!resultingParentId) {
+        throw new ValidationError('Question/idea options must be placed under a parent topic.', [
+          { field: 'parentCategoryId', message: 'Choose a parent topic for this action.' },
+        ]);
+      }
+      const actionParent = parent ?? await this.requireCategory(resultingParentId);
+      await this.requireQuestionSubmissionPlacement(actionParent.id, id);
+      await this.requireNoQuestionSubmissionChild(actionParent.id, id);
+    }
     if (
       resultingParentId &&
       resultingActionType === 'APP_DOWNLOAD' &&
@@ -130,6 +172,11 @@ export class CategoryService {
         if (resultingActionType === 'APP_DOWNLOAD' && resultingParentId) {
           throw new ConflictError('This topic already has an app download option.', [
             { field: 'actionType', message: 'Only one app download option is allowed under each topic.' },
+          ]);
+        }
+        if (resultingActionType === 'QUESTION_SUBMISSION' && resultingParentId) {
+          throw new ConflictError('This topic already has a question/idea option.', [
+            { field: 'actionType', message: 'Only one question/idea option is allowed under each topic.' },
           ]);
         }
         throw new ConflictError('This category conflicts with an existing record.');
@@ -274,6 +321,32 @@ export class CategoryService {
     if (await categoryRepository.hasAppDownloadChild(parentCategoryId, excludeCategoryId)) {
       throw new ConflictError('This topic already has an app download option.', [
         { field: 'actionType', message: 'Only one app download option is allowed under each topic.' },
+      ]);
+    }
+  }
+
+  async requireQuestionSubmissionPlacement(parentCategoryId, excludeCategoryId) {
+    const children = await categoryRepository.findChildren(parentCategoryId);
+    const topicChildren = children.filter(child => child.id !== excludeCategoryId);
+    if (topicChildren.length === 0) {
+      throw new ValidationError('Add leaf topics before adding the question/idea option.', [
+        { field: 'actionType', message: 'This option must appear alongside at least one child topic.' },
+      ]);
+    }
+    const hasGrandchildren = await Promise.all(
+      topicChildren.map(child => categoryRepository.hasSubcategories(child.id))
+    );
+    if (hasGrandchildren.some(Boolean)) {
+      throw new ValidationError('The question/idea option can only appear alongside leaf topics.', [
+        { field: 'actionType', message: 'Choose a parent whose child topics have no subtopics.' },
+      ]);
+    }
+  }
+
+  async requireNoQuestionSubmissionChild(parentCategoryId, excludeCategoryId) {
+    if (await categoryRepository.hasQuestionSubmissionChild(parentCategoryId, excludeCategoryId)) {
+      throw new ConflictError('This topic already has a question/idea option.', [
+        { field: 'actionType', message: 'Only one question/idea option is allowed under each topic.' },
       ]);
     }
   }

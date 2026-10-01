@@ -87,7 +87,7 @@ export default function Content() {
   );
   const categories = Array.isArray(categoryResource.data) ? categoryResource.data : [];
   const contentCategories = categories.filter(category =>
-    category.actionType !== 'APP_DOWNLOAD'
+    category.actionType === 'TOPIC'
       && (form.contentType === 'INTRODUCTION' || !category.subcategories?.length)
   );
   const records = list.data?.items ?? [];
@@ -110,21 +110,29 @@ export default function Content() {
     const params = new URLSearchParams(location.search);
     const presetCategoryId = params.get('categoryId');
     const presetType = params.get('contentType');
+    const presetLanguageCode = params.get('langCode');
     const rootLevel = params.get('rootLevel') === 'true';
     const presetKey = `${location.search}`;
     if (
       !canEdit || (!presetCategoryId && !rootLevel) || !['ARTICLE', 'INTRODUCTION'].includes(presetType)
       || (rootLevel && presetType !== 'INTRODUCTION')
-      || categoryResource.loading || openedPreset.current === presetKey
+      || categoryResource.loading || languageResource.loading || openedPreset.current === presetKey
     ) return;
     const presetCategory = presetCategoryId ? categories.find(category => category.id === presetCategoryId) : null;
-    if (presetCategoryId && (!presetCategory || presetCategory.actionType === 'APP_DOWNLOAD')) return;
+    if (presetCategoryId && (!presetCategory || presetCategory.actionType !== 'TOPIC')) return;
     openedPreset.current = presetKey;
     setFormMode('content');
     setEditing(null);
-    setForm({ ...INITIAL_FORM, categoryId: presetCategoryId ?? '', contentType: presetType });
+    setForm({
+      ...INITIAL_FORM,
+      categoryId: presetCategoryId ?? '',
+      contentType: presetType,
+      langCode: activeLanguages.some(language => language.code === presetLanguageCode)
+        ? presetLanguageCode
+        : INITIAL_FORM.langCode,
+    });
     setFormOpen(true);
-  }, [location.search, canEdit, categories, categoryResource.loading]);
+  }, [location.search, canEdit, categories, categoryResource.loading, languageResource.loading, activeLanguages]);
 
   function closeForm() {
     setFormOpen(false);
@@ -618,7 +626,7 @@ export default function Content() {
                       onChange={event => {
                         const contentType = event.target.value;
                         const nextCategories = categories.filter(category =>
-                          category.actionType !== 'APP_DOWNLOAD'
+                          category.actionType === 'TOPIC'
                             && (contentType === 'INTRODUCTION' || !category.subcategories?.length)
                         );
                         setForm({

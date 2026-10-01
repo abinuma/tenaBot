@@ -11,6 +11,7 @@ import {
   listLocalized,
   remove,
   removeTranslation,
+  reorder,
   update,
   updateTranslation,
 } from './category.controller.js';
@@ -20,6 +21,7 @@ import {
   createCategorySchema,
   createTranslationSchema,
   getLocalizedCategoriesSchema,
+  reorderCategoriesSchema,
   updateCategorySchema,
   updateTranslationSchema,
 } from './category.validation.js';
@@ -37,7 +39,8 @@ const manageCategoryTranslation = [authenticate, authorize('CONTENT_MANAGER', 'S
  *     summary: List active categories in one language
  *     description: >
  *       Bot-facing listing of active categories that have a translation in the
- *       requested language, ordered by slug. When telegramChatId is supplied,
+ *       requested language, ordered by the administrator-defined sibling position.
+ *       When telegramChatId is supplied,
  *       each category is filtered against that user’s profile. Parent targeting
  *       validation ensures children cannot broaden an ancestor’s audience;
  *       language translations remain independently available per category.
@@ -70,7 +73,8 @@ categoryRouter.get('/', botRateLimiter, authenticateBot, validate(getLocalizedCa
  *     tags: [Categories]
  *     summary: List every category
  *     description: >
- *       Admin listing of all topics and subtopics, active or not, ordered by slug,
+ *       Admin listing of all topics and subtopics, active or not, ordered by the
+ *       administrator-defined sibling position,
  *       with parent references and translations. Translators have read-only
  *       hierarchy access; category structure changes still require
  *       CONTENT_MANAGER or SUPER_ADMIN.
@@ -127,6 +131,43 @@ categoryRouter.get('/admin', ...readCategory, list);
  *         $ref: '#/components/responses/Conflict'
  */
 categoryRouter.post('/', ...manageCategory, validate(createCategorySchema), create);
+
+/**
+ * @openapi
+ * /api/v1/categories/reorder:
+ *   put:
+ *     tags: [Categories]
+ *     summary: Reorder sibling categories
+ *     description: Replaces the order of every category under one parent (or at the root). Requires CONTENT_MANAGER or SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [parentCategoryId, categoryIds]
+ *             properties:
+ *               parentCategoryId:
+ *                 type: string
+ *                 format: uuid
+ *                 nullable: true
+ *               categoryIds:
+ *                 type: array
+ *                 minItems: 1
+ *                 items: { type: string, format: uuid }
+ *     responses:
+ *       200:
+ *         description: Sibling order updated.
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       403:
+ *         $ref: '#/components/responses/AuthorizationError'
+ */
+categoryRouter.put('/reorder', ...manageCategory, validate(reorderCategoriesSchema), reorder);
 /**
  * @openapi
  * /api/v1/categories/{id}:

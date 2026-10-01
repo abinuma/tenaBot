@@ -957,6 +957,7 @@ components:
         - id
         - slug
         - parentCategoryId
+        - sortOrder
         - isActive
         - createdAt
         - updatedAt
@@ -974,6 +975,10 @@ components:
           type: string
           format: uuid
           nullable: true
+        sortOrder:
+          type: integer
+          minimum: 0
+          description: Position among categories with the same parent; root topics share one sibling set.
         parent:
           oneOf:
             - $ref: "#/components/schemas/CategoryReference"
@@ -989,8 +994,8 @@ components:
           example: true
         actionType:
           type: string
-          enum: [TOPIC, APP_DOWNLOAD]
-          description: Topic navigation or a button that opens the mobile app store choices.
+          enum: [TOPIC, APP_DOWNLOAD, QUESTION_SUBMISSION]
+          description: Topic navigation, mobile app download, or a question/idea submission button.
         targetAgeGroups:
           type: array
           description: Age-group codes allowed to see this topic; empty means all ages.
@@ -1028,7 +1033,7 @@ components:
       properties:
         actionType:
           type: string
-          enum: [TOPIC, APP_DOWNLOAD]
+          enum: [TOPIC, APP_DOWNLOAD, QUESTION_SUBMISSION]
         id:
           type: string
           format: uuid
@@ -1176,7 +1181,7 @@ components:
           example: true
         actionType:
           type: string
-          enum: [TOPIC, APP_DOWNLOAD]
+          enum: [TOPIC, APP_DOWNLOAD, QUESTION_SUBMISSION]
           default: TOPIC
         targetAgeGroups:
           type: array
@@ -1214,7 +1219,7 @@ components:
           example: true
         actionType:
           type: string
-          enum: [TOPIC, APP_DOWNLOAD]
+          enum: [TOPIC, APP_DOWNLOAD, QUESTION_SUBMISSION]
         targetAgeGroups:
           type: array
           items: { type: string }
@@ -1753,6 +1758,16 @@ components:
           type: string
           format: uuid
           example: 3f1a6c58-9d2b-4f7a-8c1e-5b0a7d2e6f11
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Question/idea action category used as topic context, if submitted from a topic.
+        category:
+          oneOf:
+            - $ref: "#/components/schemas/QuestionCategoryContext"
+            - type: "null"
+          nullable: true
         langCode:
           type: string
           example: en
@@ -1777,6 +1792,37 @@ components:
           description: Staff answers, oldest first.
           items:
             $ref: "#/components/schemas/QuestionAnswer"
+    QuestionCategoryContext:
+      type: object
+      required: [id, slug, parent]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        parent:
+          oneOf:
+            - $ref: "#/components/schemas/QuestionCategoryParentContext"
+            - type: "null"
+          nullable: true
+    QuestionCategoryParentContext:
+      type: object
+      required: [id, slug, translations]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        translations:
+          type: array
+          items:
+            type: object
+            required: [langCode, name]
+            properties:
+              langCode: { type: string }
+              name: { type: string }
     QuestionAnswerResult:
       type: object
       required:
@@ -1858,6 +1904,10 @@ components:
           minLength: 1
           maxLength: 5000
           example: Is it safe to take paracetamol?
+        categoryId:
+          type: string
+          format: uuid
+          description: Optional question/idea action category that provides topic context.
     QuestionRespondRequest:
       type: object
       additionalProperties: false

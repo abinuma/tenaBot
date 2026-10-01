@@ -58,6 +58,7 @@ enum ProfileOptionType {
 enum CategoryActionType {
   TOPIC
   APP_DOWNLOAD
+  QUESTION_SUBMISSION
 }
 
 // ==========================================
@@ -187,6 +188,7 @@ model Category {
   id               String   @id @default(uuid())
   slug             String
   parentCategoryId String?
+  sortOrder        Int      @default(0)
   isActive         Boolean  @default(true)
   actionType       CategoryActionType @default(TOPIC)
   targetAgeGroups  String[] @default([])
@@ -199,8 +201,10 @@ model Category {
   subcategories Category[]            @relation("CategoryHierarchy")
   translations  CategoryTranslation[]
   contents      Content[]
+  questions     Question[]
 
   @@unique([parentCategoryId], map: "Category_one_app_download_per_parent_key", where: raw("\"actionType\" = 'APP_DOWNLOAD' AND \"parentCategoryId\" IS NOT NULL"))
+  @@unique([parentCategoryId], map: "Category_one_question_submission_per_parent_key", where: raw("\"actionType\" = 'QUESTION_SUBMISSION' AND \"parentCategoryId\" IS NOT NULL"))
 }
 
 model CategoryTranslation {
@@ -255,17 +259,21 @@ model ContentTranslation {
 }
 
 model Question {
-  id        String         @id @default(uuid())
-  userId    String
-  langCode  String
-  body      String
-  status    QuestionStatus @default(PENDING)
-  createdAt DateTime       @default(now())
-  updatedAt DateTime       @updatedAt
+  id         String         @id @default(uuid())
+  userId     String
+  categoryId String?
+  langCode   String
+  body       String
+  status     QuestionStatus @default(PENDING)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
 
   user      User               @relation(fields: [userId], references: [id])
+  category  Category?          @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   language  Language           @relation(fields: [langCode], references: [code])
   responses QuestionResponse[]
+
+  @@index([categoryId])
 }
 
 model QuestionResponse {

@@ -129,10 +129,21 @@ export default function Categories() {
   const categories = Array.isArray(resource.data) ? resource.data : [];
   const selectedCategory = categoryId ? categories.find(category => category.id === categoryId) : null;
   const isAppDownloadPage = selectedCategory?.actionType === 'APP_DOWNLOAD';
+  const isQuestionSubmissionPage = selectedCategory?.actionType === 'QUESTION_SUBMISSION';
+  const isSpecialActionPage = isAppDownloadPage || isQuestionSubmissionPage;
+  const isAtQuestionSubmissionLeafLevel = Boolean(selectedCategory?.parentCategoryId && categories.some(category =>
+    category.parentCategoryId === selectedCategory.parentCategoryId
+      && category.actionType === 'QUESTION_SUBMISSION'
+  ));
   const selectedTrail = categoryTrail(selectedCategory, categories);
   const hasAppDownloadSibling = Boolean(form.parentCategoryId && categories.some(category =>
     category.parentCategoryId === form.parentCategoryId
       && category.actionType === 'APP_DOWNLOAD'
+      && category.id !== editing?.id
+  ));
+  const hasQuestionSubmissionSibling = Boolean(form.parentCategoryId && categories.some(category =>
+    category.parentCategoryId === form.parentCategoryId
+      && category.actionType === 'QUESTION_SUBMISSION'
       && category.id !== editing?.id
   ));
   const visibleCategories = categoryId
@@ -172,6 +183,11 @@ export default function Categories() {
   const ageGroups = (Array.isArray(ageGroupsResource.data) ? ageGroupsResource.data : []).filter(option => option.isActive);
   const religions = (Array.isArray(religionsResource.data) ? religionsResource.data : []).filter(option => option.isActive);
   const selectedParent = categories.find(category => category.id === form.parentCategoryId) ?? null;
+  const questionSubmissionSiblings = categories.filter(category =>
+    category.parentCategoryId === form.parentCategoryId && category.id !== editing?.id
+  );
+  const canAddQuestionSubmission = Boolean(selectedParent && questionSubmissionSiblings.length)
+    && questionSubmissionSiblings.every(child => !categories.some(category => category.parentCategoryId === child.id));
   const parentAgeGroups = selectedParent?.targetAgeGroups ?? [];
   const parentGenders = selectedParent?.targetGenders ?? [];
   const parentReligions = selectedParent?.targetReligions ?? [];
@@ -230,7 +246,10 @@ export default function Categories() {
     };
     return {
       ...emptyForm,
-      langCode: defaults.langCode ?? activeLanguages[0]?.code ?? 'en',
+      langCode: parent?.translations?.[0]?.langCode
+        ?? defaults.langCode
+        ?? activeLanguages[0]?.code
+        ?? 'en',
       parentCategoryId,
       targetAgeGroups: constrainDefaults(defaults.targetAgeGroups, parent?.targetAgeGroups),
       targetGenders: constrainDefaults(defaults.targetGenders, parent?.targetGenders),
@@ -408,7 +427,7 @@ export default function Categories() {
     const selectedRouteKey = `${categoryId}:${selectedCategory.actionType}`;
     if (openedAppDownloadRoute.current === selectedRouteKey) return;
     openedAppDownloadRoute.current = selectedRouteKey;
-    if (selectedCategory.actionType === 'APP_DOWNLOAD' && canManageCategories) {
+    if (selectedCategory.actionType !== 'TOPIC' && canManageCategories) {
       setEditing(selectedCategory);
       setForm(editFormValues(selectedCategory));
       setFormOpen(true);
@@ -426,6 +445,30 @@ export default function Categories() {
       await resource.reload();
     } catch (changeError) {
       setError(changeError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function moveCategory(category, direction) {
+    const index = visibleCategories.findIndex(item => item.id === category.id);
+    const targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= visibleCategories.length) return;
+    const reordered = [...visibleCategories];
+    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest('/categories/reorder', {
+        method: 'PUT',
+        body: {
+          parentCategoryId: categoryId ?? null,
+          categoryIds: reordered.map(item => item.id),
+        },
+      });
+      await resource.reload();
+    } catch (orderError) {
+      setError(orderError.message);
     } finally {
       setBusy(false);
     }
@@ -645,9 +688,9 @@ export default function Categories() {
           <strong className="block text-xs font-semibold text-slate-700" style={{ paddingLeft: `${topicDepth(category, categories) * 12}px` }}>
             <Link className="text-brand-700 hover:underline" to={`/categories/${category.id}`}>{isScopedTranslator ? categoryLabel(category, effectiveSourceLanguageCode) : category.slug}</Link>
           </strong>
-          {category.actionType === 'APP_DOWNLOAD' && (
-            <span className="mt-1 inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-[9px] font-semibold text-sky-700">
-              App download action
+          {category.actionType !== 'TOPIC' && (
+            <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-semibold ${category.actionType === 'APP_DOWNLOAD' ? 'bg-sky-50 text-sky-700' : 'bg-violet-50 text-violet-700'}`}>
+              {category.actionType === 'APP_DOWNLOAD' ? 'App download action' : 'Question/idea action'}
             </span>
           )}
         </>
@@ -658,6 +701,34 @@ export default function Categories() {
       label: 'Translations',
       render: category => <span className="text-xs text-slate-600">{category.translations.length}</span>,
     },
+    ...(canManageCategories ? [{
+      key: 'order',
+      label: 'Order',
+      align: 'right',
+      render: category => {
+        const index = visibleCategories.findIndex(item => item.id === category.id);
+        return (
+          <div className="flex justify-end gap-1">
+            <button
+              className="rounded border border-slate-200 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              type="button"
+              aria-label={`Move ${categoryLabel(category)} up`}
+              title="Move up"
+              disabled={busy || index <= 0}
+              onClick={() => moveCategory(category, -1)}
+            >↑</button>
+            <button
+              className="rounded border border-slate-200 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              type="button"
+              aria-label={`Move ${categoryLabel(category)} down`}
+              title="Move down"
+              disabled={busy || index < 0 || index >= visibleCategories.length - 1}
+              onClick={() => moveCategory(category, 1)}
+            >↓</button>
+          </div>
+        );
+      },
+    }] : []),
     {
       key: 'isActive',
       label: 'Status',
@@ -741,6 +812,8 @@ export default function Categories() {
                 : 'Browse the topic hierarchy in your selected source language and translate into an assigned language.'
               : selectedCategory ? isAppDownloadPage
                 ? `Manage this app download option. Slug: ${selectedCategory.slug}`
+                : isQuestionSubmissionPage
+                  ? `Manage this question/idea submission option. Slug: ${selectedCategory.slug}`
                 : `Manage this topic, its translations, and its child topics. Slug: ${selectedCategory.slug}`
                 : 'Manage root topics. Open a topic to manage its child topics and translations.'}
           </p>
@@ -803,14 +876,15 @@ export default function Categories() {
       {categoryId && !resource.loading && !selectedCategory && <section className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900" role="alert"><p className="m-0">This topic could not be found.</p><button className="mt-3 font-semibold text-brand-700 hover:underline" type="button" onClick={() => navigate('/categories')}>Return to root topics</button></section>}
 
       {selectedCategory && <section className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-4">
-        {canManageCategories && selectedCategory.actionType !== 'APP_DOWNLOAD' && !selectedCategory.articleCount && <button className="rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50" type="button" disabled={busy} onClick={() => startSubtopic(selectedCategory)}>＋ Child topic</button>}
+        {canManageCategories && !isSpecialActionPage && !isAtQuestionSubmissionLeafLevel && !selectedCategory.articleCount && <button className="rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50" type="button" disabled={busy} onClick={() => startSubtopic(selectedCategory)}>＋ Child topic</button>}
+        {canManageCategories && isAtQuestionSubmissionLeafLevel && <p className="m-0 self-center text-xs text-violet-800">Remove the question/idea option from its parent before adding deeper topics.</p>}
         {canManageCategories && selectedCategory.articleCount > 0 && <p className="m-0 self-center text-xs text-amber-800">Delete this article before adding child topics.</p>}
-        {canManageCategories && selectedCategory.actionType !== 'APP_DOWNLOAD' && <button className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50" type="button" onClick={() => {
+        {canManageCategories && !isSpecialActionPage && <button className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50" type="button" onClick={() => {
           const params = new URLSearchParams({ categoryId: selectedCategory.id, contentType: 'INTRODUCTION', returnTo: `/categories/${selectedCategory.id}` });
           navigate(`/content?${params.toString()}`);
         }}>＋ Introductory content</button>}
-        {canManageCategories && selectedCategory.actionType !== 'APP_DOWNLOAD' && !selectedCategory.subcategories?.length && !selectedCategory.articleCount && <button className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50" type="button" onClick={() => {
-          const params = new URLSearchParams({ categoryId: selectedCategory.id, contentType: 'ARTICLE', returnTo: `/categories/${selectedCategory.id}` });
+        {canManageCategories && !isSpecialActionPage && !selectedCategory.subcategories?.length && !selectedCategory.articleCount && <button className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50" type="button" onClick={() => {
+          const params = new URLSearchParams({ categoryId: selectedCategory.id, contentType: 'ARTICLE', langCode: selectedCategory.translations?.[0]?.langCode ?? 'en', returnTo: `/categories/${selectedCategory.id}` });
           navigate(`/content?${params.toString()}`);
         }}>＋ Add article</button>}
         {canManageCategories && <button className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50" type="button" onClick={() => startEdit(selectedCategory)}>Edit topic</button>}
@@ -905,7 +979,7 @@ export default function Categories() {
         </div>
       )}
 
-      {(!categoryId || (selectedCategory && !isAppDownloadPage)) && <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
+      {(!categoryId || (selectedCategory && !isSpecialActionPage)) && <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
         <DataTable
           columns={columns}
           rows={localizedVisibleCategories}
@@ -918,7 +992,11 @@ export default function Categories() {
             : 'Create the first root topic to organize the content library.'}
         />
       </section>}
-      {isScopedTranslator && selectedCategory && !isAppDownloadPage && !selectedCategory.subcategories?.length && (
+      {isQuestionSubmissionPage && <section className="rounded-xl border border-violet-100 bg-violet-50 p-4 text-xs text-violet-900">
+        This terminal option collects user questions or ideas for staff review. Submissions appear in the Questions queue.
+      </section>}
+
+      {isScopedTranslator && selectedCategory && !isSpecialActionPage && !selectedCategory.subcategories?.length && (
         <section className="rounded-xl border border-indigo-100 bg-white p-3 sm:p-5">
           <div className="mb-4">
             <h2 className="mb-1 mt-0 font-serif text-xl font-medium text-slate-700">Article translations</h2>
@@ -945,7 +1023,7 @@ export default function Categories() {
           />
         </section>
       )}
-      {canManageCategories && formOpen && (!isAppDownloadPage || editing?.id === selectedCategory.id) && <section
+      {canManageCategories && formOpen && (!isSpecialActionPage || editing?.id === selectedCategory.id) && <section
         id="category-form"
         ref={formSectionRef}
         className={`rounded-xl border bg-white p-5 sm:p-6 ${Object.keys(fieldErrors).length || error ? 'border-rose-400 ring-2 ring-rose-100' : 'border-slate-200'}`}
@@ -954,9 +1032,13 @@ export default function Categories() {
           {editing
             ? editing.actionType === 'APP_DOWNLOAD' || form.actionType === 'APP_DOWNLOAD'
               ? 'Edit app download button'
+              : editing.actionType === 'QUESTION_SUBMISSION' || form.actionType === 'QUESTION_SUBMISSION'
+                ? 'Edit question/idea option'
               : `Edit ${form.parentCategoryId ? 'subtopic' : 'root topic'}`
             : form.actionType === 'APP_DOWNLOAD'
               ? 'Create app download button'
+              : form.actionType === 'QUESTION_SUBMISSION'
+                ? 'Create question/idea option'
               : `Create ${form.parentCategoryId ? 'subtopic' : 'root topic'}`}
         </h2>
         <form className="grid gap-4 md:grid-cols-2" onSubmit={saveCategory}>
@@ -1059,7 +1141,7 @@ export default function Categories() {
               }}
             >
               <option value="">No parent — root topic</option>
-              {categories.filter(category => category.actionType !== 'APP_DOWNLOAD' && (!category.articleCount || category.id === editing?.parentCategoryId) && category.id !== editing?.id && (!editing || !isDescendant(category, editing.id, categories))).map(category => (
+              {categories.filter(category => category.actionType === 'TOPIC' && (!category.articleCount || category.id === editing?.parentCategoryId) && category.id !== editing?.id && (!editing || !isDescendant(category, editing.id, categories))).map(category => (
                 <option value={category.id} key={category.id}>{category.slug}</option>
               ))}
             </select>
@@ -1096,6 +1178,21 @@ export default function Categories() {
               Show app store / Google Play options
             </label>}
             {hasAppDownloadSibling && <small className="text-[10px] text-amber-700">This parent already has an app download option. Only one is allowed under each topic.</small>}
+            {editing?.actionType !== 'APP_DOWNLOAD' && <label className="flex items-center gap-2 text-xs text-slate-600">
+              <input
+                type="checkbox"
+                checked={form.actionType === 'QUESTION_SUBMISSION'}
+                disabled={(!canAddQuestionSubmission && form.actionType !== 'QUESTION_SUBMISSION') || hasQuestionSubmissionSibling}
+                onChange={event => setForm({
+                  ...form,
+                  actionType: event.target.checked ? 'QUESTION_SUBMISSION' : 'TOPIC',
+                  heading: event.target.checked ? '' : form.heading,
+                })}
+              />
+              Show question / idea submission option
+            </label>}
+            {form.parentCategoryId && !canAddQuestionSubmission && form.actionType !== 'QUESTION_SUBMISSION' && <small className="text-[10px] text-slate-500">Add leaf child topics first. This option appears alongside child topics that have no subtopics.</small>}
+            {hasQuestionSubmissionSibling && <small className="text-[10px] text-amber-700">This parent already has a question/idea option. Only one is allowed under each topic.</small>}
             {fieldErrors.actionType && <small className="text-[10px] text-rose-700" role="alert">{fieldErrors.actionType}</small>}
           </div>
           <fieldset className={`grid gap-3 rounded-lg border p-3 md:col-span-2 ${fieldErrors.targetAgeGroups || fieldErrors.targetGenders || fieldErrors.targetReligions ? 'border-rose-400 bg-rose-50/30' : 'border-slate-200'}`}>
@@ -1153,7 +1250,7 @@ export default function Categories() {
               type="submit"
               disabled={busy || languagesResource.loading || ageGroupsResource.loading || religionsResource.loading || !formLanguages.length}
             >
-              {busy ? 'Saving…' : editing ? 'Save changes' : form.actionType === 'APP_DOWNLOAD' ? 'Create app download button' : `Create ${form.parentCategoryId ? 'subtopic' : 'root topic'}`}
+              {busy ? 'Saving…' : editing ? 'Save changes' : form.actionType === 'APP_DOWNLOAD' ? 'Create app download button' : form.actionType === 'QUESTION_SUBMISSION' ? 'Create question/idea option' : `Create ${form.parentCategoryId ? 'subtopic' : 'root topic'}`}
             </button>
           </div>
         </form>

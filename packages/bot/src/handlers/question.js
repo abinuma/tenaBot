@@ -8,6 +8,7 @@ import { profileComplete, startProfileSetup } from './profile.js';
 
 const ACCEPT_QUESTION = 'question_disclaimer_accept';
 const CANCEL_QUESTION = 'question_disclaimer_cancel';
+const CANCEL_TOPIC_QUESTION = 'question_idea_cancel';
 const QUESTION_MAX_LENGTH = 4_096;
 
 function sessionOf(ctx) {
@@ -19,6 +20,31 @@ function disclaimerKeyboard(langCode) {
     [Markup.button.callback(t(langCode, 'buttons.accept'), ACCEPT_QUESTION)],
     [Markup.button.callback(t(langCode, 'buttons.cancel'), CANCEL_QUESTION)],
   ]);
+}
+
+function topicQuestionKeyboard(langCode) {
+  return Markup.inlineKeyboard([
+    [Markup.button.callback(t(langCode, 'buttons.cancel'), CANCEL_TOPIC_QUESTION)],
+  ]);
+}
+
+export function startQuestionIdeaFlow(ctx, actionCategory, langCode = resolveChatLanguage(ctx)) {
+  if (!ctx.state.telegramChatId) {
+    return ctx.reply(t(langCode, 'question.privateChatOnly'));
+  }
+  if (!profileComplete(ctx.state.user)) {
+    return startProfileSetup(ctx);
+  }
+
+  const session = sessionOf(ctx);
+  const topicName = session.topicNames?.[langCode]?.[actionCategory.parentCategoryId]
+    ?? actionCategory.name;
+  updateChatSession(ctx.chat.id, {
+    botFlow: 'topicQuestionIdea',
+    topicQuestionCategoryId: actionCategory.id,
+    topicQuestionName: topicName,
+  });
+  return ctx.reply(t(langCode, 'question.ideaPrompt'), topicQuestionKeyboard(langCode));
 }
 
 export function registerQuestionHandlers(bot, { healthDisclaimer }) {
@@ -56,16 +82,36 @@ export function registerQuestionHandlers(bot, { healthDisclaimer }) {
     })
   );
 
+  bot.action(
+    CANCEL_TOPIC_QUESTION,
+    withFriendlyErrors(async ctx => {
+      await ctx.answerCbQuery();
+      updateChatSession(ctx.chat?.id, {
+        botFlow: null,
+        topicQuestionCategoryId: null,
+        topicQuestionName: null,
+      });
+      return ctx.reply(t(resolveChatLanguage(ctx), 'question.cancelled'));
+    })
+  );
+
   bot.command('cancel', async ctx => {
     const flow = sessionOf(ctx).botFlow;
-    updateChatSession(ctx.chat?.id, { botFlow: null, profileDraft: null });
+    updateChatSession(ctx.chat?.id, {
+      botFlow: null,
+      profileDraft: null,
+      topicQuestionCategoryId: null,
+      topicQuestionName: null,
+    });
     return ctx.reply(formatRequestCancelledMessage(resolveChatLanguage(ctx), flow));
   });
 
   bot.on(
     'text',
     withFriendlyErrors(async (ctx, next) => {
-      if (sessionOf(ctx).botFlow !== 'question') return next();
+      const session = sessionOf(ctx);
+      const flow = session.botFlow;
+      if (flow !== 'question' && flow !== 'topicQuestionIdea') return next();
       const langCode = resolveChatLanguage(ctx);
 
       if (!ctx.state.telegramChatId) {
@@ -87,9 +133,17 @@ export function registerQuestionHandlers(bot, { healthDisclaimer }) {
         telegramChatId: ctx.state.telegramChatId,
         langCode,
         body,
+        ...(flow === 'topicQuestionIdea' ? { categoryId: session.topicQuestionCategoryId } : {}),
       });
-      updateChatSession(ctx.chat.id, { botFlow: null });
-      return ctx.reply(t(langCode, 'question.submitted'));
+      const topicName = session.topicQuestionName;
+      updateChatSession(ctx.chat.id, {
+        botFlow: null,
+        topicQuestionCategoryId: null,
+        topicQuestionName: null,
+      });
+      return ctx.reply(flow === 'topicQuestionIdea'
+        ? t(langCode, 'question.ideaSubmitted', { topic: topicName })
+        : t(langCode, 'question.submitted'));
     })
   );
 }

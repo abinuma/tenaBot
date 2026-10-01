@@ -23,6 +23,19 @@ const QUESTION_SELECTION = Object.freeze({
     },
     orderBy: { createdAt: 'asc' },
   },
+  category: {
+    select: {
+      id: true,
+      slug: true,
+      parent: {
+        select: {
+          id: true,
+          slug: true,
+          translations: { select: { langCode: true, name: true } },
+        },
+      },
+    },
+  },
 });
 
 export class QuestionRepository {
@@ -53,6 +66,7 @@ export class QuestionRepository {
         userId: data.userId,
         langCode: data.langCode,
         body: data.body,
+        categoryId: data.categoryId ?? null,
       },
       select: QUESTION_SELECTION,
     });
@@ -82,7 +96,39 @@ export class QuestionRepository {
   async findUserByTelegramChatId(telegramChatId) {
     return db.user.findUnique({
       where: { telegramChatId },
-      select: { id: true, telegramChatId: true, langCode: true },
+      select: {
+        id: true,
+        telegramChatId: true,
+        langCode: true,
+        profile: { select: { age: true, gender: true, religion: true } },
+      },
+    });
+  }
+
+  async findQuestionSubmissionCategory(categoryId) {
+    return db.category.findUnique({
+      where: { id: categoryId },
+      select: {
+        id: true,
+        slug: true,
+        parentCategoryId: true,
+        isActive: true,
+        actionType: true,
+        targetAgeGroups: true,
+        targetGenders: true,
+        targetReligions: true,
+        translations: { select: { langCode: true } },
+        parent: {
+          select: {
+            id: true,
+            isActive: true,
+            actionType: true,
+            targetAgeGroups: true,
+            targetGenders: true,
+            targetReligions: true,
+          },
+        },
+      },
     });
   }
 

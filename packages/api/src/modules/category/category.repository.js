@@ -14,6 +14,7 @@ const CATEGORY_SELECTION = Object.freeze({
   id: true,
   slug: true,
   parentCategoryId: true,
+  sortOrder: true,
   parent: { select: { id: true, slug: true } },
   subcategories: { select: { id: true, slug: true } },
   isActive: true,
@@ -41,6 +42,7 @@ export class CategoryRepository {
         id: true,
         slug: true,
         parentCategoryId: true,
+        sortOrder: true,
         actionType: true,
         targetAgeGroups: true,
         targetGenders: true,
@@ -50,12 +52,15 @@ export class CategoryRepository {
           select: { name: true, heading: true, description: true },
         },
       },
-      orderBy: { slug: 'asc' },
+      orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }, { id: 'asc' }],
     });
   }
 
   async findMany() {
-    const categories = await db.category.findMany({ select: CATEGORY_SELECTION, orderBy: { slug: 'asc' } });
+    const categories = await db.category.findMany({
+      select: CATEGORY_SELECTION,
+      orderBy: [{ parentCategoryId: 'asc' }, { sortOrder: 'asc' }, { slug: 'asc' }, { id: 'asc' }],
+    });
     return categories.map(exposeArticleCount);
   }
 
@@ -64,10 +69,15 @@ export class CategoryRepository {
   }
 
   async create(data) {
+    const currentOrder = await db.category.aggregate({
+      where: { parentCategoryId: data.parentCategoryId ?? null },
+      _max: { sortOrder: true },
+    });
     return db.category.create({
       data: {
         slug: data.slug,
         parentCategoryId: data.parentCategoryId ?? null,
+        sortOrder: (currentOrder._max.sortOrder ?? -1) + 1,
         isActive: data.isActive,
         actionType: data.actionType,
         targetAgeGroups: data.targetAgeGroups,
@@ -80,7 +90,35 @@ export class CategoryRepository {
   }
 
   async update(id, data) {
-    return db.category.update({ where: { id }, data, select: CATEGORY_SELECTION });
+    const updateData = { ...data };
+    if (Object.hasOwn(updateData, 'parentCategoryId')) {
+      const existing = await db.category.findUnique({ where: { id }, select: { parentCategoryId: true } });
+      if (existing?.parentCategoryId !== updateData.parentCategoryId) {
+        const destinationOrder = await db.category.aggregate({
+          where: { parentCategoryId: updateData.parentCategoryId },
+          _max: { sortOrder: true },
+        });
+        updateData.sortOrder = (destinationOrder._max.sortOrder ?? -1) + 1;
+      }
+    }
+    return db.category.update({ where: { id }, data: updateData, select: CATEGORY_SELECTION });
+  }
+
+  async reorderSiblings(parentCategoryId, categoryIds) {
+    return db.$transaction(async transaction => {
+      const siblings = await transaction.category.findMany({
+        where: { parentCategoryId },
+        select: { id: true },
+      });
+      const siblingIds = new Set(siblings.map(category => category.id));
+      if (siblingIds.size !== categoryIds.length || categoryIds.some(id => !siblingIds.has(id))) {
+        return false;
+      }
+      for (const [sortOrder, id] of categoryIds.entries()) {
+        await transaction.category.update({ where: { id }, data: { sortOrder } });
+      }
+      return true;
+    });
   }
 
   async delete(id) {
@@ -134,6 +172,24 @@ export class CategoryRepository {
 
   async hasSubcategories(id) {
     return db.category.findFirst({ where: { parentCategoryId: id }, select: { id: true } });
+  }
+
+  async findChildren(parentCategoryId) {
+    return db.category.findMany({
+      where: { parentCategoryId },
+      select: { id: true },
+    });
+  }
+
+  async hasQuestionSubmissionChild(parentCategoryId, excludeCategoryId) {
+    return db.category.findFirst({
+      where: {
+        parentCategoryId,
+        actionType: 'QUESTION_SUBMISSION',
+        ...(excludeCategoryId ? { id: { not: excludeCategoryId } } : {}),
+      },
+      select: { id: true },
+    });
   }
 
   async hasAppDownloadChild(parentCategoryId, excludeCategoryId) {

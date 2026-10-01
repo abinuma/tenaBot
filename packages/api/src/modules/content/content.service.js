@@ -140,8 +140,8 @@ export class ContentService {
         { field: 'categoryId', message: 'Category not found.' },
       ]);
     }
-    if (category.actionType === 'APP_DOWNLOAD') {
-      throw new ValidationError('Download actions cannot contain content.', [
+    if (category.actionType !== 'TOPIC') {
+      throw new ValidationError('Special actions cannot contain content.', [
         { field: 'categoryId', message: 'Choose a topic category instead.' },
       ]);
     }

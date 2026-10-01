@@ -82,6 +82,8 @@ export default {
     empty: 'Please type a question, or use /cancel to stop.',
     tooLong: 'Your question is too long. Please keep it under 4,096 characters.',
     submitted: "Your question has been submitted. We'll respond as soon as we can. 🙏",
+    ideaPrompt: 'Type your question or idea here. It will be sent to TenaLink staff for review. Please send one message (up to 4,096 characters).',
+    ideaSubmitted: 'Thank you. Your question or idea about {topic} has been sent to TenaLink staff for review. 🙏',
     cancelled: 'Question submission cancelled.',
     requestCancelled: 'The current request has been cancelled.',
   },

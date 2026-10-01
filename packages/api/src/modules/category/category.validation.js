@@ -61,7 +61,7 @@ export const createCategorySchema = z
     slug,
     parentCategoryId: z.string().uuid().nullable().optional(),
     isActive: z.boolean().default(true),
-    actionType: z.enum(['TOPIC', 'APP_DOWNLOAD']).default('TOPIC'),
+    actionType: z.enum(['TOPIC', 'APP_DOWNLOAD', 'QUESTION_SUBMISSION']).default('TOPIC'),
     targetAgeGroups: targetAgeGroups.default([]),
     targetGenders: targetGenders.default([]),
     targetReligions: targetReligions.default([]),
@@ -79,13 +79,21 @@ export const updateCategorySchema = z
     slug: slug.optional(),
     isActive: z.boolean().optional(),
     parentCategoryId: z.string().uuid().nullable().optional(),
-    actionType: z.enum(['TOPIC', 'APP_DOWNLOAD']).optional(),
+    actionType: z.enum(['TOPIC', 'APP_DOWNLOAD', 'QUESTION_SUBMISSION']).optional(),
     targetAgeGroups: targetAgeGroups.optional(),
     targetGenders: targetGenders.optional(),
     targetReligions: targetReligions.optional(),
   })
   .strict()
   .refine(data => Object.keys(data).length > 0, { message: 'At least one field must be provided' });
+
+export const reorderCategoriesSchema = z.object({
+  parentCategoryId: z.string().uuid().nullable(),
+  categoryIds: z.array(z.string().uuid()).min(1).max(500)
+    .refine(values => new Set(values).size === values.length, {
+      message: 'Category IDs must be unique.',
+    }),
+}).strict();
 
 export const createTranslationSchema = translation;
 

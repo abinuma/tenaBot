@@ -29,6 +29,15 @@ export async function get(req, res, next) {
   }
 }
 
+export async function reorder(req, res, next) {
+  try {
+    const { parentCategoryId, categoryIds } = req.validated.body;
+    success(res, await categoryService.reorder(parentCategoryId, categoryIds, req.staff.id));
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function create(req, res, next) {
   try {
     created(res, await categoryService.create(req.validated.body, req.staff.id));

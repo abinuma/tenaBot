@@ -23,7 +23,8 @@ const questionRouter = Router();
  *     description: >
  *       Records a question for a registered user in PENDING status and writes a
  *       `QUESTION_CREATED` audit entry. The user must already be registered, and
- *       `langCode` must reference an active language. Rate limited to 10 requests
+ *       `langCode` must reference an active language. An optional categoryId links
+ *       a topic question/idea to the special action that collected it. Rate limited to 10 requests
  *       per minute per Telegram user.
  *     security:
  *       - BotApiKey: []

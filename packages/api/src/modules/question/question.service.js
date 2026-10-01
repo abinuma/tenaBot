@@ -17,16 +17,42 @@ export class QuestionService {
 
     await this.requireActiveLanguage(data.langCode);
 
+    if (data.categoryId) {
+      const option = await questionRepository.findQuestionSubmissionCategory(data.categoryId);
+      if (
+        !option ||
+        !option.isActive ||
+        option.actionType !== 'QUESTION_SUBMISSION' ||
+        !option.parentCategoryId ||
+        !option.translations.some(translation => translation.langCode === data.langCode) ||
+        !option.parent?.isActive ||
+        option.parent.actionType !== 'TOPIC'
+      ) {
+        throw new ValidationError('This question/idea option is no longer available. Please open the topic again.');
+      }
+
+      const profile = user.profile ?? {};
+      const matchesAudience = category =>
+        (!category.targetAgeGroups?.length || category.targetAgeGroups.includes(profile.age)) &&
+        (!category.targetGenders?.length || category.targetGenders.includes(profile.gender)) &&
+        (!category.targetReligions?.length || category.targetReligions.includes(profile.religion));
+      if (!matchesAudience(option) || !matchesAudience(option.parent)) {
+        throw new ValidationError('This question/idea option is not available for your current profile.');
+      }
+    }
+
     const question = await questionRepository.create({
       userId: user.id,
       langCode: data.langCode,
       body: data.body,
+      categoryId: data.categoryId,
     });
 
     await auditService.log(null, 'QUESTION_CREATED', 'Question', question.id, {
       userId: user.id,
       telegramChatId: data.telegramChatId,
       langCode: data.langCode,
+      categoryId: data.categoryId ?? null,
     });
 
     return question;

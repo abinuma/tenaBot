@@ -23,6 +23,13 @@ function questionAge(value) {
   return `${days} day${days === 1 ? '' : 's'} ago`;
 }
 
+function topicContext(question) {
+  const parent = question.category?.parent;
+  if (!parent) return question.category?.slug ?? '—';
+  return parent.translations?.find(item => item.langCode === question.langCode)?.name
+    ?? parent.slug;
+}
+
 export default function Questions() {
   const [status, setStatus] = useState('PENDING');
   const [selected, setSelected] = useState(null);
@@ -84,6 +91,11 @@ export default function Questions() {
             </span>
           </>
         ),
+      },
+      {
+        key: 'topic',
+        label: 'Topic context',
+        render: question => <span className="text-xs text-slate-600">{topicContext(question)}</span>,
       },
       {
         key: 'status',
@@ -247,6 +259,7 @@ export default function Questions() {
             <blockquote className="my-5 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
               {selected.body}
             </blockquote>
+            {selected.category && <p className="-mt-2 mb-5 text-xs text-slate-500">Topic: {topicContext(selected)}</p>}
             {selected.responses?.length > 0 && (
               <div className="mb-5 space-y-3">
                 <h3 className="m-0 text-xs font-bold text-slate-600">Previous responses</h3>
