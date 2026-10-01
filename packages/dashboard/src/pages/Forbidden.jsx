@@ -3,7 +3,7 @@ import BackIcon from '../components/common/BackIcon.jsx';
 
 export default function Forbidden() {
   return (
-    <main className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top_right,_#e3f2ed,_transparent_50%),_#f5f7fb] p-6">
+    <main className="grid min-h-screen place-items-center bg-canvas p-6">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-9 shadow-panel">
         <p className="mb-3 text-[9px] font-extrabold tracking-[1.65px] text-brand-600">
           ACCESS RESTRICTED

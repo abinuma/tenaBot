@@ -9,7 +9,7 @@ export default function ProtectedRoute({ roles = [] }) {
   if (isLoading)
     return (
       <main
-        className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top_right,_#e3f2ed,_transparent_50%),_#f5f7fb] p-6"
+        className="grid min-h-screen place-items-center bg-canvas p-6"
         aria-live="polite"
       >
         <p className="flex items-center gap-3 text-sm text-slate-500" role="status">

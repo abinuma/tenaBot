@@ -4,17 +4,9 @@ import auditService from '../audit/audit.service.js';
 import contentRepository from './content.repository.js';
 
 const TRANSITIONS = Object.freeze({
-  DRAFT: { UNDER_REVIEW: { roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] } },
-  UNDER_REVIEW: {
-    APPROVED: { roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'], reviewed: true },
-    REJECTED: { roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'], nextStatus: 'DRAFT' },
-  },
-  APPROVED: { PUBLISHED: { roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'], published: true } },
-  PUBLISHED: {
-    UNPUBLISHED: { roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] },
-    ARCHIVED: { roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] },
-  },
-  UNPUBLISHED: { DRAFT: { roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] } },
+  DRAFT: { PUBLISHED: { roles: ['SUPER_ADMIN'], published: true } },
+  PUBLISHED: { UNPUBLISHED: { roles: ['SUPER_ADMIN'] } },
+  UNPUBLISHED: { PUBLISHED: { roles: ['SUPER_ADMIN'], published: true } },
 });
 
 function toPublishedContent(content) {
@@ -84,7 +76,13 @@ export class ContentService {
         { field: 'categoryId', message: 'Only introductory content can be placed at the root level.' },
       ]);
     }
-    const updatedContent = await contentRepository.update(id, data);
+    const updatedContent = await contentRepository.update(id, {
+      ...data,
+      status: 'DRAFT',
+      publishedAt: null,
+      reviewerId: null,
+      reviewedAt: null,
+    });
     await auditService.log(actorId, 'CONTENT_UPDATED', 'Content', updatedContent.id, {
       changedFields: Object.keys(data),
     });
@@ -103,17 +101,9 @@ export class ContentService {
 
     const status = transition.nextStatus ?? requestedStatus;
     const updateData = { status };
-    if (transition.reviewed) {
-      updateData.reviewerId = staff.id;
-      updateData.reviewedAt = new Date();
-    }
     if (transition.published) updateData.publishedAt = new Date();
-    if (requestedStatus === 'REJECTED') {
-      updateData.reviewerId = null;
-      updateData.reviewedAt = null;
-    }
 
-    const updated = await contentRepository.update(id, updateData);
+    const updated = await contentRepository.updateStatus(id, updateData, requestedStatus === 'PUBLISHED');
     await auditService.log(staff.id, 'CONTENT_STATUS_CHANGED', 'Content', id, {
       from: content.status,
       requestedStatus,

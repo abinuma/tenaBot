@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import apiClient, { ApiClientError } from '../src/apiClient.js';
-import { describeApiError, FRIENDLY_ERROR, GENERIC_ERROR, RATE_LIMIT_ERROR } from '../src/middleware/errorHandler.js';
+import { describeApiError, GENERIC_ERROR, RATE_LIMIT_ERROR } from '../src/middleware/errorHandler.js';
 
 describe('ApiClientError & Error Handler', () => {
   it('creates ApiClientError with status and code', () => {
@@ -24,9 +24,29 @@ describe('ApiClientError & Error Handler', () => {
     expect(describeApiError(error404)).toBe('User not found');
   });
 
-  it('maps 500 server errors to FRIENDLY_ERROR text', () => {
+  it('maps unexpected server errors to a referenceable service error', () => {
     const error500 = new ApiClientError('Internal Server Error', { status: 500 });
-    expect(describeApiError(error500)).toBe(FRIENDLY_ERROR);
+    expect(describeApiError(error500)).toContain('unexpected service error');
+  });
+
+  it.each([
+    ['NETWORK_CONNECTION_ERROR', 'Check your internet connection'],
+    ['NETWORK_TIMEOUT', 'timed out'],
+    ['DATABASE_UNAVAILABLE', 'database is unreachable'],
+    ['DATABASE_AUTHENTICATION_FAILED', 'could not authenticate'],
+    ['DATABASE_TIMEOUT', 'database took too long'],
+    ['DATABASE_ERROR', 'database request'],
+  ])('gives a specific message for %s', (code, expectedMessage) => {
+    expect(describeApiError(new ApiClientError('Internal Server Error', { status: 503, code })))
+      .toContain(expectedMessage);
+  });
+
+  it('includes the API request reference for unexpected server errors', () => {
+    expect(describeApiError(new ApiClientError('Internal Server Error', {
+      status: 500,
+      code: 'INTERNAL_ERROR',
+      requestId: 'req-123',
+    }))).toContain('req-123');
   });
 
   it('maps unknown non-ApiClientError instances to GENERIC_ERROR', () => {
@@ -55,7 +75,11 @@ describe('apiClient HTTP behavior', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ error: { message: 'Language is inactive', code: 'VALIDATION_ERROR' } }), {
+        new Response(JSON.stringify({ error: {
+          message: 'Language is inactive',
+          code: 'VALIDATION_ERROR',
+          requestId: 'request-9',
+        } }), {
           status: 400,
         })
       )
@@ -66,6 +90,7 @@ describe('apiClient HTTP behavior', () => {
       message: 'Language is inactive',
       status: 400,
       code: 'VALIDATION_ERROR',
+      requestId: 'request-9',
     });
   });
 
@@ -75,6 +100,7 @@ describe('apiClient HTTP behavior', () => {
     await expect(apiClient.getUser('17')).rejects.toMatchObject({
       name: 'ApiClientError',
       message: 'Could not reach the TenaLink API',
+      code: 'NETWORK_CONNECTION_ERROR',
     });
 
     vi.stubGlobal(
@@ -85,6 +111,26 @@ describe('apiClient HTTP behavior', () => {
       name: 'ApiClientError',
       message: 'The TenaLink API returned an invalid response',
       status: 502,
+    });
+  });
+
+  it('returns the database diagnosis during the startup health check', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({
+        success: false,
+        error: {
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'The database server is unreachable.',
+          requestId: 'request-db-1',
+        },
+      }), { status: 503 })
+    ));
+
+    await expect(apiClient.healthDetails()).resolves.toMatchObject({
+      healthy: false,
+      code: 'DATABASE_UNAVAILABLE',
+      message: 'The database server is unreachable.',
+      requestId: 'request-db-1',
     });
   });
 });

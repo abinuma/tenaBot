@@ -7,12 +7,13 @@ let refreshPromise = null;
 let unauthorizedHandler = null;
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, code = 'NETWORK_ERROR', details = null } = {}) {
+  constructor(message, { status = 0, code = 'NETWORK_ERROR', details = null, requestId } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.details = details;
+    this.requestId = requestId;
   }
 }
 
@@ -64,10 +65,16 @@ async function parseResponse(response) {
   const payload = await response.json();
   if (!response.ok || payload?.success === false) {
     const apiError = payload?.error;
-    throw new ApiError(apiError?.message || `Request failed (${response.status})`, {
+    const code = apiError?.code || 'REQUEST_FAILED';
+    const requestId = apiError?.requestId;
+    const message = ['INTERNAL_ERROR', 'DATABASE_ERROR'].includes(code)
+      ? `${code === 'DATABASE_ERROR' ? 'The database request failed' : 'The server encountered an unexpected error'}. Reference: ${requestId || 'unavailable'}.`
+      : apiError?.message || `Request failed (${response.status})`;
+    throw new ApiError(message, {
       status: response.status,
-      code: apiError?.code || 'REQUEST_FAILED',
+      code,
       details: apiError?.details ?? null,
+      requestId,
     });
   }
   if (Object.hasOwn(payload ?? {}, 'meta')) {

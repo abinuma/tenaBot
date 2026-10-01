@@ -240,24 +240,19 @@ contentRouter.put(
  * /api/v1/content/{id}/status:
  *   put:
  *     tags: [Content]
- *     summary: Move content through the publication workflow
+ *     summary: Publish or unpublish content
  *     description: >
- *       Applies a status transition and writes a `CONTENT_STATUS_CHANGED` audit entry.
- *       Only these transitions are allowed, and the calling staff account must hold
- *       one of the listed roles:
+ *       Applies a publication status transition and writes a `CONTENT_STATUS_CHANGED`
+ *       audit entry. Only a SUPER_ADMIN may publish or unpublish content:
  *
- *       | From | To | Roles |
+ *       | From | To | Role |
  *       | --- | --- | --- |
- *       | DRAFT | UNDER_REVIEW | CONTENT_MANAGER, SUPER_ADMIN |
- *       | UNDER_REVIEW | APPROVED | HEALTH_REVIEWER, SUPER_ADMIN |
- *       | UNDER_REVIEW | REJECTED (stored as DRAFT) | HEALTH_REVIEWER, SUPER_ADMIN |
- *       | APPROVED | PUBLISHED | CONTENT_MANAGER, SUPER_ADMIN |
- *       | PUBLISHED | UNPUBLISHED | CONTENT_MANAGER, SUPER_ADMIN |
- *       | PUBLISHED | ARCHIVED | CONTENT_MANAGER, SUPER_ADMIN |
- *       | UNPUBLISHED | DRAFT | CONTENT_MANAGER, SUPER_ADMIN |
+ *       | DRAFT | PUBLISHED | SUPER_ADMIN |
+ *       | UNPUBLISHED | PUBLISHED | SUPER_ADMIN |
+ *       | PUBLISHED | UNPUBLISHED | SUPER_ADMIN |
  *
- *       Approving records `reviewerId` and `reviewedAt`; publishing records
- *       `publishedAt`; rejecting clears the review fields.
+ *       Publishing records `publishedAt` and publishes all translations for the
+ *       content. Editing content returns it to DRAFT for review.
  *     security:
  *       - BearerAuth: []
  *     parameters:

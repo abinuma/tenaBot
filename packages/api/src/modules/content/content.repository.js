@@ -100,6 +100,19 @@ export class ContentRepository {
     return db.content.update({ where: { id }, data, select: CONTENT_SELECTION });
   }
 
+  async updateStatus(id, data, publishTranslations) {
+    return db.$transaction(async transaction => {
+      await transaction.content.update({ where: { id }, data });
+      if (publishTranslations) {
+        await transaction.contentTranslation.updateMany({
+          where: { contentId: id },
+          data: { status: 'PUBLISHED' },
+        });
+      }
+      return transaction.content.findUnique({ where: { id }, select: CONTENT_SELECTION });
+    });
+  }
+
   async delete(id) {
     return db.content.delete({ where: { id }, select: { id: true } });
   }

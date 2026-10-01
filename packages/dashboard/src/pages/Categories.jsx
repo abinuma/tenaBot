@@ -4,6 +4,7 @@ import DataTable from '../components/common/DataTable.jsx';
 import Pagination from '../components/common/Pagination.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import BackIcon from '../components/common/BackIcon.jsx';
+import ContentReviewModal from '../components/common/ContentReviewModal.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
@@ -128,6 +129,7 @@ export default function Categories() {
   const [articleTranslationTarget, setArticleTranslationTarget] = useState(null);
   const [articleTranslationForm, setArticleTranslationForm] = useState({ title: '', body: '', mediaUrl: '' });
   const [articleEditingTarget, setArticleEditingTarget] = useState(null);
+  const [reviewingArticle, setReviewingArticle] = useState(null);
   const [articleCreationOpen, setArticleCreationOpen] = useState(false);
   const [articleCreationForm, setArticleCreationForm] = useState({ langCode: 'en', title: '', body: '', mediaUrl: '' });
   const [articleCreationError, setArticleCreationError] = useState('');
@@ -589,6 +591,29 @@ export default function Categories() {
     }
   }
 
+  async function updateLeafArticleStatus(item, status) {
+    if (!roles.includes('SUPER_ADMIN')) return;
+    const allowed = (status === 'PUBLISHED' && ['DRAFT', 'UNPUBLISHED'].includes(item.status))
+      || (status === 'UNPUBLISHED' && item.status === 'PUBLISHED');
+    if (!allowed) return;
+    setBusy(true);
+    setError('');
+    try {
+      const updated = await apiRequest(`/content/${item.id}/status`, { method: 'PUT', body: { status } });
+      articleResource.setData(current => current
+        ? { ...current, items: current.items.map(entry => entry.id === updated.id ? updated : entry) }
+        : current);
+      setReviewingArticle(null);
+      setError('');
+      await articleResource.reload();
+      setSuccessMessage(status === 'PUBLISHED' ? 'Article published successfully.' : 'Article unpublished successfully.');
+    } catch (statusError) {
+      setError(statusError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function startEdit(category) {
     setEditing(category);
     setForm(editFormValues(category));
@@ -612,6 +637,7 @@ export default function Categories() {
       setFormOpen(false);
       setArticleCreationOpen(false);
       setArticleEditingTarget(null);
+      setReviewingArticle(null);
       setArticleCreationError('');
       setTranslationTarget(null);
       setError('');
@@ -895,9 +921,9 @@ export default function Categories() {
       label: 'Topic / subtopic',
       render: category => (
         <>
-          <strong className="block text-xs font-semibold text-slate-700" style={{ paddingLeft: `${topicDepth(category, categories) * 12}px` }}>
-            <Link className="text-brand-700 hover:underline" to={`/categories/${category.id}`}>{isScopedTranslator ? categoryLabel(category, effectiveSourceLanguageCode) : category.slug}</Link>
-          </strong>
+          <span className="block text-xs font-normal text-black" style={{ paddingLeft: `${topicDepth(category, categories) * 12}px` }}>
+            <Link className="text-black hover:underline" to={`/categories/${category.id}`}>{isScopedTranslator ? categoryLabel(category, effectiveSourceLanguageCode) : category.slug}</Link>
+          </span>
           {category.actionType !== 'TOPIC' && (
             <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-semibold ${category.actionType === 'APP_DOWNLOAD' ? 'bg-sky-50 text-sky-700' : 'bg-violet-50 text-violet-700'}`}>
               {category.actionType === 'APP_DOWNLOAD' ? 'App download action' : 'Question/idea action'}
@@ -1016,6 +1042,7 @@ export default function Categories() {
         <div className="flex justify-end gap-3">
           <button className="text-[10px] font-bold text-brand-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => startArticleEdit(item)}>Edit</button>
           <button className="text-[10px] font-bold text-rose-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => deleteLeafArticle(item)}>Delete</button>
+          {roles.includes('SUPER_ADMIN') && <button className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => { setError(''); setReviewingArticle(item); }}>Review</button>}
         </div>
       ),
     },
@@ -1025,7 +1052,7 @@ export default function Categories() {
     <div className="space-y-5">
       {successMessage && (
         <div
-          className="fixed right-4 top-4 z-50 flex max-w-[calc(100vw-2rem)] items-start gap-3 rounded-xl border-2 border-emerald-700 bg-emerald-600 px-5 py-4 text-sm font-medium text-white shadow-2xl ring-4 ring-emerald-200 sm:right-6 sm:top-6 sm:max-w-md"
+          className="fixed right-4 top-4 z-50 flex max-w-[calc(100vw-2rem)] items-start gap-3 rounded-xl border-2 border-brand-700 bg-brand-600 px-5 py-4 text-sm font-medium text-white shadow-2xl ring-4 ring-brand-100 sm:right-6 sm:top-6 sm:max-w-md"
           role="status"
           aria-live="polite"
         >
@@ -1063,13 +1090,13 @@ export default function Categories() {
           {selectedCategory && <nav className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5" aria-label="Topic hierarchy">
             <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-slate-400">Topic location</p>
             {selectedTrail.length === 1
-              ? <p className="m-0 text-xs font-semibold text-slate-700">Root topic/category · {categoryLabel(selectedCategory, effectiveSourceLanguageCode)}</p>
+              ? <p className="m-0 text-xs font-normal text-black">Root topic/category · {categoryLabel(selectedCategory, effectiveSourceLanguageCode)}</p>
               : <ol className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 p-0 text-xs">
                 {selectedTrail.map((topic, index) => <li className="flex items-center gap-2" key={topic.id}>
                   {index > 0 && <span className="text-slate-400" aria-hidden="true">›</span>}
                   {topic.id === selectedCategory.id
-                    ? <span className="font-semibold text-slate-800" aria-current="page">{categoryLabel(topic, effectiveSourceLanguageCode)}</span>
-                    : <Link className="font-medium text-brand-700 hover:underline" to={`/categories/${topic.id}`}>{index === 0 ? `Root category: ${categoryLabel(topic, effectiveSourceLanguageCode)}` : categoryLabel(topic, effectiveSourceLanguageCode)}</Link>}
+                    ? <span className="font-normal text-black" aria-current="page">{categoryLabel(topic, effectiveSourceLanguageCode)}</span>
+                    : <Link className="font-normal text-black hover:underline" to={`/categories/${topic.id}`}>{index === 0 ? `Root category: ${categoryLabel(topic, effectiveSourceLanguageCode)}` : categoryLabel(topic, effectiveSourceLanguageCode)}</Link>}
                 </li>)}
               </ol>}
           </nav>}
@@ -1442,7 +1469,7 @@ export default function Categories() {
             error={fieldErrors.heading}
           >
             <textarea
-              className="min-h-10 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50"
+              className="min-h-10 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-50"
               id="category-heading"
               rows={1}
               value={form.heading}
@@ -1459,7 +1486,7 @@ export default function Categories() {
             error={fieldErrors.submissionConfirmation}
           >
             <textarea
-              className="min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50"
+              className="min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-50"
               id="category-submission-confirmation"
               required
               maxLength={2000}
@@ -1475,7 +1502,7 @@ export default function Categories() {
             error={fieldErrors.parentCategoryId}
           >
             <select
-              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50"
+              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-50"
               aria-invalid={Boolean(fieldErrors.parentCategoryId)}
               aria-describedby={fieldErrors.parentCategoryId ? 'category-parent-error' : undefined}
               id="category-parent"
@@ -1740,7 +1767,7 @@ export default function Categories() {
                 error={fieldErrors.submissionConfirmation}
               >
                 <textarea
-                  className="min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-emerald-600 focus:ring-4 focus:ring-brand-50"
+                  className="min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-50"
                   id="new-translation-submission-confirmation"
                   required
                   maxLength={2000}
@@ -1781,6 +1808,13 @@ export default function Categories() {
           </section>
         </div>
       )}
+      {roles.includes('SUPER_ADMIN') && reviewingArticle && <ContentReviewModal
+        content={reviewingArticle}
+        busy={busy}
+        error={error}
+        onClose={() => { setReviewingArticle(null); setError(''); }}
+        onStatusChange={updateLeafArticleStatus}
+      />}
     </div>
   );
 }

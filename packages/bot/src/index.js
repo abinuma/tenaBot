@@ -45,11 +45,16 @@ function shutdown(signal) {
 process.once('SIGINT', () => shutdown('SIGINT'));
 process.once('SIGTERM', () => shutdown('SIGTERM'));
 
-const apiHealthy = await apiClient.health();
-if (apiHealthy) {
+const apiStatus = await apiClient.healthDetails();
+if (apiStatus.healthy) {
   log.info('TenaLink API health check passed');
 } else {
-  log.warn('TenaLink API is unavailable; bot will start and API-backed actions may fail');
+  log.warn(
+    { code: apiStatus.code, requestId: apiStatus.requestId },
+    apiStatus.message
+      ? `TenaLink API health check failed: ${apiStatus.message}`
+      : 'TenaLink API health check failed; bot will start and API-backed actions may fail'
+  );
 }
 
 try {

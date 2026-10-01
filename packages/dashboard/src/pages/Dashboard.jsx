@@ -139,16 +139,16 @@ export default function Dashboard() {
 
   return (
     <div>
-      <section className="relative flex min-h-[235px] items-center overflow-hidden rounded-[18px] bg-[#eaf4f1] px-6 py-8 sm:min-h-[248px] sm:px-11 sm:py-10">
+      <section className="relative flex min-h-[235px] items-center overflow-hidden rounded-[18px] bg-brand-50 px-6 py-8 sm:min-h-[248px] sm:px-11 sm:py-10">
         <div>
           <p className="mb-3 text-[9px] font-extrabold tracking-[1.65px] text-brand-600">
             TENALINK ADMINISTRATION
           </p>
-          <h1 className="m-0 font-serif text-[32px] font-medium leading-[1.11] tracking-tight text-[#172c37] sm:text-[43px]">
+          <h1 className="m-0 font-serif text-[32px] font-medium leading-[1.11] tracking-tight text-ink sm:text-[43px]">
             Welcome, {greeting}.<br />
             <span className="text-brand-600">Your work matters.</span>
           </h1>
-          <p className="mt-3.5 max-w-[430px] text-xs leading-relaxed text-[#64776f]">
+          <p className="mt-3.5 max-w-[430px] text-xs leading-relaxed text-slate-600">
             A shared space for the people bringing trusted, multilingual health information to more
             communities.
           </p>
@@ -157,18 +157,16 @@ export default function Dashboard() {
           className="pointer-events-none absolute -right-40 top-0 h-full w-[340px] opacity-30 sm:right-0 sm:opacity-80"
           aria-hidden="true"
         >
-          <div className="absolute left-2.5 top-7 h-[185px] w-[310px] rotate-[-25deg] rounded-[50%] border border-[#c7e2da]" />
-          <div className="absolute left-[42px] top-[54px] h-[145px] w-[245px] rotate-[-25deg] rounded-[50%] border border-[#c7e2da]" />
+          <div className="absolute left-2.5 top-7 h-[185px] w-[310px] rotate-[-25deg] rounded-[50%] border border-brand-100" />
+          <div className="absolute left-[42px] top-[54px] h-[145px] w-[245px] rotate-[-25deg] rounded-[50%] border border-brand-100" />
           <div className="absolute left-[118px] top-[50px] h-[139px] w-[111px] rotate-[7deg] rounded-xl bg-white p-4 shadow-xl">
-            <span className="mb-4 block text-xl text-emerald-600">✳</span>
+            <span className="mb-4 block h-1.5 w-8 rounded-full bg-brand-600" />
             <span className="mb-2 block h-1 w-20 rounded-full bg-slate-100" />
             <span className="block h-1 w-14 rounded-full bg-slate-100" />
-            <div className="absolute -right-3 bottom-5 grid h-8 w-8 place-items-center rounded-full border-4 border-[#eaf4f1] bg-brand-500 text-xs text-white">
+            <div className="absolute -right-3 bottom-5 grid h-8 w-8 place-items-center rounded-full border-4 border-brand-50 bg-brand-500 text-xs text-white">
               ✓
             </div>
           </div>
-          <span className="absolute right-4 top-12 text-3xl text-emerald-700">✦</span>
-          <span className="absolute bottom-8 left-12 text-3xl text-emerald-700">✧</span>
         </div>
       </section>
 

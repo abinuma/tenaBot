@@ -23,12 +23,8 @@ enum Role {
 
 enum ContentStatus {
   DRAFT
-  UNDER_REVIEW
-  APPROVED
-  REJECTED
   PUBLISHED
   UNPUBLISHED
-  ARCHIVED
 }
 
 enum ContentType {

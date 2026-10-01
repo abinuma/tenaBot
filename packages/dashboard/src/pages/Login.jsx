@@ -30,12 +30,10 @@ export default function Login() {
   }
 
   return (
-    <main className="grid min-h-screen place-items-center bg-[radial-gradient(ellipse_at_top_right,_#e3f2ed,_transparent_50%),_#f5f7fb] p-6">
+    <main className="grid min-h-screen place-items-center bg-canvas p-6">
       <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-panel sm:p-9">
         <div className="mb-10 flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-brand-600 font-serif text-2xl font-semibold text-white">
-            T
-          </span>
+          <img className="h-10 w-10 shrink-0 object-contain" src="/logo.webp" alt="TenaLink" />
           <span className="font-serif text-xl font-bold tracking-tight text-ink">tenalink</span>
         </div>
         <p className="mb-3 text-[9px] font-extrabold tracking-[1.65px] text-brand-600">

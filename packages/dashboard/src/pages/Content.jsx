@@ -3,34 +3,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import DataTable from '../components/common/DataTable.jsx';
 import Pagination from '../components/common/Pagination.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
+import ContentReviewModal from '../components/common/ContentReviewModal.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
 
 const INITIAL_FORM = { categoryId: '', contentType: 'ARTICLE', langCode: 'en', title: '', body: '', mediaUrl: '' };
-const WORKFLOW = {
-  DRAFT: [
-    {
-      status: 'UNDER_REVIEW',
-      label: 'Submit for review',
-      roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'],
-    },
-  ],
-  UNDER_REVIEW: [
-    { status: 'APPROVED', label: 'Approve', roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'] },
-    { status: 'REJECTED', label: 'Request changes', roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'] },
-  ],
-  APPROVED: [{ status: 'PUBLISHED', label: 'Publish', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] }],
-  PUBLISHED: [
-    { status: 'UNPUBLISHED', label: 'Unpublish', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] },
-    { status: 'ARCHIVED', label: 'Archive', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] },
-  ],
-  UNPUBLISHED: [
-    { status: 'DRAFT', label: 'Return to draft', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] },
-  ],
-};
-
 function titleOf(content, langCode = 'en') {
   return (
     content.translations?.find(item => item.langCode === langCode)?.title ||
@@ -56,6 +35,7 @@ export default function Content() {
   const [editing, setEditing] = useState(null);
   const [formMode, setFormMode] = useState('content');
   const [form, setForm] = useState(INITIAL_FORM);
+  const [reviewingItem, setReviewingItem] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const openedPreset = useRef('');
@@ -241,12 +221,17 @@ export default function Content() {
   }
 
   async function changeStatus(item, status) {
-    const action = WORKFLOW[item.status]?.find(transition => transition.status === status);
-    if (!action || !action.roles.some(role => roles.includes(role))) return;
+    const allowed = roles.includes('SUPER_ADMIN') && (
+      (status === 'PUBLISHED' && ['DRAFT', 'UNPUBLISHED'].includes(item.status))
+      || (status === 'UNPUBLISHED' && item.status === 'PUBLISHED')
+    );
+    if (!allowed) return;
     setBusy(true);
     setError('');
     try {
-      await apiRequest(`/content/${item.id}/status`, { method: 'PUT', body: { status } });
+      const updated = await apiRequest(`/content/${item.id}/status`, { method: 'PUT', body: { status } });
+      setReviewingItem(null);
+      setError('');
       await list.reload();
     } catch (statusError) {
       setError(statusError.message);
@@ -382,7 +367,7 @@ export default function Content() {
     { key: 'category', label: 'Category', render: item => item.category?.slug ?? (item.contentType === 'INTRODUCTION' ? 'Root level' : 'Unassigned') },
     {
       key: 'status',
-      label: 'Workflow status',
+      label: 'Publication status',
       render: item => <StatusBadge status={item.status} />,
     },
     {
@@ -415,8 +400,18 @@ export default function Content() {
           >
             Delete
           </button>}
+          {roles.includes('SUPER_ADMIN') && <button
+            className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40"
+            type="button"
+            onClick={() => { setError(''); setReviewingItem(item); }}
+            disabled={busy}
+          >
+            Review
+          </button>}
           {isScopedTranslator && translatorTranslationAction(item)}
-          {(isScopedTranslator
+          {(roles.includes('SUPER_ADMIN')
+            ? []
+            : isScopedTranslator
             ? item.translations?.filter(translation => translation.langCode === effectiveTargetLanguageCode)
             : item.translations
           )?.map(translation => {
@@ -448,19 +443,6 @@ export default function Content() {
               </button>
             ) : null;
           })}
-          {(WORKFLOW[item.status] ?? [])
-            .filter(transition => transition.roles.some(role => roles.includes(role)))
-            .map(transition => (
-              <button
-                className="text-[10px] font-bold text-brand-700 hover:underline disabled:opacity-40"
-                type="button"
-                key={transition.status}
-                disabled={busy}
-                onClick={() => changeStatus(item, transition.status)}
-              >
-                {transition.label}
-              </button>
-            ))}
         </div>
       ),
     },
@@ -477,7 +459,7 @@ export default function Content() {
           <p className="mb-0 mt-2 text-xs text-slate-500">
             {isScopedTranslator
               ? 'Translate the selected source content into an assigned language and submit the draft for review.'
-              : 'Manage content and move it through review and publication.'}
+              : 'Manage content. Super admins review, publish, and unpublish articles.'}
           </p>
         </div>
         {canEdit && (
@@ -554,7 +536,7 @@ export default function Content() {
             aria-label="Filter by content status on this page"
           >
             <option value="">All statuses on this page</option>
-            {['DRAFT', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED'].map(
+            {['DRAFT', 'PUBLISHED', 'UNPUBLISHED'].map(
               status => (
                 <option key={status} value={status}>
                   {status.replaceAll('_', ' ')}
@@ -595,7 +577,7 @@ export default function Content() {
           }}
         >
           <section
-            className="my-6 w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl"
+            className="my-6 w-full min-w-0 max-w-2xl rounded-2xl bg-white p-6 shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-labelledby="content-form-title"
@@ -615,13 +597,13 @@ export default function Content() {
                 Create and activate a category before adding content.
               </div>
             ) : (
-              <form className="grid gap-4" onSubmit={saveContent}>
+              <form className="grid min-w-0 gap-4" onSubmit={saveContent}>
               {formMode === 'content' ? (
                 <>
-                  {!editing ? <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+                  {!editing ? <label className="grid min-w-0 gap-1.5 text-[11px] font-bold text-slate-700">
                     Content placement
                     <select
-                      className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                      className="min-h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-xs"
                       value={form.contentType}
                       onChange={event => {
                         const contentType = event.target.value;
@@ -642,10 +624,10 @@ export default function Content() {
                       <option value="INTRODUCTION">Introductory content for a topic level</option>
                     </select>
                   </label> : <p className="m-0 text-xs text-slate-500">Type: {form.contentType === 'INTRODUCTION' ? 'Introductory content' : 'Article'}</p>}
-                  <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+                  <label className="grid min-w-0 gap-1.5 text-[11px] font-bold text-slate-700">
                     Category
                     <select
-                      className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                      className="min-h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-xs"
                       required={form.contentType === 'ARTICLE'}
                       value={form.categoryId}
                       onChange={event => setForm({ ...form, categoryId: event.target.value })}
@@ -662,9 +644,9 @@ export default function Content() {
                   </label>
                 </>
               ) : (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                  <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
                     <strong className="block text-slate-700">Source content</strong>
-                    <span>{titleOf(editing, effectiveSourceLanguageCode)} · {editing.category?.slug ?? 'Unassigned'}</span>
+                    <span className="break-words">{titleOf(editing, effectiveSourceLanguageCode)} · {editing.category?.slug ?? 'Unassigned'}</span>
                     {editingSourceTranslation?.body && (
                       <span className="mt-2 block max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-white p-2 text-[11px] leading-relaxed text-slate-600">
                         {editingSourceTranslation.body}
@@ -677,7 +659,7 @@ export default function Content() {
                     )}
                   </div>
                 )}
-                <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
+                <label className="grid min-w-0 gap-1.5 text-[11px] font-bold text-slate-700">
                   Language
                   {formMode === 'translation' ? (
                     <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700">
@@ -685,7 +667,7 @@ export default function Content() {
                     </span>
                   ) : (
                     <select
-                      className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                      className="min-h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-xs"
                       value={form.langCode}
                       onChange={event => {
                         const translation = editing?.translations.find(
@@ -763,6 +745,13 @@ export default function Content() {
           </section>
         </div>
       )}
+      {roles.includes('SUPER_ADMIN') && reviewingItem && <ContentReviewModal
+        content={reviewingItem}
+        busy={busy}
+        error={error}
+        onClose={() => { setReviewingItem(null); setError(''); }}
+        onStatusChange={changeStatus}
+      />}
     </div>
   );
 }

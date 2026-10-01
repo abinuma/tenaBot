@@ -1,12 +1,29 @@
 import config from './config.js';
 
 export class ApiClientError extends Error {
-  constructor(message, { status, code, cause } = {}) {
+  constructor(message, { status, code, requestId, cause } = {}) {
     super(message, { cause });
     this.name = 'ApiClientError';
     this.status = status;
     this.code = code;
+    this.requestId = requestId;
   }
+}
+
+function networkErrorCode(cause) {
+  const seen = new Set();
+  let current = cause;
+  while (current && typeof current === 'object' && !seen.has(current)) {
+    seen.add(current);
+    const code = current.code;
+    if (['ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'ABORT_ERR'].includes(code)
+      || current.name === 'TimeoutError' || current.name === 'AbortError') {
+      return 'NETWORK_TIMEOUT';
+    }
+    if (['ENOTFOUND', 'EAI_AGAIN', 'EAI_FAIL'].includes(code)) return 'NETWORK_DNS_ERROR';
+    current = current.cause;
+  }
+  return 'NETWORK_CONNECTION_ERROR';
 }
 
 async function requestEnvelope(path, { method = 'GET', body, signal } = {}) {
@@ -23,7 +40,10 @@ async function requestEnvelope(path, { method = 'GET', body, signal } = {}) {
       signal: signal ?? AbortSignal.timeout(config.apiTimeoutMs),
     });
   } catch (cause) {
-    throw new ApiClientError('Could not reach the TenaLink API', { cause });
+    throw new ApiClientError('Could not reach the TenaLink API', {
+      code: networkErrorCode(cause),
+      cause,
+    });
   }
 
   let payload;
@@ -32,6 +52,7 @@ async function requestEnvelope(path, { method = 'GET', body, signal } = {}) {
   } catch (cause) {
     throw new ApiClientError('The TenaLink API returned an invalid response', {
       status: response.status,
+      code: 'INVALID_API_RESPONSE',
       cause,
     });
   }
@@ -40,6 +61,7 @@ async function requestEnvelope(path, { method = 'GET', body, signal } = {}) {
     throw new ApiClientError(payload?.error?.message || `API request failed (${response.status})`, {
       status: response.status,
       code: payload?.error?.code,
+      requestId: payload?.error?.requestId,
     });
   }
 
@@ -108,6 +130,22 @@ const apiClient = Object.freeze({
       return result?.status === 'healthy';
     } catch {
       return false;
+    }
+  },
+  healthDetails: async () => {
+    try {
+      const result = await request('/health');
+      return { healthy: result?.status === 'healthy' };
+    } catch (error) {
+      if (error instanceof ApiClientError) {
+        return {
+          healthy: false,
+          code: error.code,
+          message: error.message,
+          requestId: error.requestId,
+        };
+      }
+      return { healthy: false, code: 'UNKNOWN_ERROR' };
     }
   },
 });

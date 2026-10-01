@@ -59,3 +59,21 @@ export class InternalError extends ApiError {
     this.name = 'InternalError';
   }
 }
+
+export class ServiceUnavailableError extends ApiError {
+  constructor(message, code = 'SERVICE_UNAVAILABLE') {
+    super({ statusCode: 503, code, message });
+    this.name = 'ServiceUnavailableError';
+  }
+}
+
+export class DatabaseOperationError extends ApiError {
+  constructor() {
+    super({
+      statusCode: 500,
+      code: 'DATABASE_ERROR',
+      message: 'A database operation failed. Contact support if the problem continues.',
+    });
+    this.name = 'DatabaseOperationError';
+  }
+}

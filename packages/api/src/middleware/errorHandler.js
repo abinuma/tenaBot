@@ -8,6 +8,8 @@ import {
   ConflictError,
   NotFoundError,
   InternalError,
+  ServiceUnavailableError,
+  DatabaseOperationError,
 } from '../utils/apiError.js';
 
 const log = createLogger('error-handler');
@@ -23,6 +25,58 @@ const PRISMA_KNOWN_ERRORS = {
 };
 
 const TOKEN_ERROR_NAMES = new Set(['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError']);
+const DB_UNREACHABLE_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017', 'P2024', 'P2037']);
+
+function findDatabaseFailure(err) {
+  const seen = new Set();
+  let current = err;
+
+  while (current && typeof current === 'object' && !seen.has(current)) {
+    seen.add(current);
+    const code = current.errorCode ?? current.code;
+    if (code === 'P1000') {
+      return new ServiceUnavailableError(
+        'Database authentication failed. Verify the database credentials in DATABASE_URL.',
+        'DATABASE_AUTHENTICATION_FAILED'
+      );
+    }
+    if (DB_UNREACHABLE_CODES.has(code)) {
+      const timedOut = ['P1002', 'P1008', 'P2024'].includes(code);
+      return new ServiceUnavailableError(
+        timedOut
+          ? 'The database connection timed out. Check the network and try again.'
+          : 'The database server is unreachable. Check the network, DATABASE_URL, and database availability.',
+        timedOut ? 'DATABASE_TIMEOUT' : 'DATABASE_UNAVAILABLE'
+      );
+    }
+
+    current = current.cause;
+  }
+
+  const messages = [];
+  const seenMessages = new Set();
+  let currentMessage = err;
+  while (currentMessage && typeof currentMessage === 'object' && !seenMessages.has(currentMessage)) {
+    seenMessages.add(currentMessage);
+    if (currentMessage.message) messages.push(String(currentMessage.message));
+    currentMessage = currentMessage.cause;
+  }
+  const combinedMessage = messages.join(' ');
+  if (/password authentication failed|database authentication failed|SASL.*authentication failed/i.test(combinedMessage)) {
+    return new ServiceUnavailableError(
+      'Database authentication failed. Verify the database credentials in DATABASE_URL.',
+      'DATABASE_AUTHENTICATION_FAILED'
+    );
+  }
+  if (/received network error or non-101 status code|can't reach database server|cannot reach database server|database connection.*(?:failed|closed|refused|timed out)|websocket.*(?:failed|closed|handshake)/i.test(combinedMessage)) {
+    return new ServiceUnavailableError(
+      'The database server is unreachable. Check the network, DATABASE_URL, and database availability.',
+      'DATABASE_UNAVAILABLE'
+    );
+  }
+
+  return null;
+}
 
 function formatPrismaMeta(meta) {
   const field = Array.isArray(meta?.target) ? meta.target.join(', ') : (meta?.target ?? undefined);
@@ -30,12 +84,15 @@ function formatPrismaMeta(meta) {
   return [{ field, message: `Conflicting value on field: ${field}` }];
 }
 
-function toApiError(err) {
+export function toApiError(err) {
   if (err instanceof ApiError) return err;
+
+  const databaseFailure = findDatabaseFailure(err);
+  if (databaseFailure) return databaseFailure;
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     const mapper = PRISMA_KNOWN_ERRORS[err.code];
-    return mapper ? mapper(err) : new InternalError();
+    return mapper ? mapper(err) : new DatabaseOperationError();
   }
 
   if (err instanceof Prisma.PrismaClientValidationError) {
@@ -47,7 +104,7 @@ function toApiError(err) {
     err instanceof Prisma.PrismaClientUnknownRequestError ||
     err instanceof Prisma.PrismaClientRustPanicError
   ) {
-    return new InternalError();
+    return new DatabaseOperationError();
   }
 
   if (isBodyParserError(err)) {
@@ -82,6 +139,7 @@ function logError(apiError, err, req) {
         method: req.method,
         url: req.originalUrl,
         statusCode: apiError.statusCode,
+        code: apiError.code,
       },
       'Request failed with an unexpected error'
     );
@@ -102,13 +160,14 @@ function logError(apiError, err, req) {
   }
 }
 
-function buildErrorBody(apiError) {
+function buildErrorBody(apiError, requestId) {
   const body = {
     success: false,
     error: {
       code: apiError.code,
       message: apiError.message,
       details: apiError.details ?? [],
+      requestId,
     },
   };
 
@@ -137,7 +196,7 @@ export function errorHandler(err, req, res, next) {
   const apiError = toApiError(err);
 
   logError(apiError, err, req);
-  res.status(apiError.statusCode).json(buildErrorBody(apiError));
+  res.status(apiError.statusCode).json(buildErrorBody(apiError, req.id));
 }
 
 export default errorHandler;

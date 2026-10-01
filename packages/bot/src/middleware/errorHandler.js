@@ -23,6 +23,27 @@ export function describeApiError(error, langCode) {
   if (!(error instanceof ApiClientError)) return t(langCode, 'errors.generic');
   if (error.status === 429) return t(langCode, 'errors.rateLimit');
   if (error.status === 400 || error.status === 404) return error.message;
+  if (error.code === 'NETWORK_TIMEOUT' || error.code === 'DATABASE_TIMEOUT') {
+    return t(langCode, error.code === 'DATABASE_TIMEOUT' ? 'errors.databaseTimeout' : 'errors.networkTimeout');
+  }
+  if (error.code === 'NETWORK_DNS_ERROR') return t(langCode, 'errors.networkDns');
+  if (error.code === 'NETWORK_CONNECTION_ERROR') return t(langCode, 'errors.networkConnection');
+  if (error.code === 'DATABASE_UNAVAILABLE') {
+    return t(langCode, 'errors.databaseUnavailable', { requestId: error.requestId || 'unavailable' });
+  }
+  if (error.code === 'DATABASE_AUTHENTICATION_FAILED') {
+    return t(langCode, 'errors.databaseAuthentication', { requestId: error.requestId || 'unavailable' });
+  }
+  if (error.code === 'DATABASE_ERROR') {
+    return t(langCode, 'errors.databaseFailure', { requestId: error.requestId || 'unavailable' });
+  }
+  if (error.code === 'INVALID_API_RESPONSE') return t(langCode, 'errors.invalidResponse');
+  if (error.code === 'AUTHENTICATION_ERROR' || error.code === 'AUTHORIZATION_ERROR') {
+    return t(langCode, 'errors.serviceConfiguration');
+  }
+  if (error.status >= 500 || error.code === 'INTERNAL_ERROR') {
+    return t(langCode, 'errors.serviceFailure', { requestId: error.requestId || 'unavailable' });
+  }
   return t(langCode, 'errors.unreachable');
 }
 

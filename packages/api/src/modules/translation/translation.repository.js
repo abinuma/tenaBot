@@ -41,18 +41,46 @@ export class TranslationRepository {
     });
   }
 
-  async create(data) {
-    return db.contentTranslation.create({
-      data,
-      select: TRANSLATION_SELECTION,
+  async create(data, requireContentReview = false) {
+    return db.$transaction(async transaction => {
+      const created = await transaction.contentTranslation.create({
+        data,
+        select: TRANSLATION_SELECTION,
+      });
+      if (requireContentReview) {
+        await transaction.content.update({
+          where: { id: data.contentId },
+          data: {
+            status: 'DRAFT',
+            publishedAt: null,
+            reviewerId: null,
+            reviewedAt: null,
+          },
+        });
+      }
+      return created;
     });
   }
 
-  async update(id, data) {
-    return db.contentTranslation.update({
-      where: { id },
-      data,
-      select: TRANSLATION_SELECTION,
+  async update(id, data, requireContentReview = false) {
+    return db.$transaction(async transaction => {
+      const updated = await transaction.contentTranslation.update({
+        where: { id },
+        data: requireContentReview ? { ...data, status: 'DRAFT' } : data,
+        select: TRANSLATION_SELECTION,
+      });
+      if (requireContentReview) {
+        await transaction.content.update({
+          where: { id: updated.contentId },
+          data: {
+            status: 'DRAFT',
+            publishedAt: null,
+            reviewerId: null,
+            reviewedAt: null,
+          },
+        });
+      }
+      return updated;
     });
   }
 

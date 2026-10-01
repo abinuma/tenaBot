@@ -57,7 +57,8 @@ export class TranslationService {
       );
     }
 
-    const translation = await translationRepository.create({ ...data, contentId });
+    const requiresContentReview = staff.roles.includes('CONTENT_MANAGER') || staff.roles.includes('SUPER_ADMIN');
+    const translation = await translationRepository.create({ ...data, contentId }, requiresContentReview);
     await auditService.log(staff.id, 'TRANSLATION_CREATED', 'ContentTranslation', translation.id, {
       contentId,
       langCode: data.langCode,
@@ -69,7 +70,8 @@ export class TranslationService {
     await this.requireAssignedLanguage(staff, langCode);
     const translation = await this.requireTranslation(contentId, langCode);
     this.requireDraftForTranslator(translation, staff);
-    const updated = await translationRepository.update(translation.id, data);
+    const requiresContentReview = staff.roles.includes('CONTENT_MANAGER') || staff.roles.includes('SUPER_ADMIN');
+    const updated = await translationRepository.update(translation.id, data, requiresContentReview);
     await auditService.log(staff.id, 'TRANSLATION_UPDATED', 'ContentTranslation', translation.id, {
       contentId,
       langCode,

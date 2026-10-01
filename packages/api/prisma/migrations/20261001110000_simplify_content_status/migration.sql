@@ -1,0 +1,22 @@
+ALTER TYPE "ContentStatus" RENAME TO "ContentStatus_old";
+
+CREATE TYPE "ContentStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'UNPUBLISHED');
+
+ALTER TABLE "Content"
+ALTER COLUMN "status" DROP DEFAULT;
+
+ALTER TABLE "Content"
+ALTER COLUMN "status" TYPE "ContentStatus"
+USING (
+  CASE "status"::TEXT
+    WHEN 'PUBLISHED' THEN 'PUBLISHED'
+    WHEN 'UNPUBLISHED' THEN 'UNPUBLISHED'
+    WHEN 'ARCHIVED' THEN 'UNPUBLISHED'
+    ELSE 'DRAFT'
+  END
+)::"ContentStatus";
+
+ALTER TABLE "Content"
+ALTER COLUMN "status" SET DEFAULT 'DRAFT';
+
+DROP TYPE "ContentStatus_old";

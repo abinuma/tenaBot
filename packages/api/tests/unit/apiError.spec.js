@@ -7,8 +7,11 @@ import {
   InternalError,
   NotFoundError,
   RateLimitError,
+  ServiceUnavailableError,
+  DatabaseOperationError,
   ValidationError,
 } from '../../src/utils/apiError.js';
+import { toApiError } from '../../src/middleware/errorHandler.js';
 
 describe('API errors', () => {
   it.each([
@@ -29,5 +32,32 @@ describe('API errors', () => {
   it('keeps cause information available', () => {
     const cause = new Error('database down');
     expect(new ApiError({ statusCode: 500, code: 'TEST', message: 'failed', cause }).cause).toBe(cause);
+  });
+
+  it('constructs dependency and database errors with stable public codes', () => {
+    expect(new ServiceUnavailableError('Database is offline', 'DATABASE_UNAVAILABLE'))
+      .toMatchObject({ statusCode: 503, code: 'DATABASE_UNAVAILABLE' });
+    expect(new DatabaseOperationError())
+      .toMatchObject({ statusCode: 500, code: 'DATABASE_ERROR' });
+  });
+
+  it('classifies Neon connection failures without returning driver details', () => {
+    const wrapped = new Error('Database request failed');
+    wrapped.cause = Object.assign(new Error('Received network error or non-101 status code.'), {
+      name: 'ErrorEvent',
+    });
+
+    expect(toApiError(wrapped)).toMatchObject({
+      statusCode: 503,
+      code: 'DATABASE_UNAVAILABLE',
+      message: expect.stringContaining('DATABASE_URL'),
+    });
+  });
+
+  it('distinguishes database credential and timeout errors', () => {
+    expect(toApiError(Object.assign(new Error('authentication failed'), { code: 'P1000' })))
+      .toMatchObject({ statusCode: 503, code: 'DATABASE_AUTHENTICATION_FAILED' });
+    expect(toApiError(Object.assign(new Error('database request timed out'), { code: 'P1002' })))
+      .toMatchObject({ statusCode: 503, code: 'DATABASE_TIMEOUT' });
   });
 });

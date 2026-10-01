@@ -28,8 +28,12 @@ async function pingDatabase() {
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/HealthStatus'
- *       500:
- *         $ref: '#/components/responses/InternalError'
+ *       503:
+ *         description: The database is unavailable or the connection failed.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/ErrorBody'
  */
 healthRouter.get('/health', async (req, res, next) => {
   try {

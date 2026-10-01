@@ -63,12 +63,16 @@ async function seedProfileOptions() {
 // 2. STAFF (Super Admin)
 // ==========================================
 async function seedSuperAdmin() {
-  const email = 'admin@tenalink.local'
-  const passwordHash = await bcrypt.hash('admin!123', 12)
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  const password = process.env.ADMIN_PASSWORD
+  if (!email || !password) {
+    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be configured before seeding the Super Admin.')
+  }
+  const passwordHash = await bcrypt.hash(password, 12)
 
   const admin = await prisma.staff.upsert({
     where:  { email },
-    update: {},
+    update: { passwordHash },
     create: {
       email,
       passwordHash,

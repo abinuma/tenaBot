@@ -5,12 +5,7 @@ import { hasAnyRole, ROLE_LABELS } from '../../utils/roles.js';
 
 function BrandMark() {
   return (
-    <div
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-brand-600 font-serif text-2xl font-semibold text-white shadow-panel"
-      aria-hidden="true"
-    >
-      T
-    </div>
+    <img className="h-10 w-10 shrink-0 object-contain" src="/logo.webp" alt="TenaLink" />
   );
 }
 
@@ -59,11 +54,12 @@ export default function AppLayout() {
                 `flex min-h-11 items-center justify-center gap-3 rounded-lg px-0 text-slate-500 transition-colors hover:bg-slate-50 hover:text-brand-700 md:justify-start md:px-3 ${isActive ? 'bg-brand-50 font-bold text-brand-700' : 'font-medium'}`
               }
             >
-              <span
-                className="inline-flex w-[18px] justify-center text-lg leading-none"
-                aria-hidden="true"
-              >
-                {item.icon}
+              <span className="inline-flex w-[18px] shrink-0 justify-center" aria-hidden="true">
+                {item.icon.startsWith('/') ? (
+                  <img className="h-[18px] w-[18px] object-contain" src={item.icon} alt="" />
+                ) : (
+                  <span className="text-lg leading-none">{item.icon}</span>
+                )}
               </span>
               <span className="hidden text-[13px] md:inline">{item.label}</span>
             </NavLink>
