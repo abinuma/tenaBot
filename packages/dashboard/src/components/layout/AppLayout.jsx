@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { NAVIGATION } from './navigation.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -14,6 +15,22 @@ export default function AppLayout() {
   const location = useLocation();
   const visibleItems = NAVIGATION.filter(item => hasAnyRole(roles, item.roles));
   const currentItem = NAVIGATION.find(item => item.to === location.pathname);
+  const [nightMode, setNightMode] = useState(() => {
+    try {
+      return window.localStorage.getItem('tenalink.dashboard.night-mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', nightMode);
+    try {
+      window.localStorage.setItem('tenalink.dashboard.night-mode', String(nightMode));
+    } catch {
+      // Keep the current page theme even when browser storage is unavailable.
+    }
+  }, [nightMode]);
 
   async function handleLogout() {
     try {
@@ -87,6 +104,16 @@ export default function AppLayout() {
             </strong>
           </div>
           <div className="flex items-center gap-3 sm:gap-5">
+            <button
+              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-2.5 text-[10px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-brand-700 sm:px-3"
+              type="button"
+              aria-pressed={nightMode}
+              onClick={() => setNightMode(value => !value)}
+            >
+              <span aria-hidden="true">{nightMode ? '☀' : '☾'}</span>
+              <span className="hidden sm:inline">{nightMode ? 'Day mode' : 'Night mode'}</span>
+              <span className="sr-only sm:hidden">{nightMode ? 'Switch to day mode' : 'Switch to night mode'}</span>
+            </button>
             <span className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50/70 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-900 sm:flex">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
               Administration
