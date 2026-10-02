@@ -117,7 +117,7 @@ contentRouter.get(
  *         required: false
  *         schema:
  *           type: string
- *           enum: [DRAFT, UNDER_REVIEW, APPROVED, REJECTED, PUBLISHED, UNPUBLISHED]
+ *           enum: [PUBLISHED, UNPUBLISHED]
  *       - name: translationLangCode
  *         in: query
  *         required: false
@@ -263,8 +263,10 @@ contentRouter.put(
  *       | UNPUBLISHED | PUBLISHED | SUPER_ADMIN |
  *       | PUBLISHED | UNPUBLISHED | SUPER_ADMIN |
  *
- *       Publishing records `publishedAt` and publishes all translations for the
- *       content. Editing content returns it to DRAFT for review.
+ *       Publishing records `publishedAt` and publishes the original-language
+ *       version. Other language versions are published independently. Editing
+ *       the original content returns it to DRAFT and marks its source version
+ *       unpublished.
  *     security:
  *       - BearerAuth: []
  *     parameters:

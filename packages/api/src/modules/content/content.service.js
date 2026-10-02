@@ -105,7 +105,7 @@ export class ContentService {
     const updateData = { status };
     if (transition.published) updateData.publishedAt = new Date();
 
-    const updated = await contentRepository.updateStatus(id, updateData, requestedStatus === 'PUBLISHED');
+    const updated = await contentRepository.updateStatus(id, updateData);
     await auditService.log(staff.id, 'CONTENT_STATUS_CHANGED', 'Content', id, {
       from: content.status,
       requestedStatus,

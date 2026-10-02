@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import DataTable from '../components/common/DataTable.jsx';
 import Pagination from '../components/common/Pagination.jsx';
-import ContentReviewModal from '../components/common/ContentReviewModal.jsx';
 import ContentTranslationsModal from '../components/common/ContentTranslationsModal.jsx';
+import StatusBadge from '../components/common/StatusBadge.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
+import { translationCount } from '../utils/translationCounts.js';
 
 const INITIAL_FORM = { categoryId: '', contentType: 'ARTICLE', langCode: 'en', title: '', body: '', mediaUrl: '' };
 function titleOf(content, langCode = 'en') {
@@ -19,12 +20,18 @@ function titleOf(content, langCode = 'en') {
   );
 }
 
+function originalTitleOf(content, fallbackLangCode = 'en') {
+  return titleOf(
+    content,
+    content.sourceLangCode ?? content.translations?.[0]?.langCode ?? fallbackLangCode
+  );
+}
+
 export default function Content() {
   const location = useLocation();
   const navigate = useNavigate();
   const { roles, staff } = useAuth();
   const canEdit = roles.includes('CONTENT_MANAGER') || roles.includes('SUPER_ADMIN');
-  const canReview = roles.includes('HEALTH_REVIEWER') || roles.includes('SUPER_ADMIN');
   const isScopedTranslator = roles.includes('TRANSLATOR') && !roles.includes('SUPER_ADMIN');
   const translatorLanguages = staff?.translatorLanguages ?? [];
   const [sourceLanguageCode, setSourceLanguageCode] = useState('en');
@@ -37,7 +44,6 @@ export default function Content() {
   const [editing, setEditing] = useState(null);
   const [formMode, setFormMode] = useState('content');
   const [form, setForm] = useState(INITIAL_FORM);
-  const [reviewingItem, setReviewingItem] = useState(null);
   const [viewingContent, setViewingContent] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -90,7 +96,7 @@ export default function Content() {
       records.filter(item => {
         const matchesStatus = !statusFilter || item.status === statusFilter;
         const haystack =
-          `${titleOf(item, effectiveSourceLanguageCode)} ${item.category?.slug ?? ''} ${item.translations?.map(t => t.title).join(' ') ?? ''}`.toLowerCase();
+          `${isScopedTranslator ? titleOf(item, effectiveSourceLanguageCode) : originalTitleOf(item, effectiveSourceLanguageCode)} ${item.category?.slug ?? ''} ${item.translations?.map(t => t.title).join(' ') ?? ''}`.toLowerCase();
         const hasSource = !isScopedTranslator || item.translations?.some(
           translation => translation.langCode === effectiveSourceLanguageCode
         );
@@ -144,23 +150,6 @@ export default function Content() {
     setFormMode('content');
     setEditing(null);
     setForm({ ...INITIAL_FORM, categoryId: contentCategories[0]?.id ?? '' });
-    setError('');
-    setFormOpen(true);
-  }
-
-  function beginEdit(item) {
-    setFormMode('content');
-    const translation =
-      item.translations?.find(entry => entry.langCode === 'en') ?? item.translations?.[0];
-    setEditing(item);
-    setForm({
-      categoryId: item.categoryId,
-      contentType: item.contentType ?? 'ARTICLE',
-      langCode: translation?.langCode ?? 'en',
-      title: translation?.title ?? '',
-      body: translation?.body ?? '',
-      mediaUrl: translation?.mediaUrl ?? '',
-    });
     setError('');
     setFormOpen(true);
   }
@@ -248,27 +237,11 @@ export default function Content() {
     setError('');
     try {
       const updated = await apiRequest(`/content/${item.id}/status`, { method: 'PUT', body: { status } });
-      setReviewingItem(null);
+      setViewingContent(current => current?.id === updated.id ? { ...current, ...updated } : current);
       setError('');
       await list.reload();
     } catch (statusError) {
       setError(statusError.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function deleteContent(item) {
-    if (!canEdit) return;
-    const typeLabel = item.contentType === 'INTRODUCTION' ? 'introductory content' : 'article';
-    if (!window.confirm(`Delete this ${typeLabel} “${titleOf(item, effectiveSourceLanguageCode)}” and all of its translations?`)) return;
-    setBusy(true);
-    setError('');
-    try {
-      await apiRequest(`/content/${item.id}`, { method: 'DELETE' });
-      await list.reload();
-    } catch (deleteError) {
-      setError(deleteError.message);
     } finally {
       setBusy(false);
     }
@@ -302,25 +275,17 @@ export default function Content() {
   }
 
   function nextTranslationStatus(translation) {
-    if (
-      translation.status === 'DRAFT' &&
-      (isScopedTranslator || roles.includes('SUPER_ADMIN'))
-    ) return 'UNDER_REVIEW';
-    if (roles.includes('SUPER_ADMIN')) {
-      if (['UNDER_REVIEW', 'APPROVED', 'UNPUBLISHED'].includes(translation.status)) return 'PUBLISHED';
-      if (translation.status === 'PUBLISHED') return 'UNPUBLISHED';
-    }
-    if (translation.status === 'UNDER_REVIEW' && canReview) return 'APPROVED';
-    return null;
+    if (!roles.includes('SUPER_ADMIN')) return null;
+    return translation.status === 'PUBLISHED' ? 'UNPUBLISHED' : 'PUBLISHED';
   }
 
   async function removeTranslation(item, translation) {
     if (
       !isScopedTranslator ||
       !activeTranslatorLanguages.includes(translation.langCode) ||
-      translation.status !== 'DRAFT'
+      translation.status !== 'UNPUBLISHED'
     ) return;
-    if (!window.confirm(`Delete the ${translation.langCode.toUpperCase()} draft translation for “${titleOf(item, effectiveSourceLanguageCode)}”?`)) return;
+    if (!window.confirm(`Delete the unpublished ${translation.langCode.toUpperCase()} translation for “${titleOf(item, effectiveSourceLanguageCode)}”?`)) return;
     setBusy(true);
     setError('');
     try {
@@ -355,7 +320,7 @@ export default function Content() {
         </button>
       );
     }
-    if (translation.status !== 'DRAFT') return null;
+    if (translation.status !== 'UNPUBLISHED') return null;
     return (
       <span className="flex items-center gap-2" key={`translation-${effectiveTargetLanguageCode}`}>
         <button
@@ -364,7 +329,7 @@ export default function Content() {
           disabled={busy}
           onClick={() => beginTranslation(item, effectiveTargetLanguageCode, translation)}
         >
-          Edit {effectiveTargetLanguageCode.toUpperCase()} draft
+          Edit {effectiveTargetLanguageCode.toUpperCase()} translation
         </button>
         <button
           className="text-[10px] font-bold text-rose-700 hover:underline disabled:opacity-40"
@@ -372,7 +337,7 @@ export default function Content() {
           disabled={busy}
           onClick={() => removeTranslation(item, translation)}
         >
-          Delete draft
+          Delete unpublished translation
         </button>
       </span>
     );
@@ -387,16 +352,16 @@ export default function Content() {
           className="block text-left text-xs font-semibold text-slate-700 hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
           type="button"
           onClick={() => setViewingContent(item)}
-          aria-label={`View ${titleOf(item, effectiveSourceLanguageCode)} and its translations`}
+          aria-label={`View ${isScopedTranslator ? titleOf(item, effectiveSourceLanguageCode) : originalTitleOf(item, effectiveSourceLanguageCode)} and its translations`}
         >
-          {titleOf(item, effectiveSourceLanguageCode)}
+          {isScopedTranslator ? titleOf(item, effectiveSourceLanguageCode) : originalTitleOf(item, effectiveSourceLanguageCode)}
         </button>
       ),
     },
     {
       key: 'translations',
       label: 'Translations',
-      render: item => <span className="text-xs font-semibold text-slate-700">{item.translations?.length ?? 0}</span>,
+      render: item => <span className="text-xs font-semibold text-slate-700">{translationCount(item.translations, item.sourceLangCode)}</span>,
     },
   ];
 
@@ -510,9 +475,8 @@ export default function Content() {
             aria-label="Filter by translation status"
           >
             <option value="">All translation statuses</option>
-            {['DRAFT', 'UNDER_REVIEW', 'APPROVED', 'REJECTED', 'PUBLISHED', 'UNPUBLISHED'].map(status => (
-              <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>
-            ))}
+            <option value="PUBLISHED">Published</option>
+            <option value="UNPUBLISHED">Unpublished</option>
           </select>
         </div>
         <DataTable
@@ -707,7 +671,9 @@ export default function Content() {
                     type="submit"
                     disabled={busy}
                   >
-                    {busy ? 'Saving…' : formMode === 'translation' ? 'Save translation draft' : editing ? 'Save changes' : 'Create draft'}
+                    {busy ? 'Saving…' : formMode === 'translation'
+                      ? isScopedTranslator ? 'Submit translation' : 'Save translation'
+                      : editing ? 'Save changes' : 'Create draft'}
                   </button>
                 </div>
               </form>
@@ -719,54 +685,46 @@ export default function Content() {
         content={viewingContent}
         languages={languages}
         allowedLanguageCodes={isScopedTranslator
-          ? [viewingContent.sourceLangCode, ...activeTranslatorLanguages].filter(Boolean)
+          ? [viewingContent.sourceLangCode ?? viewingContent.translations?.[0]?.langCode, ...activeTranslatorLanguages].filter(Boolean)
           : undefined}
+        renderTranslationStatus={translation => {
+          const isOriginal = translation.langCode === (viewingContent.sourceLangCode ?? viewingContent.translations?.[0]?.langCode);
+          const status = isOriginal
+            ? viewingContent.status === 'PUBLISHED' ? 'PUBLISHED' : 'UNPUBLISHED'
+            : translation.status;
+          if (!roles.includes('SUPER_ADMIN')) return <StatusBadge status={status} />;
+          const nextStatus = status === 'PUBLISHED' ? 'UNPUBLISHED' : 'PUBLISHED';
+          return (
+            <button
+              className={`rounded-lg px-3 py-1.5 text-[10px] font-bold text-white hover:opacity-90 disabled:opacity-50 ${nextStatus === 'PUBLISHED' ? 'bg-emerald-700' : 'bg-amber-600'}`}
+              type="button"
+              disabled={busy}
+              onClick={() => isOriginal
+                ? changeStatus(viewingContent, nextStatus)
+                : changeTranslationStatus(viewingContent.id, translation)}
+            >
+              {nextStatus === 'PUBLISHED' ? 'Publish' : 'Unpublish'}
+            </button>
+          );
+        }}
         renderTranslationActions={translation => {
           if (isScopedTranslator) {
-            if (translation.langCode !== effectiveTargetLanguageCode || translation.status !== 'DRAFT') return null;
+            if (translation.langCode !== effectiveTargetLanguageCode || translation.status !== 'UNPUBLISHED') return null;
             return (
               <div className="mt-3 flex flex-wrap gap-3 border-t border-slate-100 pt-3">
-                <button className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => { setViewingContent(null); beginTranslation(viewingContent, translation.langCode, translation); }}>Edit draft</button>
-                <button className="text-[10px] font-bold text-rose-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => removeTranslation(viewingContent, translation)}>Delete draft</button>
-                <button className="text-[10px] font-bold text-brand-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => changeTranslationStatus(viewingContent.id, translation)}>Submit for review</button>
+                <button className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => { setViewingContent(null); beginTranslation(viewingContent, translation.langCode, translation); }}>Edit translation</button>
+                <button className="text-[10px] font-bold text-rose-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => removeTranslation(viewingContent, translation)}>Delete unpublished translation</button>
               </div>
             );
           }
-          const nextStatus = nextTranslationStatus(translation);
-          if (!nextStatus) return null;
-          const actionLabel = nextStatus === 'UNDER_REVIEW'
-            ? 'Submit for review'
-            : nextStatus === 'APPROVED'
-              ? 'Approve'
-              : nextStatus === 'UNPUBLISHED'
-                ? 'Unpublish'
-                : 'Publish';
-          return (
-            <div className="mt-3 border-t border-slate-100 pt-3">
-              <button className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40" type="button" disabled={busy} onClick={() => changeTranslationStatus(viewingContent.id, translation)}>{actionLabel} translation</button>
-            </div>
-          );
+          return null;
         }}
         missingTranslationAction={isScopedTranslator
           && effectiveTargetLanguageCode
           && !viewingContent.translations?.some(item => item.langCode === effectiveTargetLanguageCode)
           ? <div className="rounded-xl border border-dashed border-indigo-200 p-4">{translatorTranslationAction(viewingContent)}</div>
           : null}
-        contentActions={(
-          <>
-            {canEdit && <button className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" type="button" onClick={() => { setViewingContent(null); beginEdit(viewingContent); }}>Edit content</button>}
-            {canEdit && <button className="rounded-lg border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50" type="button" onClick={() => { setViewingContent(null); deleteContent(viewingContent); }}>Delete content</button>}
-            {roles.includes('SUPER_ADMIN') && <button className="rounded-lg bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800" type="button" onClick={() => { setViewingContent(null); setError(''); setReviewingItem(viewingContent); }}>Review article</button>}
-          </>
-        )}
         onClose={() => setViewingContent(null)}
-      />}
-      {roles.includes('SUPER_ADMIN') && reviewingItem && <ContentReviewModal
-        content={reviewingItem}
-        busy={busy}
-        error={error}
-        onClose={() => { setReviewingItem(null); setError(''); }}
-        onStatusChange={changeStatus}
       />}
     </div>
   );

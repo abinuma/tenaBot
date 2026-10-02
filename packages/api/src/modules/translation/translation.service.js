@@ -8,22 +8,7 @@ import { parsePagination } from '../../utils/pagination.js';
 import auditService from '../audit/audit.service.js';
 import translationRepository from './translation.repository.js';
 
-/**
- * Translation status transitions mirror the content workflow:
- *   DRAFT → UNDER_REVIEW (Translator submits for review)
- *   UNDER_REVIEW → APPROVED (Reviewer approves) or PUBLISHED (Super Admin publishes directly)
- *   UNDER_REVIEW → DRAFT (Reviewer returns with notes / REJECTED maps to DRAFT)
- *   APPROVED → PUBLISHED (Super Admin publishes)
- *   PUBLISHED ↔ UNPUBLISHED (Super Admin controls availability)
- */
 const TRANSITIONS = Object.freeze({
-  DRAFT: { UNDER_REVIEW: { roles: ['TRANSLATOR', 'SUPER_ADMIN'] } },
-  UNDER_REVIEW: {
-    APPROVED: { roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'] },
-    REJECTED: { roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'], nextStatus: 'DRAFT' },
-    PUBLISHED: { roles: ['SUPER_ADMIN'] },
-  },
-  APPROVED: { PUBLISHED: { roles: ['SUPER_ADMIN'] } },
   PUBLISHED: { UNPUBLISHED: { roles: ['SUPER_ADMIN'] } },
   UNPUBLISHED: { PUBLISHED: { roles: ['SUPER_ADMIN'] } },
 });
@@ -61,8 +46,7 @@ export class TranslationService {
       );
     }
 
-    const requiresContentReview = staff.roles.includes('CONTENT_MANAGER') || staff.roles.includes('SUPER_ADMIN');
-    const translation = await translationRepository.create({ ...data, contentId }, requiresContentReview);
+    const translation = await translationRepository.create({ ...data, contentId });
     await auditService.log(staff.id, 'TRANSLATION_CREATED', 'ContentTranslation', translation.id, {
       contentId,
       langCode: data.langCode,
@@ -73,9 +57,8 @@ export class TranslationService {
   async update(contentId, langCode, data, staff) {
     await this.requireAssignedLanguage(staff, langCode);
     const translation = await this.requireTranslation(contentId, langCode);
-    this.requireDraftForTranslator(translation, staff);
-    const requiresContentReview = staff.roles.includes('CONTENT_MANAGER') || staff.roles.includes('SUPER_ADMIN');
-    const updated = await translationRepository.update(translation.id, data, requiresContentReview);
+    this.requireEditableTranslation(translation, staff);
+    const updated = await translationRepository.update(translation.id, data);
     await auditService.log(staff.id, 'TRANSLATION_UPDATED', 'ContentTranslation', translation.id, {
       contentId,
       langCode,
@@ -113,7 +96,7 @@ export class TranslationService {
   async remove(contentId, langCode, staff) {
     await this.requireAssignedLanguage(staff, langCode);
     const translation = await this.requireTranslation(contentId, langCode);
-    this.requireDraftForTranslator(translation, staff);
+    this.requireEditableTranslation(translation, staff);
     await translationRepository.delete(translation.id);
     await auditService.log(
       staff.id,
@@ -154,13 +137,13 @@ export class TranslationService {
     await this.requireActiveLanguage(langCode);
   }
 
-  requireDraftForTranslator(translation, staff) {
+  requireEditableTranslation(translation, staff) {
     if (
-      staff.roles.includes('TRANSLATOR') &&
-      !staff.roles.includes('SUPER_ADMIN') &&
-      translation.status !== 'DRAFT'
+      staff.roles.includes('TRANSLATOR')
+      && !staff.roles.includes('SUPER_ADMIN')
+      && translation.status !== 'UNPUBLISHED'
     ) {
-      throw new ValidationError('Only draft translations can be edited by a translator.');
+      throw new ValidationError('Only unpublished translations can be edited by a translator.');
     }
   }
 }

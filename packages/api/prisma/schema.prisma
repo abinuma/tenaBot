@@ -33,10 +33,6 @@ enum ContentType {
 }
 
 enum TranslationStatus {
-  DRAFT
-  UNDER_REVIEW
-  APPROVED
-  REJECTED
   PUBLISHED
   UNPUBLISHED
 }
@@ -72,6 +68,7 @@ model Language {
   users                     User[]
   translatorStaff            StaffLanguageAssignment[]
   categoryTranslations      CategoryTranslation[]
+  sourceCategories          Category[]               @relation("CategorySourceLanguage")
   contentTranslations       ContentTranslation[]
   sourceContents           Content[]                @relation("ContentSourceLanguage")
   questions                 Question[]
@@ -186,6 +183,7 @@ model Category {
   id               String   @id @default(uuid())
   slug             String
   parentCategoryId String?
+  sourceLangCode   String?
   sortOrder        Int      @default(0)
   isActive         Boolean  @default(true)
   actionType       CategoryActionType @default(TOPIC)
@@ -196,6 +194,7 @@ model Category {
   updatedAt        DateTime @updatedAt
 
   parent        Category?             @relation("CategoryHierarchy", fields: [parentCategoryId], references: [id], onDelete: Restrict)
+  sourceLanguage Language?             @relation("CategorySourceLanguage", fields: [sourceLangCode], references: [code], onDelete: Restrict)
   subcategories Category[]            @relation("CategoryHierarchy")
   translations  CategoryTranslation[]
   contents      Content[]
@@ -249,7 +248,7 @@ model ContentTranslation {
   title     String
   body      String
   mediaUrl  String?
-  status    TranslationStatus @default(DRAFT)
+  status    TranslationStatus @default(UNPUBLISHED)
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 

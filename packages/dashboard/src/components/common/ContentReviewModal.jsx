@@ -40,6 +40,9 @@ export default function ContentReviewModal({ content, busy = false, error = '', 
                 <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-slate-700">
                   {translation.langCode}
                 </h3>
+                {translation.langCode === (content.sourceLangCode ?? translations[0]?.langCode) && (
+                  <span className="rounded-full bg-brand-50 px-2 py-1 text-[9px] font-bold text-brand-700">Original</span>
+                )}
               </div>
               <h4 className="mb-2 mt-0 text-sm font-semibold text-slate-800">{translation.title}</h4>
               <p className="m-0 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">

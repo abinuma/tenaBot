@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
 import { NAVIGATION } from './navigation.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { hasAnyRole, ROLE_LABELS } from '../../utils/roles.js';
@@ -12,9 +12,9 @@ function BrandMark() {
 
 export default function AppLayout() {
   const { roles, staff, logout } = useAuth();
-  const location = useLocation();
   const visibleItems = NAVIGATION.filter(item => hasAnyRole(roles, item.roles));
-  const currentItem = NAVIGATION.find(item => item.to === location.pathname);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileMenuRef = useRef(null);
   const [nightMode, setNightMode] = useState(() => {
     try {
       return window.localStorage.getItem('tenalink.dashboard.night-mode') === 'true';
@@ -31,6 +31,23 @@ export default function AppLayout() {
       // Keep the current page theme even when browser storage is unavailable.
     }
   }, [nightMode]);
+
+  useEffect(() => {
+    if (!profileOpen) return undefined;
+    function closeProfileMenu(event) {
+      if (event.type === 'keydown' && event.key === 'Escape') {
+        setProfileOpen(false);
+      } else if (event.type === 'pointerdown' && !profileMenuRef.current?.contains(event.target)) {
+        setProfileOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', closeProfileMenu);
+    document.addEventListener('keydown', closeProfileMenu);
+    return () => {
+      document.removeEventListener('pointerdown', closeProfileMenu);
+      document.removeEventListener('keydown', closeProfileMenu);
+    };
+  }, [profileOpen]);
 
   async function handleLogout() {
     try {
@@ -82,53 +99,72 @@ export default function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-auto hidden md:block">
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
+        <div className="mt-auto">
+          <div className="hidden rounded-xl border border-slate-200 p-3 md:flex md:items-center md:gap-3">
             <span className="mx-1 h-2 w-2 rounded-full bg-emerald-500 ring-4 ring-emerald-50" />
             <div>
               <p className="m-0 text-[11px] font-bold">Platform status</p>
               <p className="mb-0 mt-1 text-[10px] text-slate-400">Admin workspace</p>
             </div>
           </div>
-          <p className="mb-0 ml-3 mt-4 text-[10px] text-slate-400">TenaLink · Staff access</p>
+          <p className="mb-0 ml-3 mt-4 hidden text-[10px] text-slate-400 md:block">TenaLink · Staff access</p>
+          <button
+            className="relative ml-1.5 mt-4 grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white text-slate-700 transition-colors duration-300 hover:border-brand-300 hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 md:ml-3"
+            type="button"
+            aria-label={nightMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={nightMode}
+            title={nightMode ? 'Switch to light mode' : 'Switch to dark mode'}
+            onClick={() => setNightMode(value => !value)}
+          >
+            <img
+              className={`pointer-events-none absolute inset-0 m-auto h-5 w-5 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] dark:invert ${nightMode ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0'}`}
+              src="/sun.svg"
+              alt=""
+              aria-hidden="true"
+            />
+            <img
+              className={`pointer-events-none absolute inset-0 m-auto h-5 w-5 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${nightMode ? 'rotate-90 scale-50 opacity-0' : 'rotate-0 scale-100 opacity-100'}`}
+              src="/moon.svg"
+              alt=""
+              aria-hidden="true"
+            />
+          </button>
         </div>
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="flex h-[72px] items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-7 xl:px-11">
-          <div className="text-xs text-slate-700">
-            <strong className="font-semibold">{currentItem?.label ?? 'Overview'}</strong>
-          </div>
+        <header className="flex h-[72px] items-center justify-end border-b border-slate-200 bg-white px-4 sm:px-7 xl:px-11">
           <div className="flex items-center gap-3 sm:gap-5">
-            <button
-              className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-2.5 text-[10px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-brand-700 sm:px-3"
-              type="button"
-              aria-pressed={nightMode}
-              onClick={() => setNightMode(value => !value)}
-            >
-              <span aria-hidden="true">{nightMode ? '☀' : '☾'}</span>
-              <span className="hidden sm:inline">{nightMode ? 'Day mode' : 'Night mode'}</span>
-              <span className="sr-only sm:hidden">{nightMode ? 'Switch to day mode' : 'Switch to night mode'}</span>
-            </button>
-            <div className="flex items-center gap-2 border-l-0 pl-0 sm:border-l sm:border-slate-200 sm:pl-5">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-sm text-slate-500">
-                {(staff?.name || staff?.email || '?').slice(0, 1).toUpperCase()}
-              </span>
-              <span className="hidden min-w-0 sm:grid sm:gap-0.5">
-                <strong className="max-w-40 truncate text-[11px] font-semibold">
-                  {staff?.name || staff?.email}
-                </strong>
-                <small className="max-w-48 truncate text-[10px] text-slate-400">
-                  {roles.map(role => ROLE_LABELS[role] ?? role).join(', ')}
-                </small>
-              </span>
+            <div className="relative border-l-0 pl-0 sm:border-l sm:border-slate-200 sm:pl-5" ref={profileMenuRef}>
               <button
-                className="rounded-md px-2 py-1.5 text-[10px] font-bold text-slate-500 hover:bg-slate-50 hover:text-brand-700"
+                className="grid h-10 w-10 place-items-center rounded-full transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
                 type="button"
-                onClick={handleLogout}
+                aria-label="Open profile menu"
+                aria-haspopup="menu"
+                aria-expanded={profileOpen}
+                onClick={() => setProfileOpen(value => !value)}
               >
-                Sign out
+                <img className="h-7 w-7 object-contain" src="/profile.svg" alt="" />
               </button>
+              {profileOpen && <section
+                className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl"
+                role="menu"
+                aria-label="Profile options"
+              >
+                <p className="m-0 text-xs font-bold text-slate-800">
+                  {roles.map(role => ROLE_LABELS[role] ?? role).join(', ') || 'Staff'}
+                </p>
+                {staff?.name && <p className="mb-0 mt-1 text-xs text-slate-600">{staff.name}</p>}
+                <p className="mb-3 mt-1 break-all text-[11px] text-slate-500">{staff?.email}</p>
+                <button
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-xs font-bold text-slate-700 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setProfileOpen(false); handleLogout(); }}
+                >
+                  Sign out
+                </button>
+              </section>}
             </div>
           </div>
         </header>

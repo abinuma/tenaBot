@@ -41,35 +41,38 @@ export class TranslationRepository {
     });
   }
 
-  async create(data, requireContentReview = false) {
+  async create(data) {
     return db.$transaction(async transaction => {
-      const created = await transaction.contentTranslation.create({
-        data,
+      const translation = await transaction.contentTranslation.create({
+        data: { ...data, status: 'UNPUBLISHED' },
         select: TRANSLATION_SELECTION,
       });
-      if (requireContentReview) {
+      const content = await transaction.content.findUnique({
+        where: { id: data.contentId },
+        select: { sourceLangCode: true },
+      });
+      if (content?.sourceLangCode === data.langCode) {
         await transaction.content.update({
           where: { id: data.contentId },
-          data: {
-            status: 'DRAFT',
-            publishedAt: null,
-            reviewerId: null,
-            reviewedAt: null,
-          },
+          data: { status: 'DRAFT', publishedAt: null, reviewerId: null, reviewedAt: null },
         });
       }
-      return created;
+      return translation;
     });
   }
 
-  async update(id, data, requireContentReview = false) {
+  async update(id, data) {
     return db.$transaction(async transaction => {
       const updated = await transaction.contentTranslation.update({
         where: { id },
-        data: requireContentReview ? { ...data, status: 'DRAFT' } : data,
+        data: { ...data, status: 'UNPUBLISHED' },
         select: TRANSLATION_SELECTION,
       });
-      if (requireContentReview) {
+      const content = await transaction.content.findUnique({
+        where: { id: updated.contentId },
+        select: { sourceLangCode: true },
+      });
+      if (content?.sourceLangCode === updated.langCode) {
         await transaction.content.update({
           where: { id: updated.contentId },
           data: {

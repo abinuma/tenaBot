@@ -5,10 +5,6 @@ export const CONTENT_STATUSES = Object.freeze([
 ]);
 
 export const TRANSLATION_STATUSES = Object.freeze([
-  'DRAFT',
-  'UNDER_REVIEW',
-  'APPROVED',
-  'REJECTED',
   'PUBLISHED',
   'UNPUBLISHED',
 ]);

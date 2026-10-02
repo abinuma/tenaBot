@@ -110,9 +110,10 @@ translationRouter.get(
  *     tags: [Translations]
  *     summary: Add a translation
  *     description: >
- *       Creates a DRAFT translation for one language and writes a
+ *       Creates an UNPUBLISHED translation for one language and writes a
  *       `TRANSLATION_CREATED` audit entry. The language must reference an active
- *       language and must not already exist for this content item. Requires
+ *       language and must not already exist for this content item. A saved
+ *       translation is unavailable to bot users until a SUPER_ADMIN publishes it. Requires
  *       TRANSLATOR, HEALTH_REVIEWER, CONTENT_MANAGER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
@@ -202,19 +203,14 @@ translationRouter.put(
  * /api/v1/translations/content/{contentId}/{langCode}/status:
  *   put:
  *     tags: [Translations]
- *     summary: Move a translation through the review workflow
+ *     summary: Publish or unpublish a translation
  *     description: >
  *       Applies a status transition and writes a `TRANSLATION_STATUS_CHANGED` audit
- *       entry. Only these transitions are allowed, and the calling staff account
- *       must hold one of the listed roles:
+ *       entry. Only a SUPER_ADMIN may publish or unpublish a translation. Saving
+ *       a translator's work submits it in the UNPUBLISHED state.
  *
- *       | From | To | Roles |
+ *       | From | To | Role |
  *       | --- | --- | --- |
- *       | DRAFT | UNDER_REVIEW | TRANSLATOR, SUPER_ADMIN |
- *       | UNDER_REVIEW | APPROVED | HEALTH_REVIEWER, SUPER_ADMIN |
- *       | UNDER_REVIEW | REJECTED (stored as DRAFT) | HEALTH_REVIEWER, SUPER_ADMIN |
- *       | UNDER_REVIEW | PUBLISHED | SUPER_ADMIN |
- *       | APPROVED | PUBLISHED | SUPER_ADMIN |
  *       | PUBLISHED | UNPUBLISHED | SUPER_ADMIN |
  *       | UNPUBLISHED | PUBLISHED | SUPER_ADMIN |
  *     security:

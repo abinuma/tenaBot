@@ -12,7 +12,7 @@ const pagination = {
 };
 
 const translation = z
-  .object({ langCode: languageCode, title, body, mediaUrl, status: z.literal('DRAFT').default('DRAFT') })
+  .object({ langCode: languageCode, title, body, mediaUrl })
   .strict();
 
 export const contentIdParamsSchema = z.object({ id: z.string().uuid() }).strict();

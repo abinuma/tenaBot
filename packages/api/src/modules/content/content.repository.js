@@ -30,7 +30,6 @@ const CONTENT_SELECTION = Object.freeze({
 export class ContentRepository {
   async findPublished({ categoryId, categoryIds, contentType, rootContent, langCode, skip, take }) {
     const where = {
-      status: 'PUBLISHED',
       ...(rootContent
         ? { categoryId: null }
         : categoryIds?.length
@@ -38,6 +37,11 @@ export class ContentRepository {
           : { categoryId }),
       ...(contentType ? { contentType } : {}),
       translations: { some: { langCode, status: 'PUBLISHED' } },
+      OR: [
+        { sourceLangCode: langCode, status: 'PUBLISHED' },
+        { sourceLangCode: { not: langCode } },
+        { sourceLangCode: null },
+      ],
     };
     return db.$transaction([
       db.content.findMany({
@@ -68,15 +72,49 @@ export class ContentRepository {
     const where = {
       ...(categoryId ? { categoryId } : {}),
       ...(contentType ? { contentType } : {}),
-      ...((translationStatus || translationLangCode) ? {
-        translations: {
-          some: {
-            ...(translationStatus ? { status: translationStatus } : {}),
-            ...(translationLangCode ? { langCode: translationLangCode } : {}),
-          },
-        },
-      } : {}),
     };
+    if (translationStatus || translationLangCode) {
+      const filter = db.$queryRaw`
+        SELECT content."id"
+        FROM "Content" AS content
+        WHERE (${categoryId}::text IS NULL OR content."categoryId"::text = ${categoryId}::text)
+          AND (${contentType}::text IS NULL OR content."contentType"::text = ${contentType}::text)
+          AND EXISTS (
+            SELECT 1
+            FROM "ContentTranslation" AS translation
+            WHERE translation."contentId" = content."id"
+              AND (content."sourceLangCode" IS NULL OR translation."langCode" <> content."sourceLangCode")
+              AND (${translationStatus}::text IS NULL OR translation."status"::text = ${translationStatus}::text)
+              AND (${translationLangCode}::text IS NULL OR translation."langCode" = ${translationLangCode})
+          )
+        ORDER BY content."updatedAt" DESC
+        LIMIT ${take} OFFSET ${skip}
+      `;
+      const count = db.$queryRaw`
+        SELECT COUNT(*)::int AS "total"
+        FROM "Content" AS content
+        WHERE (${categoryId}::text IS NULL OR content."categoryId"::text = ${categoryId}::text)
+          AND (${contentType}::text IS NULL OR content."contentType"::text = ${contentType}::text)
+          AND EXISTS (
+            SELECT 1
+            FROM "ContentTranslation" AS translation
+            WHERE translation."contentId" = content."id"
+              AND (content."sourceLangCode" IS NULL OR translation."langCode" <> content."sourceLangCode")
+              AND (${translationStatus}::text IS NULL OR translation."status"::text = ${translationStatus}::text)
+              AND (${translationLangCode}::text IS NULL OR translation."langCode" = ${translationLangCode})
+          )
+      `;
+      const [matched, totals] = await Promise.all([filter, count]);
+      const ids = matched.map(item => item.id);
+      const records = ids.length
+        ? await db.content.findMany({
+            where: { id: { in: ids } },
+            select: CONTENT_SELECTION,
+            orderBy: { updatedAt: 'desc' },
+          })
+        : [];
+      return [records, Number(totals[0]?.total ?? 0)];
+    }
     return db.$transaction([
       db.content.findMany({
         where,
@@ -100,23 +138,36 @@ export class ContentRepository {
         sourceLangCode: data.translations[0]?.langCode ?? null,
         contentType: data.contentType,
         authorId: data.authorId,
-        translations: { create: data.translations },
+        translations: { create: data.translations.map(translation => ({ ...translation, status: 'UNPUBLISHED' })) },
       },
       select: CONTENT_SELECTION,
     });
   }
 
   async update(id, data) {
-    return db.content.update({ where: { id }, data, select: CONTENT_SELECTION });
-  }
-
-  async updateStatus(id, data, publishSourceTranslation) {
     return db.$transaction(async transaction => {
-      const content = await transaction.content.update({ where: { id }, data });
-      if (publishSourceTranslation && content.sourceLangCode) {
+      const content = await transaction.content.update({
+        where: { id },
+        data,
+        select: { id: true, sourceLangCode: true },
+      });
+      if (content.sourceLangCode) {
         await transaction.contentTranslation.updateMany({
           where: { contentId: id, langCode: content.sourceLangCode },
-          data: { status: 'PUBLISHED' },
+          data: { status: 'UNPUBLISHED' },
+        });
+      }
+      return transaction.content.findUnique({ where: { id }, select: CONTENT_SELECTION });
+    });
+  }
+
+  async updateStatus(id, data) {
+    return db.$transaction(async transaction => {
+      const content = await transaction.content.update({ where: { id }, data });
+      if (content.sourceLangCode) {
+        await transaction.contentTranslation.updateMany({
+          where: { contentId: id, langCode: content.sourceLangCode },
+          data: { status: content.status === 'PUBLISHED' ? 'PUBLISHED' : 'UNPUBLISHED' },
         });
       }
       return transaction.content.findUnique({ where: { id }, select: CONTENT_SELECTION });

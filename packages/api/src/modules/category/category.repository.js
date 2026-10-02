@@ -5,7 +5,6 @@ const TRANSLATION_SELECTION = Object.freeze({
   langCode: true,
   name: true,
   heading: true,
-  description: true,
   submissionConfirmation: true,
   createdAt: true,
   updatedAt: true,
@@ -15,6 +14,7 @@ const CATEGORY_SELECTION = Object.freeze({
   id: true,
   slug: true,
   parentCategoryId: true,
+  sourceLangCode: true,
   sortOrder: true,
   parent: { select: { id: true, slug: true } },
   subcategories: { select: { id: true, slug: true } },
@@ -50,7 +50,7 @@ export class CategoryRepository {
         targetReligions: true,
         translations: {
           where: { langCode },
-          select: { name: true, heading: true, description: true, submissionConfirmation: true },
+          select: { name: true, heading: true, submissionConfirmation: true },
         },
       },
       orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }, { id: 'asc' }],
@@ -78,6 +78,7 @@ export class CategoryRepository {
       data: {
         slug: data.slug,
         parentCategoryId: data.parentCategoryId ?? null,
+        sourceLangCode: data.translations[0]?.langCode ?? null,
         sortOrder: (currentOrder._max.sortOrder ?? -1) + 1,
         isActive: data.isActive,
         actionType: data.actionType,

@@ -11,9 +11,9 @@ export default function ContentTranslationsModal({
   content,
   languages = [],
   allowedLanguageCodes,
+  renderTranslationStatus,
   renderTranslationActions,
   missingTranslationAction,
-  contentActions,
   onClose,
 }) {
   if (!content) return null;
@@ -76,7 +76,7 @@ export default function ContentTranslationsModal({
                     {isOriginal && <span className="rounded-full bg-brand-50 px-2 py-1 text-[9px] font-bold text-brand-700">Original</span>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <StatusBadge status={translation.status} />
+                    {renderTranslationStatus?.(translation) ?? <StatusBadge status={translation.status} />}
                     <span className="text-[10px] text-slate-500">Updated {formatUpdatedAt(translation.updatedAt)}</span>
                   </div>
                 </div>
@@ -99,7 +99,6 @@ export default function ContentTranslationsModal({
           {!visibleTranslations.length && <p className="m-0 text-xs text-slate-500">No translations are available to display.</p>}
           {missingTranslationAction}
         </div>
-        {contentActions && <footer className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">{contentActions}</footer>}
       </section>
     </div>
   );

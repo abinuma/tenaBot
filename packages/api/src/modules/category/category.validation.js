@@ -35,11 +35,10 @@ const targetReligions = z
     message: 'Religions must be unique.',
   });
 const heading = z.string().trim().min(1).max(500).nullable().optional();
-const description = z.string().trim().min(1).max(2_000).nullable().optional();
 const submissionConfirmation = z.string().trim().min(1).max(2_000).nullable().optional();
 
 const translation = z
-  .object({ langCode: languageCode, name: translationName, heading, description, submissionConfirmation })
+  .object({ langCode: languageCode, name: translationName, heading, submissionConfirmation })
   .strict();
 
 export const categoryIdParamsSchema = z.object({ id: z.string().uuid() }).strict();
@@ -99,6 +98,6 @@ export const reorderCategoriesSchema = z.object({
 export const createTranslationSchema = translation;
 
 export const updateTranslationSchema = z
-  .object({ name: translationName.optional(), heading, description, submissionConfirmation })
+  .object({ name: translationName.optional(), heading, submissionConfirmation })
   .strict()
   .refine(data => Object.keys(data).length > 0, { message: 'At least one field must be provided' });
