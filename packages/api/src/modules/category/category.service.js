@@ -65,9 +65,6 @@ export class CategoryService {
       if (await categoryRepository.hasArticleContent(parent.id)) {
         throw new ConflictError('Delete the article assigned to this topic before adding child topics.');
       }
-      if (parent.parentCategoryId && await categoryRepository.hasQuestionSubmissionChild(parent.parentCategoryId)) {
-        throw new ConflictError('Remove the question/idea option from this branch before adding deeper topics.');
-      }
       if (data.actionType === 'APP_DOWNLOAD') {
         await this.requireNoAppDownloadChild(data.parentCategoryId);
       }
@@ -139,9 +136,6 @@ export class CategoryService {
       }
       if (await categoryRepository.hasArticleContent(parent.id)) {
         throw new ConflictError('Delete the article assigned to this topic before moving child topics here.');
-      }
-      if (data.parentCategoryId !== existing.parentCategoryId && parent.parentCategoryId && await categoryRepository.hasQuestionSubmissionChild(parent.parentCategoryId, id)) {
-        throw new ConflictError('Remove the question/idea option from this branch before adding deeper topics.');
       }
     }
     if (data.parentCategoryId) {
@@ -359,14 +353,6 @@ export class CategoryService {
     if (topicChildren.length === 0) {
       throw new ValidationError('Add leaf topics before adding the question/idea option.', [
         { field: 'actionType', message: 'This option must appear alongside at least one child topic.' },
-      ]);
-    }
-    const hasGrandchildren = await Promise.all(
-      topicChildren.map(child => categoryRepository.hasSubcategories(child.id))
-    );
-    if (hasGrandchildren.some(Boolean)) {
-      throw new ValidationError('The question/idea option can only appear alongside leaf topics.', [
-        { field: 'actionType', message: 'Choose a parent whose child topics have no subtopics.' },
       ]);
     }
   }

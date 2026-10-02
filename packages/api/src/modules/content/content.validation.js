@@ -40,6 +40,7 @@ export const getPublishedContentSchema = z
 export const listContentSchema = z.object({
   categoryId: z.string().uuid().optional(),
   contentType: z.enum(['ARTICLE', 'INTRODUCTION']).optional(),
+  contentStatus: z.enum(CONTENT_STATUSES).optional(),
   translationStatus: translationStatus.optional(),
   translationLangCode: languageCode.optional(),
   ...pagination,

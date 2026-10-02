@@ -13,6 +13,7 @@ export default function ContentTranslationsModal({
   allowedLanguageCodes,
   renderTranslationStatus,
   renderTranslationActions,
+  renderTranslationVisibility,
   missingTranslationAction,
   onClose,
 }) {
@@ -82,6 +83,7 @@ export default function ContentTranslationsModal({
                 </div>
                 <h4 className="mb-2 mt-0 text-sm font-semibold text-slate-800">{translation.title}</h4>
                 <p className="m-0 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">{translation.body}</p>
+                {renderTranslationVisibility?.(translation)}
                 {translation.mediaUrl && (
                   <a
                     className="mt-3 inline-block break-all text-xs font-semibold text-brand-700 underline"

@@ -85,6 +85,29 @@
 .dark table { color: #e4e4e7; }
 .dark .shadow-panel { --tw-shadow-color: rgb(0 0 0 / 35%); }
 
+.sidebar-icon {
+  filter: brightness(0) saturate(100%) invert(43%) sepia(11%) saturate(834%) hue-rotate(176deg) brightness(92%) contrast(87%);
+  transition: filter 150ms ease;
+}
+.sidebar-icon-active {
+  filter: brightness(0) saturate(100%) invert(24%) sepia(39%) saturate(1600%) hue-rotate(282deg) brightness(92%) contrast(92%);
+  transition: filter 150ms ease;
+}
+.dark .sidebar-icon {
+  filter: brightness(0) saturate(100%) invert(78%) sepia(8%) saturate(323%) hue-rotate(202deg) brightness(93%) contrast(87%);
+}
+.dark .sidebar-icon-active {
+  filter: brightness(0) saturate(100%) invert(72%) sepia(35%) saturate(679%) hue-rotate(287deg) brightness(100%) contrast(93%);
+}
+.dark .category-action-badge {
+  font-weight: 700;
+}
+.profile-icon {
+  filter: brightness(0) saturate(100%);
+}
+.dark .profile-icon {
+  filter: brightness(0) invert(1);
+}
 .dark .bg-emerald-50,
 .dark .bg-emerald-50\/70 { background-color: #17362d !important; }
 .dark .border-emerald-100 { border-color: #275b49 !important; }

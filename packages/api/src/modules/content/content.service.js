@@ -44,6 +44,7 @@ export class ContentService {
       ...pagination,
       categoryId: query.categoryId,
       contentType: query.contentType,
+      contentStatus: query.contentStatus,
       translationStatus: query.translationStatus,
       translationLangCode: query.translationLangCode,
     });

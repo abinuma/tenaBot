@@ -89,7 +89,11 @@ export default function Login() {
           </button>
         </form>
         <p className="mt-4 text-center text-[11px] text-slate-500">
-          <Link className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-100" to="/" aria-label="Back to overview">
+          <Link
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-100"
+            to="/"
+            aria-label="Back to overview"
+          >
             <BackIcon />
           </Link>
         </p>

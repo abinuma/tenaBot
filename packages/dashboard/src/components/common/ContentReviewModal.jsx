@@ -1,6 +1,6 @@
 import StatusBadge from './StatusBadge.jsx';
 
-export default function ContentReviewModal({ content, busy = false, error = '', onClose, onStatusChange }) {
+export default function ContentReviewModal({ content, busy = false, error = '', onClose, onStatusChange, renderTranslationVisibility }) {
   if (!content) return null;
 
   const isPublished = content.status === 'PUBLISHED';
@@ -48,6 +48,7 @@ export default function ContentReviewModal({ content, busy = false, error = '', 
               <p className="m-0 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">
                 {translation.body}
               </p>
+              {renderTranslationVisibility?.(translation)}
               {translation.mediaUrl && (
                 <a
                   className="mt-3 inline-block break-all text-xs font-semibold text-brand-700 underline"

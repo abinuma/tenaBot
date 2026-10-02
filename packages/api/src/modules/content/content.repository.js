@@ -68,24 +68,35 @@ export class ContentRepository {
     ]);
   }
 
-  async findMany({ skip, take, categoryId, contentType, translationStatus, translationLangCode }) {
+  async findMany({ skip, take, categoryId, contentType, contentStatus, translationStatus, translationLangCode }) {
     const where = {
       ...(categoryId ? { categoryId } : {}),
       ...(contentType ? { contentType } : {}),
     };
-    if (translationStatus || translationLangCode) {
+    if (contentStatus || translationStatus || translationLangCode) {
       const filter = db.$queryRaw`
         SELECT content."id"
         FROM "Content" AS content
         WHERE (${categoryId}::text IS NULL OR content."categoryId"::text = ${categoryId}::text)
           AND (${contentType}::text IS NULL OR content."contentType"::text = ${contentType}::text)
-          AND EXISTS (
-            SELECT 1
-            FROM "ContentTranslation" AS translation
-            WHERE translation."contentId" = content."id"
-              AND (content."sourceLangCode" IS NULL OR translation."langCode" <> content."sourceLangCode")
-              AND (${translationStatus}::text IS NULL OR translation."status"::text = ${translationStatus}::text)
-              AND (${translationLangCode}::text IS NULL OR translation."langCode" = ${translationLangCode})
+          AND (${translationLangCode}::text IS NULL
+            OR content."sourceLangCode" = ${translationLangCode}::text
+            OR EXISTS (
+              SELECT 1
+              FROM "ContentTranslation" AS language_translation
+              WHERE language_translation."contentId" = content."id"
+                AND language_translation."langCode" = ${translationLangCode}::text
+            ))
+          AND (
+            (${contentStatus}::text IS NULL AND ${translationStatus}::text IS NULL)
+            OR (${contentStatus}::text IS NOT NULL AND content."status"::text = ${contentStatus}::text)
+            OR (${translationStatus}::text IS NOT NULL AND EXISTS (
+              SELECT 1
+              FROM "ContentTranslation" AS status_translation
+              WHERE status_translation."contentId" = content."id"
+                AND (content."sourceLangCode" IS NULL OR status_translation."langCode" <> content."sourceLangCode")
+                AND status_translation."status"::text = ${translationStatus}::text
+            ))
           )
         ORDER BY content."updatedAt" DESC
         LIMIT ${take} OFFSET ${skip}
@@ -95,13 +106,24 @@ export class ContentRepository {
         FROM "Content" AS content
         WHERE (${categoryId}::text IS NULL OR content."categoryId"::text = ${categoryId}::text)
           AND (${contentType}::text IS NULL OR content."contentType"::text = ${contentType}::text)
-          AND EXISTS (
-            SELECT 1
-            FROM "ContentTranslation" AS translation
-            WHERE translation."contentId" = content."id"
-              AND (content."sourceLangCode" IS NULL OR translation."langCode" <> content."sourceLangCode")
-              AND (${translationStatus}::text IS NULL OR translation."status"::text = ${translationStatus}::text)
-              AND (${translationLangCode}::text IS NULL OR translation."langCode" = ${translationLangCode})
+          AND (${translationLangCode}::text IS NULL
+            OR content."sourceLangCode" = ${translationLangCode}::text
+            OR EXISTS (
+              SELECT 1
+              FROM "ContentTranslation" AS language_translation
+              WHERE language_translation."contentId" = content."id"
+                AND language_translation."langCode" = ${translationLangCode}::text
+            ))
+          AND (
+            (${contentStatus}::text IS NULL AND ${translationStatus}::text IS NULL)
+            OR (${contentStatus}::text IS NOT NULL AND content."status"::text = ${contentStatus}::text)
+            OR (${translationStatus}::text IS NOT NULL AND EXISTS (
+              SELECT 1
+              FROM "ContentTranslation" AS status_translation
+              WHERE status_translation."contentId" = content."id"
+                AND (content."sourceLangCode" IS NULL OR status_translation."langCode" <> content."sourceLangCode")
+                AND status_translation."status"::text = ${translationStatus}::text
+            ))
           )
       `;
       const [matched, totals] = await Promise.all([filter, count]);

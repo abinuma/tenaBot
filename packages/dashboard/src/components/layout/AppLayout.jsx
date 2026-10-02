@@ -65,14 +65,6 @@ export default function AppLayout() {
       >
         <div className="mb-8 flex items-center gap-3 px-1.5 md:px-2.5">
           <BrandMark />
-          <div className="hidden md:block">
-            <p className="m-0 font-serif text-xl font-bold leading-none tracking-tight text-ink">
-              tenalink
-            </p>
-            <p className="mb-0 mt-1 text-[9px] font-bold tracking-[1.4px] text-slate-400">
-              STAFF CONSOLE
-            </p>
-          </div>
         </div>
         <div className="hidden px-3 pb-2.5 text-[9px] font-extrabold tracking-[1.4px] text-slate-400 md:block">
           WORKSPACE
@@ -88,28 +80,28 @@ export default function AppLayout() {
                 `flex min-h-11 items-center justify-center gap-3 rounded-lg px-0 text-slate-500 transition-colors hover:bg-slate-50 hover:text-brand-700 md:justify-start md:px-3 ${isActive ? 'bg-brand-50 font-bold text-brand-700' : 'font-medium'}`
               }
             >
-              <span className="inline-flex w-[18px] shrink-0 justify-center" aria-hidden="true">
-                {item.icon.startsWith('/') ? (
-                  <img className="h-[18px] w-[18px] object-contain" src={item.icon} alt="" />
-                ) : (
-                  <span className="text-lg leading-none">{item.icon}</span>
-                )}
-              </span>
-              <span className="hidden text-[13px] md:inline">{item.label}</span>
+              {({ isActive }) => (
+                <>
+                  <span className="inline-flex w-[18px] shrink-0 justify-center" aria-hidden="true">
+                    {item.icon.startsWith('/') ? (
+                      <img
+                        className={`h-[18px] w-[18px] object-contain ${isActive ? 'sidebar-icon-active' : 'sidebar-icon'}`}
+                        src={item.icon}
+                        alt=""
+                      />
+                    ) : (
+                      <span className="text-lg leading-none">{item.icon}</span>
+                    )}
+                  </span>
+                  <span className="hidden text-[13px] md:inline">{item.label}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
         <div className="mt-auto">
-          <div className="hidden rounded-xl border border-slate-200 p-3 md:flex md:items-center md:gap-3">
-            <span className="mx-1 h-2 w-2 rounded-full bg-emerald-500 ring-4 ring-emerald-50" />
-            <div>
-              <p className="m-0 text-[11px] font-bold">Platform status</p>
-              <p className="mb-0 mt-1 text-[10px] text-slate-400">Admin workspace</p>
-            </div>
-          </div>
-          <p className="mb-0 ml-3 mt-4 hidden text-[10px] text-slate-400 md:block">TenaLink · Staff access</p>
           <button
-            className="relative ml-1.5 mt-4 grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white text-slate-700 transition-colors duration-300 hover:border-brand-300 hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 md:ml-3"
+            className="relative ml-1.5 mt-4 grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-slate-300 bg-white text-slate-700 transition-colors duration-300 hover:border-brand-300 hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600 md:ml-3"
             type="button"
             aria-label={nightMode ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-pressed={nightMode}
@@ -144,7 +136,7 @@ export default function AppLayout() {
                 aria-expanded={profileOpen}
                 onClick={() => setProfileOpen(value => !value)}
               >
-                <img className="h-7 w-7 object-contain" src="/profile.svg" alt="" />
+                <img className="profile-icon h-7 w-7 object-contain dark:invert" src="/profile.svg" alt="" />
               </button>
               {profileOpen && <section
                 className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-4 shadow-xl"
