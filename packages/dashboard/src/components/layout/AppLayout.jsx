@@ -96,12 +96,8 @@ export default function AppLayout() {
 
       <div className="min-w-0 flex-1">
         <header className="flex h-[72px] items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-7 xl:px-11">
-          <div className="flex items-center gap-2.5 text-xs text-slate-400">
-            <span>Workspace</span>
-            <span className="text-slate-300">/</span>
-            <strong className="font-semibold text-slate-700">
-              {currentItem?.label ?? 'Overview'}
-            </strong>
+          <div className="text-xs text-slate-700">
+            <strong className="font-semibold">{currentItem?.label ?? 'Overview'}</strong>
           </div>
           <div className="flex items-center gap-3 sm:gap-5">
             <button
@@ -114,10 +110,6 @@ export default function AppLayout() {
               <span className="hidden sm:inline">{nightMode ? 'Day mode' : 'Night mode'}</span>
               <span className="sr-only sm:hidden">{nightMode ? 'Switch to day mode' : 'Switch to night mode'}</span>
             </button>
-            <span className="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50/70 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-900 sm:flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-              Administration
-            </span>
             <div className="flex items-center gap-2 border-l-0 pl-0 sm:border-l sm:border-slate-200 sm:pl-5">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-sm text-slate-500">
                 {(staff?.name || staff?.email || '?').slice(0, 1).toUpperCase()}

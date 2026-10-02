@@ -16,6 +16,7 @@ const CONTENT_SELECTION = Object.freeze({
   contentType: true,
   status: true,
   categoryId: true,
+  sourceLangCode: true,
   authorId: true,
   reviewerId: true,
   reviewedAt: true,
@@ -63,10 +64,18 @@ export class ContentRepository {
     ]);
   }
 
-  async findMany({ skip, take, categoryId, contentType }) {
+  async findMany({ skip, take, categoryId, contentType, translationStatus, translationLangCode }) {
     const where = {
       ...(categoryId ? { categoryId } : {}),
       ...(contentType ? { contentType } : {}),
+      ...((translationStatus || translationLangCode) ? {
+        translations: {
+          some: {
+            ...(translationStatus ? { status: translationStatus } : {}),
+            ...(translationLangCode ? { langCode: translationLangCode } : {}),
+          },
+        },
+      } : {}),
     };
     return db.$transaction([
       db.content.findMany({
@@ -88,6 +97,7 @@ export class ContentRepository {
     return db.content.create({
       data: {
         categoryId: data.categoryId ?? null,
+        sourceLangCode: data.translations[0]?.langCode ?? null,
         contentType: data.contentType,
         authorId: data.authorId,
         translations: { create: data.translations },
@@ -100,12 +110,12 @@ export class ContentRepository {
     return db.content.update({ where: { id }, data, select: CONTENT_SELECTION });
   }
 
-  async updateStatus(id, data, publishTranslations) {
+  async updateStatus(id, data, publishSourceTranslation) {
     return db.$transaction(async transaction => {
-      await transaction.content.update({ where: { id }, data });
-      if (publishTranslations) {
+      const content = await transaction.content.update({ where: { id }, data });
+      if (publishSourceTranslation && content.sourceLangCode) {
         await transaction.contentTranslation.updateMany({
-          where: { contentId: id },
+          where: { contentId: id, langCode: content.sourceLangCode },
           data: { status: 'PUBLISHED' },
         });
       }

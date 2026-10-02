@@ -11,17 +11,21 @@ import translationRepository from './translation.repository.js';
 /**
  * Translation status transitions mirror the content workflow:
  *   DRAFT → UNDER_REVIEW (Translator submits for review)
- *   UNDER_REVIEW → APPROVED (Reviewer approves)
+ *   UNDER_REVIEW → APPROVED (Reviewer approves) or PUBLISHED (Super Admin publishes directly)
  *   UNDER_REVIEW → DRAFT (Reviewer returns with notes / REJECTED maps to DRAFT)
- *   APPROVED → PUBLISHED (Content Manager / Super Admin publishes)
+ *   APPROVED → PUBLISHED (Super Admin publishes)
+ *   PUBLISHED ↔ UNPUBLISHED (Super Admin controls availability)
  */
 const TRANSITIONS = Object.freeze({
   DRAFT: { UNDER_REVIEW: { roles: ['TRANSLATOR', 'SUPER_ADMIN'] } },
   UNDER_REVIEW: {
     APPROVED: { roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'] },
     REJECTED: { roles: ['HEALTH_REVIEWER', 'SUPER_ADMIN'], nextStatus: 'DRAFT' },
+    PUBLISHED: { roles: ['SUPER_ADMIN'] },
   },
-  APPROVED: { PUBLISHED: { roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] } },
+  APPROVED: { PUBLISHED: { roles: ['SUPER_ADMIN'] } },
+  PUBLISHED: { UNPUBLISHED: { roles: ['SUPER_ADMIN'] } },
+  UNPUBLISHED: { PUBLISHED: { roles: ['SUPER_ADMIN'] } },
 });
 
 export class TranslationService {

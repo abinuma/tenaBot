@@ -78,7 +78,8 @@ export function rememberCategoryLocation(ctx, categories, categoryId) {
 }
 
 /** Re-evaluate the active point and then its visited ancestors after a preference change. */
-export async function refreshCategoryLocation(ctx, langCode) {
+export async function refreshCategoryLocation(ctx, langCode, previousPath = categoryNavigationPath(ctx)) {
+  const path = previousPath;
   updateChatSession(ctx.chat?.id, {
     browsingLanguageOverride: null,
     contentById: {},
@@ -86,7 +87,6 @@ export async function refreshCategoryLocation(ctx, langCode) {
     topicName: null,
     contentPage: null,
   });
-  const path = categoryNavigationPath(ctx);
   if (path.length === 0) return false;
 
   const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);

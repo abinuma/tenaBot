@@ -131,13 +131,7 @@ export default function Questions() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="mb-1 text-[9px] font-extrabold tracking-[1.6px] text-brand-600">
-            USER SUPPORT
-          </p>
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">Questions</h1>
-          <p className="mb-0 mt-2 text-xs text-slate-500">
-            The oldest questions appear first so they can be handled promptly.
-          </p>
         </div>
         <label className="grid gap-1.5 text-[10px] font-bold text-slate-600">
           Queue status

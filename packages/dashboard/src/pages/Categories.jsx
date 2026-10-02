@@ -188,6 +188,9 @@ export default function Categories() {
   const selectedSourceTranslation = selectedCategory?.translations.find(
     item => item.langCode === effectiveSourceLanguageCode
   );
+  const translationSource = translationTarget?.translations.find(
+    item => item.langCode === effectiveSourceLanguageCode
+  );
   const selectedViewTranslation = selectedCategory?.translations.find(
     item => item.langCode === viewTranslationLanguageCode
   );
@@ -1082,21 +1085,9 @@ export default function Categories() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           {selectedCategory && <button className="mb-2 inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-slate-100" type="button" aria-label={selectedCategory.parentCategoryId ? 'Back to parent topic' : 'Back to all root topics'} onClick={() => navigate(selectedCategory.parentCategoryId ? `/categories/${selectedCategory.parentCategoryId}` : '/categories')}><BackIcon /></button>}
-          <p className="mb-1 text-[9px] font-extrabold tracking-[1.6px] text-brand-600">
-            {selectedCategory ? 'TOPIC MANAGEMENT' : 'CONTENT STRUCTURE'}
-          </p>
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">{selectedCategory ? categoryLabel(selectedCategory, effectiveSourceLanguageCode) : 'Categories'}</h1>
-          {!(selectedCategory && !isScopedTranslator && !isSpecialActionPage) && <p className="mb-0 mt-2 text-xs text-slate-500">
-            {isScopedTranslator
-              ? selectedCategory
-                ? `Translate this topic from ${effectiveSourceLanguageCode.toUpperCase()} to ${effectiveTargetLanguageCode.toUpperCase() || 'an assigned language'}.`
-                : 'Browse the topic hierarchy in your selected source language and translate into an assigned language.'
-              : selectedCategory ? isAppDownloadPage
-                ? 'Manage this app download option.'
-                : isQuestionSubmissionPage
-                  ? 'Manage this question/idea submission option.'
-                : ''
-                : 'Manage root topics. Open a topic to manage its child topics and translations.'}
+          {selectedCategory && !isScopedTranslator && isSpecialActionPage && <p className="mb-0 mt-2 text-xs text-slate-500">
+            {isAppDownloadPage ? 'Manage this app download option.' : 'Manage this question/idea submission option.'}
           </p>}
           {selectedCategory && <nav className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5" aria-label="Topic hierarchy">
             <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-slate-400">Topic location</p>
@@ -1703,7 +1694,7 @@ export default function Categories() {
           }}
         >
           <section
-            className={`w-full max-w-lg rounded-2xl border bg-white p-6 shadow-2xl ${Object.keys(fieldErrors).length ? 'border-rose-400 ring-2 ring-rose-100' : 'border-transparent'}`}
+            className={`max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border bg-white p-6 shadow-2xl ${Object.keys(fieldErrors).length ? 'border-rose-400 ring-2 ring-rose-100' : 'border-transparent'}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="translation-title"
@@ -1713,13 +1704,29 @@ export default function Categories() {
             </h2>
             <form className="grid gap-4" onSubmit={saveTranslation}>
               {isScopedTranslator ? (
-                <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs text-slate-700">
-                  <strong className="block">Source language: {languages.find(language => language.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode}</strong>
-                  <p className="mb-0 mt-1">{translationTarget.translations.find(item => item.langCode === effectiveSourceLanguageCode)?.name}</p>
-                  {translationTarget.translations.find(item => item.langCode === effectiveSourceLanguageCode)?.heading && (
-                    <p className="mb-0 mt-1">{translationTarget.translations.find(item => item.langCode === effectiveSourceLanguageCode)?.heading}</p>
-                  )}
-                  <p className="mb-0 mt-2 text-[10px] text-slate-500">Target: {languages.find(language => language.code === translation.langCode)?.name ?? translation.langCode} ({translation.langCode})</p>
+                <div className="grid gap-3 rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs text-slate-700">
+                  <strong className="block">Source · {languages.find(language => language.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode}</strong>
+                  <dl className="m-0 grid gap-2">
+                    <div>
+                      <dt className="font-semibold">Display name</dt>
+                      <dd className="m-0 mt-0.5 whitespace-pre-wrap">{translationSource?.name || 'Not provided'}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold">Heading / question</dt>
+                      <dd className="m-0 mt-0.5 whitespace-pre-wrap">{translationSource?.heading || 'Not provided'}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold">Description</dt>
+                      <dd className="m-0 mt-0.5 whitespace-pre-wrap">{translationSource?.description || 'Not provided'}</dd>
+                    </div>
+                  </dl>
+                  <div className="border-t border-indigo-200 pt-2">
+                    <strong className="block">Category action · shared across languages</strong>
+                    {translationTarget.actionType === 'APP_DOWNLOAD' && <p className="mb-0 mt-1">Show app button</p>}
+                    {translationTarget.actionType === 'QUESTION_SUBMISSION' && <p className="mb-0 mt-1">Show question / idea submission option</p>}
+                    {translationTarget.actionType === 'TOPIC' && <p className="mb-0 mt-1 text-slate-500">No special action</p>}
+                  </div>
+                  <p className="m-0 border-t border-indigo-200 pt-2 text-[10px] text-slate-600">Translation target: {languages.find(language => language.code === translation.langCode)?.name ?? translation.langCode} ({translation.langCode})</p>
                 </div>
               ) : (
                 <label className="grid gap-1.5 text-[11px] font-bold text-slate-700">
@@ -1756,11 +1763,18 @@ export default function Categories() {
               <FormField
                 id="new-translation-heading"
                 label="Heading / question for this language"
-                value={translation.heading}
-                onChange={event => setTranslation({ ...translation, heading: event.target.value })}
-                maxLength={500}
                 error={fieldErrors.heading}
-              />
+              >
+                <textarea
+                  className="min-h-10 w-full min-w-0 resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-50"
+                  id="new-translation-heading"
+                  rows={1}
+                  maxLength={500}
+                  value={translation.heading}
+                  onChange={event => setTranslation({ ...translation, heading: event.target.value })}
+                  aria-invalid={Boolean(fieldErrors.heading)}
+                />
+              </FormField>
               <FormField
                 id="new-translation-description"
                 label="Description (optional)"

@@ -213,7 +213,10 @@ translationRouter.put(
  *       | DRAFT | UNDER_REVIEW | TRANSLATOR, SUPER_ADMIN |
  *       | UNDER_REVIEW | APPROVED | HEALTH_REVIEWER, SUPER_ADMIN |
  *       | UNDER_REVIEW | REJECTED (stored as DRAFT) | HEALTH_REVIEWER, SUPER_ADMIN |
- *       | APPROVED | PUBLISHED | CONTENT_MANAGER, SUPER_ADMIN |
+ *       | UNDER_REVIEW | PUBLISHED | SUPER_ADMIN |
+ *       | APPROVED | PUBLISHED | SUPER_ADMIN |
+ *       | PUBLISHED | UNPUBLISHED | SUPER_ADMIN |
+ *       | UNPUBLISHED | PUBLISHED | SUPER_ADMIN |
  *     security:
  *       - BearerAuth: []
  *     parameters:

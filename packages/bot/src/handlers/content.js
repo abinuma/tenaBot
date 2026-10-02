@@ -106,13 +106,6 @@ function nearestAvailableDescendant(ctx, categories, categoryId) {
   return null;
 }
 
-function rememberedTopicName(ctx, categoryId) {
-  for (const names of Object.values(sessionOf(ctx).topicNames ?? {})) {
-    if (names?.[categoryId]) return names[categoryId];
-  }
-  return categoryId;
-}
-
 async function showUnavailableOldTopic(ctx, categoryId, langCode, categories) {
   const nearest = nearestAvailableDescendant(ctx, categories, categoryId);
   updateChatSession(ctx.chat?.id, {
@@ -124,7 +117,6 @@ async function showUnavailableOldTopic(ctx, categoryId, langCode, categories) {
   if (!nearest) {
     return ctx.reply(t(langCode, 'content.oldTopicUnavailableNoDescendant', {
       lang: escapeHtml(await getLanguageName(langCode)),
-      topic: escapeHtml(rememberedTopicName(ctx, categoryId)),
     }), buildNearestTopicKeyboard(null, langCode));
   }
 

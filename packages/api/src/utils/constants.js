@@ -10,6 +10,7 @@ export const TRANSLATION_STATUSES = Object.freeze([
   'APPROVED',
   'REJECTED',
   'PUBLISHED',
+  'UNPUBLISHED',
 ]);
 
 export const QUESTION_STATUSES = Object.freeze(['PENDING', 'ANSWERED', 'ESCALATED']);

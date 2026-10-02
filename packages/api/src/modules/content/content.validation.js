@@ -12,7 +12,7 @@ const pagination = {
 };
 
 const translation = z
-  .object({ langCode: languageCode, title, body, mediaUrl, status: translationStatus.default('DRAFT') })
+  .object({ langCode: languageCode, title, body, mediaUrl, status: z.literal('DRAFT').default('DRAFT') })
   .strict();
 
 export const contentIdParamsSchema = z.object({ id: z.string().uuid() }).strict();
@@ -40,6 +40,8 @@ export const getPublishedContentSchema = z
 export const listContentSchema = z.object({
   categoryId: z.string().uuid().optional(),
   contentType: z.enum(['ARTICLE', 'INTRODUCTION']).optional(),
+  translationStatus: translationStatus.optional(),
+  translationLangCode: languageCode.optional(),
   ...pagination,
 }).strict();
 

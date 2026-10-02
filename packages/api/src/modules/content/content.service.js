@@ -44,6 +44,8 @@ export class ContentService {
       ...pagination,
       categoryId: query.categoryId,
       contentType: query.contentType,
+      translationStatus: query.translationStatus,
+      translationLangCode: query.translationLangCode,
     });
     return { content, pagination: { page: pagination.page, limit: pagination.limit, total } };
   }

@@ -99,7 +99,8 @@ contentRouter.get(
  *       updated first, each with its category reference and all translations.
  *       An optional categoryId scopes the result to a leaf topic for translation
  *       work from that category's detail page. An optional contentType filters
- *       to ARTICLE or INTRODUCTION records.
+ *       to ARTICLE or INTRODUCTION records. translationStatus and translationLangCode
+ *       filter items by whether they have a matching translation.
  *       Requires CONTENT_MANAGER, HEALTH_REVIEWER, TRANSLATOR or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
@@ -111,6 +112,17 @@ contentRouter.get(
  *         schema:
  *           type: string
  *           enum: [ARTICLE, INTRODUCTION]
+ *       - name: translationStatus
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [DRAFT, UNDER_REVIEW, APPROVED, REJECTED, PUBLISHED, UNPUBLISHED]
+ *       - name: translationLangCode
+ *         in: query
+ *         required: false
+ *         schema:
+ *           type: string
  *       - $ref: '#/components/parameters/PageParam'
  *       - $ref: '#/components/parameters/LimitParam'
  *     responses:

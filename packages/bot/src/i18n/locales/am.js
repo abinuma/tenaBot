@@ -57,7 +57,7 @@ export default {
     navigationMoved: 'ቅንብሮችዎ ተቀይረዋል፤ በዚህ መንገድ ላይ አሁንም የሚገኘውን ቅርብ ርዕስ ከፍተናል።',
     navigationReturnedToRoots: 'ቅንብሮችዎ ተቀይረዋል፤ በዚህ መንገድ ላይ የሚገኝ ርዕስ የለም። ዋና ርዕሶችን እያሳየን ነው።',
     oldTopicUnavailable: 'በ{lang} ውስጥ ለዚህ ርዕስ የሚገኝ ንዑስ ርዕስ ወይም ጽሑፍ የለም። ከዚህ በታች ወዳለው {topic} መሄድ ይፈልጋሉ?',
-    oldTopicUnavailableNoDescendant: 'በ{lang} ውስጥ ከ{topic} በታች የሚገኝ ንዑስ ርዕስ ወይም ጽሑፍ የለም።',
+    oldTopicUnavailableNoDescendant: 'በ{lang} ውስጥ ከመረጡት ርዕስ በታች የሚገኝ ንዑስ ርዕስ ወይም ጽሑፍ የለም።',
   },
 
   menu: {

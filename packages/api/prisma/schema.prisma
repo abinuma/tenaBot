@@ -38,6 +38,7 @@ enum TranslationStatus {
   APPROVED
   REJECTED
   PUBLISHED
+  UNPUBLISHED
 }
 
 enum QuestionStatus {
@@ -72,6 +73,7 @@ model Language {
   translatorStaff            StaffLanguageAssignment[]
   categoryTranslations      CategoryTranslation[]
   contentTranslations       ContentTranslation[]
+  sourceContents           Content[]                @relation("ContentSourceLanguage")
   questions                 Question[]
   profileOptionTranslations ProfileOptionTranslation[]
 }
@@ -225,6 +227,7 @@ model Content {
   contentType ContentType   @default(ARTICLE)
   status      ContentStatus @default(DRAFT)
   categoryId  String?
+  sourceLangCode String?
   authorId    String
   reviewerId  String?
   reviewedAt  DateTime?
@@ -233,6 +236,7 @@ model Content {
   updatedAt   DateTime      @updatedAt
 
   category     Category?            @relation(fields: [categoryId], references: [id])
+  sourceLanguage Language?           @relation("ContentSourceLanguage", fields: [sourceLangCode], references: [code], onDelete: Restrict)
   author       Staff                @relation("ContentAuthor", fields: [authorId], references: [id])
   reviewer     Staff?               @relation("ContentReviewer", fields: [reviewerId], references: [id])
   translations ContentTranslation[]

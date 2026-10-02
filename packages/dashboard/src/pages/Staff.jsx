@@ -227,13 +227,7 @@ export default function Staff() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="mb-1 text-[9px] font-extrabold tracking-[1.6px] text-brand-600">
-            ACCESS CONTROL
-          </p>
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">Staff management</h1>
-          <p className="mb-0 mt-2 text-xs text-slate-500">
-            Create staff accounts and assign the minimum roles each person needs.
-          </p>
         </div>
         <button
           className="inline-flex min-h-10 items-center rounded-lg bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"

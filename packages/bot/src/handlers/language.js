@@ -7,7 +7,7 @@ import { resolveChatLanguage, updateChatSession } from '../session/chatSession.j
 import apiClient from '../apiClient.js';
 import { CALLBACK, DEFAULT_LANGUAGE, LANGUAGES_PATTERN } from '../utils/constants.js';
 import { getLanguages } from '../utils/languages.js';
-import { refreshCategoryLocation } from '../utils/categoryNavigation.js';
+import { categoryNavigationPath, refreshCategoryLocation } from '../utils/categoryNavigation.js';
 
 export async function showLanguageMenu(ctx) {
   const langCode = resolveChatLanguage(ctx);
@@ -55,6 +55,7 @@ export function registerLanguageHandlers(bot) {
         return;
       }
 
+      const previousNavigationPath = categoryNavigationPath(ctx);
       const user = await apiClient.registerUser(ctx.state.telegramChatId, langCode);
       ctx.state.user = user;
       updateCachedUser(user);
@@ -74,7 +75,7 @@ export function registerLanguageHandlers(bot) {
         t(langCode, 'language.changed', { name: language.name }),
         buildPersistentKeyboard(langCode)
       );
-      await refreshCategoryLocation(ctx, langCode);
+      await refreshCategoryLocation(ctx, langCode, previousNavigationPath);
     })
   );
 }

@@ -65,7 +65,7 @@ export default {
     navigationMoved: 'Your settings changed, so I moved to the nearest topic still available on this path.',
     navigationReturnedToRoots: 'Your settings changed, and none of the topics on this path are available now. Showing the root topics.',
     oldTopicUnavailable: 'This topic has no available child topics or article in {lang}. Would you like to explore {topic} below it?',
-    oldTopicUnavailableNoDescendant: 'There are no child topics or articles available in {lang} for {topic}.',
+    oldTopicUnavailableNoDescendant: 'There are no child topics or articles available in {lang} for your selected topic.',
   },
 
   menu: {
