@@ -7,6 +7,7 @@ import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { ROLE_LABELS } from '../utils/roles.js';
+import { useToast } from '../context/ToastContext.jsx';
 
 const ROLES = Object.keys(ROLE_LABELS);
 const EMPTY_FORM = {
@@ -19,6 +20,7 @@ const EMPTY_FORM = {
 
 export default function Staff() {
   const { staff: currentStaff } = useAuth();
+  const { showSuccess } = useToast();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [passwordTarget, setPasswordTarget] = useState(null);
@@ -76,6 +78,7 @@ export default function Staff() {
 
   async function saveStaff(event) {
     event.preventDefault();
+    const wasEditing = Boolean(editing);
     setBusy(true);
     setError('');
     try {
@@ -104,6 +107,7 @@ export default function Staff() {
       }
       closeForm();
       await resource.reload();
+      showSuccess(wasEditing ? 'Staff account updated' : 'Staff account created');
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -120,6 +124,7 @@ export default function Staff() {
         body: { isActive: !member.isActive },
       });
       await resource.reload();
+      showSuccess(member.isActive ? 'Staff account deactivated' : 'Staff account activated');
     } catch (changeError) {
       setError(changeError.message);
     } finally {
@@ -138,6 +143,7 @@ export default function Staff() {
       });
       setPasswordTarget(null);
       setPassword('');
+      showSuccess('Password updated');
     } catch (resetError) {
       setError(resetError.message);
     } finally {

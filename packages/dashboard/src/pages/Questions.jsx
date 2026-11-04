@@ -5,6 +5,7 @@ import StatusBadge from '../components/common/StatusBadge.jsx';
 import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
 import { apiRequest } from '../api/client.js';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
+import { useToast } from '../context/ToastContext.jsx';
 
 function receivedAt(value) {
   const date = new Date(value);
@@ -25,12 +26,17 @@ function questionAge(value) {
 
 function topicContext(question) {
   const parent = question.category?.parent;
-  if (!parent) return question.category?.slug ?? '—';
+  if (!parent) {
+    return question.category?.translations?.find(item => item.langCode === question.langCode)?.name
+      ?? question.category?.slug
+      ?? '—';
+  }
   return parent.translations?.find(item => item.langCode === question.langCode)?.name
     ?? parent.slug;
 }
 
 export default function Questions() {
+  const { showSuccess } = useToast();
   const [status, setStatus] = useState('PENDING');
   const [selected, setSelected] = useState(null);
   const [response, setResponse] = useState('');
@@ -69,6 +75,7 @@ export default function Questions() {
       setSelected(null);
       setResponse('');
       await queue.reload();
+      showSuccess('Response sent');
     } catch (submitError) {
       setError(submitError.message);
     } finally {

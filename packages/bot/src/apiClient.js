@@ -79,12 +79,16 @@ const apiClient = Object.freeze({
   listLanguages: () => request('/api/v1/languages'),
   listProfileOptions: (type, langCode) =>
     request(`/api/v1/profile-options/${type}?lang=${encodeURIComponent(langCode)}`),
+  getAppDownloadSettings: (langCode, gender) =>
+    request(`/api/v1/app-download-settings?lang=${encodeURIComponent(langCode)}&gender=${encodeURIComponent(gender)}`),
+  getQuestionSubmissionSettings: langCode =>
+    request(`/api/v1/question-submission-settings?lang=${encodeURIComponent(langCode)}`),
   listCategories: (langCode, telegramChatId) => {
     const query = new URLSearchParams({ lang: langCode });
     if (telegramChatId) query.set('telegramChatId', String(telegramChatId));
     return request(`/api/v1/categories?${query}`);
   },
-  listPublishedContent: async ({ categoryId, categoryIds, contentType, rootContent = false, langCode, page = 1, limit }) => {
+  listPublishedContent: async ({ categoryId, categoryIds, contentType, langCode, page = 1, limit }) => {
     const query = new URLSearchParams({
       lang: langCode,
       page: String(page),
@@ -92,7 +96,6 @@ const apiClient = Object.freeze({
     if (categoryId) query.set('categoryId', categoryId);
     if (categoryIds?.length) query.set('categoryIds', categoryIds.join(','));
     if (contentType) query.set('contentType', contentType);
-    if (rootContent) query.set('rootContent', 'true');
     if (limit !== undefined) query.set('limit', String(limit));
 
     const payload = await requestEnvelope(`/api/v1/content/published?${query}`);

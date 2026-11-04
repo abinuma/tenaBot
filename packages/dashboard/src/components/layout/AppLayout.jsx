@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { NAVIGATION } from './navigation.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { hasAnyRole, ROLE_LABELS } from '../../utils/roles.js';
+import { ToastProvider } from '../../context/ToastContext.jsx';
 
 function BrandMark() {
   return (
@@ -58,6 +59,7 @@ export default function AppLayout() {
   }
 
   return (
+    <ToastProvider>
     <div className="flex min-h-screen bg-canvas text-ink">
       <aside
         className="flex w-[68px] shrink-0 flex-col border-r border-slate-200 bg-white px-2 py-5 md:w-[218px] md:px-4 md:py-6 xl:w-[248px]"
@@ -165,5 +167,6 @@ export default function AppLayout() {
         </main>
       </div>
     </div>
+    </ToastProvider>
   );
 }

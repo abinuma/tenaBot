@@ -4,7 +4,18 @@ import categoryRepository from './category.repository.js';
 
 function toLocalizedCategory(category) {
   const [translation] = category.translations;
-  return { id: category.id, slug: category.slug, parentCategoryId: category.parentCategoryId, actionType: category.actionType, ...translation };
+  return {
+    id: category.id,
+    slug: category.slug,
+    parentCategoryId: category.parentCategoryId,
+    actionType: category.actionType,
+    showAppDownload: category.showAppDownload,
+    showQuestionSubmission: category.showQuestionSubmission,
+    targetAgeGroups: category.targetAgeGroups,
+    targetGenders: category.targetGenders,
+    targetReligions: category.targetReligions,
+    ...translation,
+  };
 }
 
 export class CategoryService {
@@ -21,8 +32,22 @@ export class CategoryService {
       (!category.targetGenders?.length || category.targetGenders.includes(profile.gender)) &&
       (!category.targetReligions?.length || category.targetReligions.includes(profile.religion));
 
+    const matchingIds = new Set(
+      categories.filter(matchesAudience).map(category => category.id)
+    );
+    const byId = new Map(categories.map(category => [category.id, category]));
+    // Keep ancestors of matching descendants so the bot can always navigate to
+    // every topic available to this profile. Non-matching siblings remain hidden.
+    for (const id of [...matchingIds]) {
+      let parentId = byId.get(id)?.parentCategoryId;
+      while (parentId && !matchingIds.has(parentId)) {
+        matchingIds.add(parentId);
+        parentId = byId.get(parentId)?.parentCategoryId;
+      }
+    }
+
     return categories
-      .filter(matchesAudience)
+      .filter(category => matchingIds.has(category.id))
       .map(toLocalizedCategory);
   }
 
@@ -47,6 +72,11 @@ export class CategoryService {
   }
 
   async create(data, actorId) {
+    if (data.showQuestionSubmission) {
+      throw new ValidationError('Enable question/idea submission after adding child topics.', [
+        { field: 'showQuestionSubmission', message: 'This option requires an existing child topic.' },
+      ]);
+    }
     if (data.actionType === 'QUESTION_SUBMISSION') {
       data.translations.forEach((item, index) => {
         if (!item.submissionConfirmation?.trim()) {
@@ -108,6 +138,16 @@ export class CategoryService {
 
   async update(id, data, actorId) {
     const existing = await this.requireCategory(id);
+    if (data.showQuestionSubmission && existing.actionType !== 'TOPIC') {
+      throw new ValidationError('Question/idea submission can only be enabled on a topic.', [
+        { field: 'showQuestionSubmission', message: 'Choose a regular topic.' },
+      ]);
+    }
+    if (data.showQuestionSubmission && !(await categoryRepository.hasTopicChild(id))) {
+      throw new ValidationError('Add a child topic before enabling question/idea submission.', [
+        { field: 'showQuestionSubmission', message: 'This option appears alongside child topics.' },
+      ]);
+    }
     const requestedActionType = data.actionType ?? existing.actionType;
     if (requestedActionType === 'QUESTION_SUBMISSION'
       && existing.actionType !== 'QUESTION_SUBMISSION'
@@ -300,21 +340,30 @@ export class CategoryService {
     if (!parent) return;
 
     const dimensions = [
-      ['targetAgeGroups', 'targetAgeGroups', 'age groups'],
-      ['targetGenders', 'targetGenders', 'genders'],
-      ['targetReligions', 'targetReligions', 'religions'],
+      ['targetAgeGroups', 'targetAgeGroups', 'age groups', true],
+      ['targetGenders', 'targetGenders', 'genders', false],
+      ['targetReligions', 'targetReligions', 'religions', true],
     ];
     const errors = [];
-    for (const [field, parentField, label] of dimensions) {
+    for (const [field, parentField, label, fixed] of dimensions) {
       const childValues = data[field] ?? existing[field] ?? [];
       const parentValues = parent[parentField] ?? [];
-      // An empty parent list means that dimension is unrestricted.
-      if (parentValues.length && (
-        childValues.length === 0 || childValues.some(value => !parentValues.includes(value))
-      )) {
+      const matchesParentExactly =
+        childValues.length === parentValues.length &&
+        parentValues.every(value => childValues.includes(value));
+      const broadensParent =
+        parentValues.length > 0 &&
+        (childValues.length === 0 || childValues.some(value => !parentValues.includes(value)));
+      const mustMatchParentExactly =
+        fixed &&
+        (data[field] !== undefined || data.parentCategoryId !== undefined) &&
+        !matchesParentExactly;
+      if (mustMatchParentExactly || (!fixed && broadensParent)) {
         errors.push({
           field,
-          message: `A child topic can only include ${label} allowed by its parent.`,
+          message: fixed
+            ? `A child topic must use exactly the ${label} configured on its parent.`
+            : `A child topic can only include ${label} allowed by its parent.`,
         });
       }
     }

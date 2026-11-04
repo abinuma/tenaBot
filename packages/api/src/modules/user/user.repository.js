@@ -47,11 +47,23 @@ export class UserRepository {
     });
   }
 
-  async resetProfile(telegramChatId) {
-    return db.user.update({
-      where: { telegramChatId },
-      data: { profile: { delete: true } },
-      select: USER_SELECTION,
+  async resetProfile(telegramChatId, langCode = 'en') {
+    return db.$transaction(async transaction => {
+      const user = await transaction.user.findUnique({
+        where: { telegramChatId },
+        select: { id: true },
+      });
+      if (!user) return null;
+
+      await transaction.question.deleteMany({ where: { userId: user.id } });
+      await transaction.user.delete({ where: { id: user.id } });
+
+      // Recreate the same empty account record as a first contact so the bot can
+      // continue onboarding without retaining the old profile, language, or questions.
+      return transaction.user.create({
+        data: { telegramChatId, langCode },
+        select: USER_SELECTION,
+      });
     });
   }
 

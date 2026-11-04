@@ -68,6 +68,8 @@ model Language {
   users                     User[]
   translatorStaff            StaffLanguageAssignment[]
   categoryTranslations      CategoryTranslation[]
+  appDownloadTranslations   AppDownloadTranslation[]
+  questionSubmissionTranslations QuestionSubmissionTranslation[]
   sourceCategories          Category[]               @relation("CategorySourceLanguage")
   contentTranslations       ContentTranslation[]
   sourceContents           Content[]                @relation("ContentSourceLanguage")
@@ -186,6 +188,8 @@ model Category {
   sourceLangCode   String?
   sortOrder        Int      @default(0)
   isActive         Boolean  @default(true)
+  showAppDownload  Boolean  @default(false)
+  showQuestionSubmission Boolean @default(false)
   actionType       CategoryActionType @default(TOPIC)
   targetAgeGroups  String[] @default([])
   targetGenders    String[] @default([])
@@ -222,10 +226,10 @@ model CategoryTranslation {
 }
 
 model Content {
-  id          String        @id @default(uuid())
-  contentType ContentType   @default(ARTICLE)
-  status      ContentStatus @default(DRAFT)
-  categoryId  String?
+  id             String        @id @default(uuid())
+  contentType    ContentType   @default(ARTICLE)
+  status         ContentStatus @default(DRAFT)
+  categoryId     String
   sourceLangCode String?
   authorId    String
   reviewerId  String?
@@ -239,6 +243,30 @@ model Content {
   author       Staff                @relation("ContentAuthor", fields: [authorId], references: [id])
   reviewer     Staff?               @relation("ContentReviewer", fields: [reviewerId], references: [id])
   translations ContentTranslation[]
+}
+
+model AppDownloadTranslation {
+  langCode       String
+  audienceGender String   @default("generic")
+  prompt         String
+  appStoreLabel  String
+  playStoreLabel String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  language Language @relation(fields: [langCode], references: [code], onDelete: Cascade)
+
+  @@id([langCode, audienceGender])
+}
+
+model QuestionSubmissionTranslation {
+  langCode           String   @id
+  buttonLabel        String
+  confirmationMessage String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  language Language @relation(fields: [langCode], references: [code], onDelete: Cascade)
 }
 
 model ContentTranslation {

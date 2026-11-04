@@ -24,7 +24,13 @@ export class UserService {
 
   async resetProfile(telegramChatId) {
     await this.requireUser(telegramChatId);
-    return userRepository.resetProfile(telegramChatId);
+    const defaultLanguage = await userRepository.isLanguageActive('en');
+    if (!defaultLanguage) {
+      throw new ValidationError('The default language is not active.', [
+        { field: 'langCode', message: 'English must be active to reset an account.' },
+      ]);
+    }
+    return userRepository.resetProfile(telegramChatId, defaultLanguage.code);
   }
 
   async requireUser(telegramChatId) {

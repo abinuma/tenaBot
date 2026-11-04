@@ -24,20 +24,27 @@ if (!LOG_LEVELS.includes(logLevel)) {
   throw new Error(`LOG_LEVEL must be one of: ${LOG_LEVELS.join(', ')}`);
 }
 
+const appStoreUrl = getStoreUrl(
+  'APP_STORE_URL',
+  'https://apps.apple.com/search?term=TenaLink'
+);
+const playStoreUrl = getStoreUrl(
+  'PLAY_STORE_URL',
+  'https://play.google.com/store/search?q=TenaLink&c=apps'
+);
+
 const config = Object.freeze({
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN.trim(),
   apiBaseUrl: apiBaseUrl.toString().replace(/\/$/, ''),
   botApiKey: process.env.BOT_API_KEY.trim(),
   healthDisclaimer: process.env.HEALTH_DISCLAIMER.trim(),
   enableDevUserReset: process.env.ENABLE_DEV_USER_RESET?.trim().toLowerCase() === 'true',
-  appStoreUrl: getStoreUrl(
-    'APP_STORE_URL',
-    'https://apps.apple.com/search?term=TenaLink'
-  ),
-  playStoreUrl: getStoreUrl(
-    'PLAY_STORE_URL',
-    'https://play.google.com/store/search?q=TenaLink&c=apps'
-  ),
+  appStoreUrl,
+  playStoreUrl,
+  maleAppStoreUrl: getStoreUrl('MALE_APP_STORE_URL', appStoreUrl),
+  malePlayStoreUrl: getStoreUrl('MALE_PLAY_STORE_URL', playStoreUrl),
+  femaleAppStoreUrl: getStoreUrl('FEMALE_APP_STORE_URL', appStoreUrl),
+  femalePlayStoreUrl: getStoreUrl('FEMALE_PLAY_STORE_URL', playStoreUrl),
   apiTimeoutMs: Number(process.env.API_TIMEOUT_MS || 10_000),
   logLevel,
 });

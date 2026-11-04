@@ -28,6 +28,42 @@ describe('CategoryService', () => {
     await expect(service.list()).resolves.toBe(categories);
   });
 
+  it('keeps parent topics visible when a matching child is targeted to the profile', async () => {
+    repo.findActiveLocalized.mockResolvedValue([
+      {
+        id: 'root',
+        parentCategoryId: null,
+        targetAgeGroups: [],
+        targetGenders: [],
+        targetReligions: [],
+        translations: [{ name: 'Root' }],
+      },
+      {
+        id: 'child-match',
+        parentCategoryId: 'root',
+        targetAgeGroups: ['18_24'],
+        targetGenders: ['female'],
+        targetReligions: [],
+        translations: [{ name: 'Matching child' }],
+      },
+      {
+        id: 'child-hidden',
+        parentCategoryId: 'root',
+        targetAgeGroups: ['45_plus'],
+        targetGenders: ['male'],
+        targetReligions: [],
+        translations: [{ name: 'Other child' }],
+      },
+    ]);
+    repo.findProfileByTelegramChatId.mockResolvedValue({
+      profile: { age: '18_24', gender: 'female', religion: null },
+    });
+
+    const result = await service.listLocalized('en', '123');
+
+    expect(result.map(category => category.id)).toEqual(['root', 'child-match']);
+  });
+
   it('delegates category listing and gets a category by id', async () => {
     const rows = [{ id: 'category-1' }]; repo.findMany.mockResolvedValue(rows);
     await expect(service.list()).resolves.toBe(rows);

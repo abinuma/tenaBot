@@ -38,7 +38,7 @@ info:
 
     - `POST /api/v1/auth/*` — 10 requests per 15 minutes per IP
     - `GET /api/v1/languages`, `GET /api/v1/categories`, `GET /api/v1/content/published`,
-      user profile reads/writes — 100 requests per minute per IP
+      `GET /api/v1/app-download-settings`, user profile reads/writes — 100 requests per minute per IP
     - `POST /api/v1/users/register` — 30 requests per minute per IP
     - `POST /api/v1/questions` — 10 requests per minute per Telegram user
 servers:
@@ -57,6 +57,10 @@ tags:
     description: Telegram user registration and profile. Bot key only.
   - name: Categories
     description: Content categories, localized category listings and category translations.
+  - name: App download
+    description: Shared localized app download message and store button labels.
+  - name: Question / idea submission
+    description: Localized button labels and confirmation messages for topic submissions.
   - name: Content
     description: Health content, the publication workflow and published content for the bot.
   - name: Translations
@@ -133,17 +137,9 @@ components:
       name: categoryIds
       in: query
       required: false
-      description: Comma-separated category UUIDs, used to load root-level introductory content for the matching topic set.
+      description: Comma-separated category UUIDs used to load published content for matching categories.
       schema:
         type: string
-    RootContentQueryParam:
-      name: rootContent
-      in: query
-      required: false
-      description: Set to true to load introductory content attached to the global root, before root topics.
-      schema:
-        type: string
-        enum: ["true"]
     QuestionStatusQueryParam:
       name: status
       in: query
@@ -992,6 +988,12 @@ components:
         isActive:
           type: boolean
           example: true
+        showAppDownload:
+          type: boolean
+          description: Add the configured app button to this topic's child topic list.
+        showQuestionSubmission:
+          type: boolean
+          description: Add the configured question/idea submission button to this topic's child topic list.
         actionType:
           type: string
           enum: [TOPIC, APP_DOWNLOAD, QUESTION_SUBMISSION]
@@ -1031,9 +1033,24 @@ components:
         - parentCategoryId
         - heading
       properties:
+        targetAgeGroups:
+          type: array
+          description: Age groups allowed to see this topic; empty means all age groups.
+          items: { type: string }
         actionType:
           type: string
           enum: [TOPIC, APP_DOWNLOAD, QUESTION_SUBMISSION]
+        showAppDownload:
+          type: boolean
+          description: Add the configured app button to this topic's child topic list.
+        targetGenders:
+          type: array
+          description: Genders allowed to see this topic; empty means all genders.
+          items: { type: string, enum: [male, female] }
+        targetReligions:
+          type: array
+          description: Religions allowed to see this topic; empty means all religions.
+          items: { type: string }
         id:
           type: string
           format: uuid
@@ -1179,6 +1196,14 @@ components:
           type: boolean
           default: true
           example: true
+        showAppDownload:
+          type: boolean
+          default: false
+          description: Show the shared app download button under this topic's child topics.
+        showQuestionSubmission:
+          type: boolean
+          default: false
+          description: Show the shared question/idea submission button under this topic's child topics.
         actionType:
           type: string
           enum: [TOPIC, APP_DOWNLOAD, QUESTION_SUBMISSION]
@@ -1217,6 +1242,12 @@ components:
         isActive:
           type: boolean
           example: true
+        showAppDownload:
+          type: boolean
+          description: Add the configured app button to this topic's child topic list.
+        showQuestionSubmission:
+          type: boolean
+          description: Add the configured question/idea submission button to this topic's child topic list.
         actionType:
           type: string
           enum: [TOPIC, APP_DOWNLOAD, QUESTION_SUBMISSION]
@@ -1366,7 +1397,6 @@ components:
         categoryId:
           type: string
           format: uuid
-          nullable: true
           example: 8c2d5f31-4a6b-4c9d-9e0f-1a2b3c4d5e6f
         contentType:
           type: string
@@ -1426,7 +1456,6 @@ components:
         categoryId:
           type: string
           format: uuid
-          nullable: true
           example: 8c2d5f31-4a6b-4c9d-9e0f-1a2b3c4d5e6f
         contentType:
           type: string
@@ -1537,13 +1566,13 @@ components:
       type: object
       additionalProperties: false
       required:
+        - categoryId
         - translations
       properties:
         categoryId:
           type: string
           format: uuid
-          nullable: true
-          description: Required for articles; omit or use null for introductory content placed before root topics.
+          description: Topic category that owns this article or category introduction.
           example: 8c2d5f31-4a6b-4c9d-9e0f-1a2b3c4d5e6f
         contentType:
           type: string
@@ -1564,7 +1593,6 @@ components:
         categoryId:
           type: string
           format: uuid
-          nullable: true
           example: 8c2d5f31-4a6b-4c9d-9e0f-1a2b3c4d5e6f
     ContentStatusUpdateRequest:
       type: object
@@ -1762,7 +1790,7 @@ components:
           type: string
           format: uuid
           nullable: true
-          description: Question/idea action category used as topic context, if submitted from a topic.
+          description: Topic with question/idea submission enabled, or legacy action category, if submitted from a topic.
         category:
           oneOf:
             - $ref: "#/components/schemas/QuestionCategoryContext"

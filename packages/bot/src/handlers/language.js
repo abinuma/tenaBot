@@ -3,11 +3,20 @@ import { buildPersistentKeyboard } from '../keyboards/persistent.js';
 import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
 import { updateCachedUser } from '../middleware/userContext.js';
-import { resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
+import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 import apiClient from '../apiClient.js';
 import { CALLBACK, DEFAULT_LANGUAGE, LANGUAGES_PATTERN } from '../utils/constants.js';
 import { getLanguages } from '../utils/languages.js';
 import { categoryNavigationPath, refreshCategoryLocation } from '../utils/categoryNavigation.js';
+
+function profileIncomplete(user) {
+  const profile = user?.profile;
+  return !profile ||
+    !profile.age ||
+    !profile.gender ||
+    !profile.religion ||
+    profile.religion === 'Not provided';
+}
 
 export async function showLanguageMenu(ctx) {
   const langCode = resolveChatLanguage(ctx);
@@ -22,7 +31,7 @@ export async function showLanguageMenu(ctx) {
   );
 }
 
-export function registerLanguageHandlers(bot) {
+export function registerLanguageHandlers(bot, { onboardingLanguageSelected } = {}) {
   bot.hears(
     buttonPattern('buttons.language'),
     withFriendlyErrors(ctx => showLanguageMenu(ctx))
@@ -56,6 +65,9 @@ export function registerLanguageHandlers(bot) {
       }
 
       const previousNavigationPath = categoryNavigationPath(ctx);
+      const isOnboardingLanguageSelection =
+        getChatSession(ctx.chat?.id)?.onboardingLanguageSelection === true ||
+        profileIncomplete(ctx.state.user);
       const user = await apiClient.registerUser(ctx.state.telegramChatId, langCode);
       ctx.state.user = user;
       updateCachedUser(user);
@@ -66,11 +78,17 @@ export function registerLanguageHandlers(bot) {
         categoryId: null,
         topicName: null,
         contentPage: null,
+        onboardingLanguageSelection: false,
       });
 
       // The confirmation is shown in the language that was just chosen, which is what
       // makes the switch feel immediate.
       await ctx.answerCbQuery(t(langCode, 'language.setToast', { name: language.name }));
+      if (isOnboardingLanguageSelection) {
+        // The following welcome text is already in the selected language, so it
+        // confirms the choice without repeating it in a separate message.
+        return onboardingLanguageSelected?.(ctx);
+      }
       await ctx.reply(
         t(langCode, 'language.changed', { name: language.name }),
         buildPersistentKeyboard(langCode)

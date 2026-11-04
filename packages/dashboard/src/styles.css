@@ -2,6 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+.toast-surface {
+  background-color: #fff !important;
+  border-color: #e2e8f0 !important;
+  color: #1f2937 !important;
+}
+.toast-surface .toast-dismiss { color: #64748b !important; }
+.toast-surface .toast-dismiss:hover {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+}
+
+/* Give every unavailable control the browser's prohibited-action cursor. */
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled,
+[role='button'][aria-disabled='true'] {
+  cursor: not-allowed !important;
+}
+
 /* Dashboard night mode: reuse the existing utility classes with a dark palette. */
 .dark body {
   background-color: #111113;
@@ -112,3 +132,21 @@
 .dark .bg-emerald-50\/70 { background-color: #17362d !important; }
 .dark .border-emerald-100 { border-color: #275b49 !important; }
 .dark .text-emerald-900 { color: #bbf7d0 !important; }
+
+/* Keep success toasts visually identical when the dashboard is in dark mode. */
+.dark .toast-surface.bg-white {
+  background-color: #fff !important;
+}
+.dark .toast-surface.text-slate-800 {
+  color: #1f2937 !important;
+}
+.dark .toast-surface.border-slate-200 {
+  border-color: #e2e8f0 !important;
+}
+.dark .toast-surface .toast-dismiss {
+  color: #64748b !important;
+}
+.dark .toast-surface .toast-dismiss:hover {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+}

@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import auditRouter from './modules/audit/audit.routes.js';
+import appDownloadSettingRouter from './modules/app-download-setting/app-download-setting.routes.js';
+import questionSubmissionSettingRouter from './modules/question-submission-setting/question-submission-setting.routes.js';
 import authRouter from './modules/auth/auth.routes.js';
 import categoryRouter from './modules/category/category.routes.js';
 import contentRouter from './modules/content/content.routes.js';
@@ -20,6 +22,8 @@ apiRouter.use('/auth', authRouter);
 apiRouter.use('/staff', staffRouter);
 apiRouter.use('/users', userRouter);
 apiRouter.use('/categories', categoryRouter);
+apiRouter.use('/app-download-settings', appDownloadSettingRouter);
+apiRouter.use('/question-submission-settings', questionSubmissionSettingRouter);
 apiRouter.use('/content', contentRouter);
 apiRouter.use('/translations', translationRouter);
 apiRouter.use('/questions', questionRouter);

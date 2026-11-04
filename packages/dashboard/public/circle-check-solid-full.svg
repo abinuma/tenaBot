@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <circle cx="12" cy="12" r="11" fill="#22C55E" />
+  <path
+    d="m7.2 12.3 3.1 3.1 6.7-7"
+    stroke="#fff"
+    stroke-width="2.25"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-dasharray="16"
+    stroke-dashoffset="16"
+  >
+    <animate
+      attributeName="stroke-dashoffset"
+      from="16"
+      to="0"
+      dur="420ms"
+      calcMode="spline"
+      keySplines="0.22 1 0.36 1"
+      fill="freeze"
+    />
+  </path>
+</svg>

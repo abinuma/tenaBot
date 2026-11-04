@@ -1,6 +1,7 @@
 import { Markup } from 'telegraf';
 import { t } from '../i18n/index.js';
 import { FALLBACK_LANGUAGE } from '../utils/constants.js';
+import { getAppDownloadText } from '../data/staticTexts.js';
 import {
   categoriesCallback,
   categoryCallback,
@@ -8,6 +9,7 @@ import {
   contentItemCallback,
   mainMenuCallback,
   appDownloadCallback,
+  questionSubmissionCallback,
   fallbackCategoriesCallback,
   fallbackCategoryCallback,
 } from '../utils/callbackData.js';
@@ -28,19 +30,47 @@ export function buildCategoryKeyboard(
   langCode,
   backToCategoryId = null,
   showTopicListBack = false,
-  introductoryContent = []
+  introductoryContent = [],
+  {
+    showAppDownload = false,
+    appDownloadGender = 'generic',
+    showQuestionSubmission = false,
+    questionSubmissionLabel,
+    questionSubmissionCategoryId,
+  } = {}
 ) {
   const rows = introductoryContent.map(item => [
     Markup.button.callback(`📄 ${truncateLabel(item.title)}`, contentItemCallback(item.id)),
   ]);
-  rows.push(...categories.map(category => [
+  rows.push(...categories
+    .filter(category =>
+      (!showAppDownload || category.actionType !== 'APP_DOWNLOAD') &&
+      (!showQuestionSubmission || category.actionType !== 'QUESTION_SUBMISSION')
+    )
+    .map(category => [
     category.actionType === 'APP_DOWNLOAD'
       ? Markup.button.callback(truncateLabel(category.name), appDownloadCallback(category.langCode))
       : Markup.button.callback(
           truncateLabel(category.name),
           categoryCallback(category.id, category.langCode)
         ),
-  ]));
+    ]));
+  if (showAppDownload) {
+    rows.push([
+      Markup.button.callback(
+        getAppDownloadText(langCode, appDownloadGender).buttonLabel,
+        appDownloadCallback(langCode, appDownloadGender)
+      ),
+    ]);
+  }
+  if (showQuestionSubmission) {
+    rows.push([
+      Markup.button.callback(
+        truncateLabel(questionSubmissionLabel || t(langCode, 'buttons.question')),
+        questionSubmissionCallback(questionSubmissionCategoryId, langCode)
+      ),
+    ]);
+  }
   if (backToCategoryId) {
     rows.push([
       Markup.button.callback(
@@ -60,7 +90,16 @@ export function buildCategoryKeyboard(
   return Markup.inlineKeyboard(rows);
 }
 
-export function buildContentListKeyboard({ content, langCode, categoryId, parentCategoryId, page, hasNextPage }) {
+export function buildContentListKeyboard({
+  content,
+  langCode,
+  categoryId,
+  parentCategoryId,
+  page,
+  hasNextPage,
+  showAppDownload = false,
+  appDownloadGender = 'generic',
+}) {
   const rows = content.map(item => [
     Markup.button.callback(truncateLabel(item.title), contentItemCallback(item.id)),
   ]);
@@ -70,6 +109,15 @@ export function buildContentListKeyboard({ content, langCode, categoryId, parent
       Markup.button.callback(
         t(langCode, 'buttons.next'),
         categoryPageCallback(categoryId, langCode, page + 1)
+      ),
+    ]);
+  }
+
+  if (showAppDownload) {
+    rows.push([
+      Markup.button.callback(
+        getAppDownloadText(langCode, appDownloadGender).buttonLabel,
+        appDownloadCallback(langCode, appDownloadGender)
       ),
     ]);
   }
@@ -85,10 +133,24 @@ export function buildContentListKeyboard({ content, langCode, categoryId, parent
   return Markup.inlineKeyboard(rows);
 }
 
-export function buildContentItemKeyboard({ mediaUrl, categoryId, langCode }) {
+export function buildContentItemKeyboard({
+  mediaUrl,
+  categoryId,
+  langCode,
+  showAppDownload = false,
+  appDownloadGender = 'generic',
+}) {
   const rows = [];
   if (mediaUrl) {
     rows.push([Markup.button.url(t(langCode, 'buttons.more'), mediaUrl)]);
+  }
+  if (showAppDownload) {
+    rows.push([
+      Markup.button.callback(
+        getAppDownloadText(langCode, appDownloadGender).buttonLabel,
+        appDownloadCallback(langCode, appDownloadGender)
+      ),
+    ]);
   }
   if (categoryId) {
     rows.push([

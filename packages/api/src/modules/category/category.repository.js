@@ -19,6 +19,8 @@ const CATEGORY_SELECTION = Object.freeze({
   parent: { select: { id: true, slug: true } },
   subcategories: { select: { id: true, slug: true } },
   isActive: true,
+  showAppDownload: true,
+  showQuestionSubmission: true,
   actionType: true,
   targetAgeGroups: true,
   targetGenders: true,
@@ -45,8 +47,10 @@ export class CategoryRepository {
         parentCategoryId: true,
         sortOrder: true,
         actionType: true,
-        targetAgeGroups: true,
+        showAppDownload: true,
+        showQuestionSubmission: true,
         targetGenders: true,
+        targetAgeGroups: true,
         targetReligions: true,
         translations: {
           where: { langCode },
@@ -81,6 +85,8 @@ export class CategoryRepository {
         sourceLangCode: data.translations[0]?.langCode ?? null,
         sortOrder: (currentOrder._max.sortOrder ?? -1) + 1,
         isActive: data.isActive,
+        showAppDownload: data.showAppDownload,
+        showQuestionSubmission: data.showQuestionSubmission,
         actionType: data.actionType,
         targetAgeGroups: data.targetAgeGroups,
         targetGenders: data.targetGenders,
@@ -179,6 +185,13 @@ export class CategoryRepository {
   async findChildren(parentCategoryId) {
     return db.category.findMany({
       where: { parentCategoryId },
+      select: { id: true },
+    });
+  }
+
+  async hasTopicChild(parentCategoryId) {
+    return db.category.findFirst({
+      where: { parentCategoryId, actionType: 'TOPIC', isActive: true },
       select: { id: true },
     });
   }

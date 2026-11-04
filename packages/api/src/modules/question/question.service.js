@@ -19,14 +19,16 @@ export class QuestionService {
 
     if (data.categoryId) {
       const option = await questionRepository.findQuestionSubmissionCategory(data.categoryId);
+      const isLegacySubmissionOption = option?.actionType === 'QUESTION_SUBMISSION'
+        && Boolean(option.parentCategoryId);
+      const isEnabledTopicOption = option?.actionType === 'TOPIC'
+        && option.showQuestionSubmission;
       if (
         !option ||
         !option.isActive ||
-        option.actionType !== 'QUESTION_SUBMISSION' ||
-        !option.parentCategoryId ||
         !option.translations.some(translation => translation.langCode === data.langCode) ||
-        !option.parent?.isActive ||
-        option.parent.actionType !== 'TOPIC'
+        (!isLegacySubmissionOption && !isEnabledTopicOption) ||
+        (isLegacySubmissionOption && (!option.parent?.isActive || option.parent.actionType !== 'TOPIC'))
       ) {
         throw new ValidationError('This question/idea option is no longer available. Please open the topic again.');
       }
@@ -36,7 +38,7 @@ export class QuestionService {
         (!category.targetAgeGroups?.length || category.targetAgeGroups.includes(profile.age)) &&
         (!category.targetGenders?.length || category.targetGenders.includes(profile.gender)) &&
         (!category.targetReligions?.length || category.targetReligions.includes(profile.religion));
-      if (!matchesAudience(option) || !matchesAudience(option.parent)) {
+      if (!matchesAudience(option) || (isLegacySubmissionOption && !matchesAudience(option.parent))) {
         throw new ValidationError('This question/idea option is not available for your current profile.');
       }
     }

@@ -27,6 +27,7 @@ const QUESTION_SELECTION = Object.freeze({
     select: {
       id: true,
       slug: true,
+        translations: { select: { langCode: true, name: true } },
       parent: {
         select: {
           id: true,
@@ -114,6 +115,7 @@ export class QuestionRepository {
         parentCategoryId: true,
         isActive: true,
         actionType: true,
+        showQuestionSubmission: true,
         targetAgeGroups: true,
         targetGenders: true,
         targetReligions: true,
@@ -123,6 +125,7 @@ export class QuestionRepository {
             id: true,
             isActive: true,
             actionType: true,
+            showQuestionSubmission: true,
             targetAgeGroups: true,
             targetGenders: true,
             targetReligions: true,

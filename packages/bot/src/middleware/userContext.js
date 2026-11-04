@@ -1,6 +1,6 @@
 import { ApiClientError } from '../apiClient.js';
 import apiClient from '../apiClient.js';
-import { MAX_TRACKED_CHATS } from '../utils/constants.js';
+import { DEFAULT_LANGUAGE, MAX_TRACKED_CHATS } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
 import { getLanguages } from '../utils/languages.js';
 
@@ -60,7 +60,7 @@ export async function userContext(ctx, next) {
     } catch (error) {
       if (!(error instanceof ApiClientError) || error.status !== 404) throw error;
       const languages = await getLanguages({ force: true });
-      const defaultLanguage = languages.find(language => language.code === 'en') ?? languages[0];
+      const defaultLanguage = languages.find(language => language.code === DEFAULT_LANGUAGE) ?? languages[0];
       if (!defaultLanguage) throw new Error('No active language is available for new users.');
       user = await apiClient.registerUser(telegramChatId, defaultLanguage.code);
     }

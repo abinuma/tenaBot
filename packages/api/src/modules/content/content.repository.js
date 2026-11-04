@@ -28,13 +28,16 @@ const CONTENT_SELECTION = Object.freeze({
 });
 
 export class ContentRepository {
-  async findPublished({ categoryId, categoryIds, contentType, rootContent, langCode, skip, take }) {
+  async findPublished({
+    categoryId,
+    categoryIds,
+    contentType,
+    langCode,
+    skip,
+    take,
+  }) {
     const where = {
-      ...(rootContent
-        ? { categoryId: null }
-        : categoryIds?.length
-          ? { categoryId: { in: categoryIds } }
-          : { categoryId }),
+      ...(categoryIds?.length ? { categoryId: { in: categoryIds } } : { categoryId }),
       ...(contentType ? { contentType } : {}),
       translations: { some: { langCode, status: 'PUBLISHED' } },
       OR: [

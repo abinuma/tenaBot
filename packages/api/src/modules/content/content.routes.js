@@ -33,9 +33,9 @@ const readContent = [authenticate, authorize('CONTENT_MANAGER', 'HEALTH_REVIEWER
  *     summary: List published content for the bot
  *     description: >
  *       Returns PUBLISHED articles or introductory content with a PUBLISHED translation in
- *       the requested language, newest publication first. Supply one categoryId,
- *       comma-separated categoryIds, or rootContent=true for global root introductions. The language must
- *       reference an active language. Rate limited to 100 requests per minute per IP.
+ *       the requested language, newest publication first. Supply one categoryId
+ *       or comma-separated categoryIds. Root introductions are bundled with the
+ *       bot and are not served from this endpoint. Rate limited to 100 requests per minute per IP.
  *     security:
  *       - BotApiKey: []
  *     parameters:
@@ -57,12 +57,6 @@ const readContent = [authenticate, authorize('CONTENT_MANAGER', 'HEALTH_REVIEWER
  *         schema:
  *           type: string
  *           enum: [ARTICLE, INTRODUCTION]
- *       - name: rootContent
- *         in: query
- *         required: false
- *         schema:
- *           type: string
- *           enum: ['true']
  *       - $ref: '#/components/parameters/LangParam'
  *       - $ref: '#/components/parameters/PageParam'
  *       - $ref: '#/components/parameters/LimitParam'

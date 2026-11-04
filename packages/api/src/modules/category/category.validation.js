@@ -61,6 +61,8 @@ export const createCategorySchema = z
     slug,
     parentCategoryId: z.string().uuid().nullable().optional(),
     isActive: z.boolean().default(true),
+    showAppDownload: z.boolean().default(false),
+    showQuestionSubmission: z.boolean().default(false),
     actionType: z.enum(['TOPIC', 'APP_DOWNLOAD', 'QUESTION_SUBMISSION']).default('TOPIC'),
     targetAgeGroups: targetAgeGroups.default([]),
     targetGenders: targetGenders.default([]),
@@ -78,6 +80,8 @@ export const updateCategorySchema = z
   .object({
     slug: slug.optional(),
     isActive: z.boolean().optional(),
+    showAppDownload: z.boolean().optional(),
+    showQuestionSubmission: z.boolean().optional(),
     parentCategoryId: z.string().uuid().nullable().optional(),
     actionType: z.enum(['TOPIC', 'APP_DOWNLOAD', 'QUESTION_SUBMISSION']).optional(),
     targetAgeGroups: targetAgeGroups.optional(),

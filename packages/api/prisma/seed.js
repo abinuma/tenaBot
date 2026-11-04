@@ -28,6 +28,58 @@ async function seedLanguages() {
   console.log(`Seeded ${languages.length} languages.`)
 }
 
+async function seedAppDownloadCopy() {
+  const copy = [
+    {
+      langCode: 'en',
+      prompt: 'Choose where to get the TenaLink mobile app:',
+      appStoreLabel: 'App Store',
+      playStoreLabel: 'Google Play',
+    },
+    {
+      langCode: 'am',
+      prompt: 'የቴናሊንክ መተግበሪያን ለማግኘት የሚፈልጉትን መደብር ይምረጡ፦',
+      appStoreLabel: 'App Store',
+      playStoreLabel: 'Google Play',
+    },
+  ]
+
+  for (const item of copy) {
+      const { langCode, ...data } = item
+    await prisma.appDownloadTranslation.upsert({
+        where: { langCode_audienceGender: { langCode, audienceGender: 'generic' } },
+      update: {},
+        create: { langCode, audienceGender: 'generic', ...data },
+    })
+  }
+  console.log(`Seeded app download copy for ${copy.length} languages.`)
+}
+
+async function seedQuestionSubmissionCopy() {
+  const copy = [
+    {
+      langCode: 'en',
+      buttonLabel: 'Send a question or idea',
+      confirmationMessage: 'Thank you. Your question or idea has been sent to TenaLink staff for review. Please wait for a response.',
+    },
+    {
+      langCode: 'am',
+      buttonLabel: 'ጥያቄ ወይም ሀሳብ ይላኩ',
+      confirmationMessage: 'እናመሰግናለን። ጥያቄዎ ወይም ሀሳብዎ ለቴናሊንክ ሰራተኞች ተልኳል። እባክዎ መልስ እስኪደርስዎ ይጠብቁ።',
+    },
+  ]
+
+  for (const item of copy) {
+    const { langCode, ...data } = item
+    await prisma.questionSubmissionTranslation.upsert({
+      where: { langCode },
+      update: {},
+      create: { langCode, ...data },
+    })
+  }
+  console.log(`Seeded question / idea submission copy for ${copy.length} languages.`)
+}
+
 async function seedProfileOptions() {
   const options = [
     { type: 'AGE_GROUP', code: 'under_18', sortOrder: 10, en: 'Under 18', am: 'ከ18 ዓመት በታች' },
@@ -245,6 +297,8 @@ async function seedContent(admin) {
 async function main() {
   console.log('Starting seed...')
   await seedLanguages()
+  await seedAppDownloadCopy()
+  await seedQuestionSubmissionCopy()
   await seedProfileOptions()
   const admin = await seedSuperAdmin()
   await seedCategories()

@@ -5,12 +5,14 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource } from '../hooks/useApiResource.js';
 import { apiRequest } from '../api/client.js';
 import StatusBadge from '../components/common/StatusBadge.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 
 const EMPTY_FORM = { code: '', name: '', isActive: true };
 
 export default function Languages() {
   const resource = useApiResource('/languages/admin', { initialValue: [] });
   const { roles } = useAuth();
+  const { showSuccess } = useToast();
   const canManage = roles.includes('SUPER_ADMIN') || roles.includes('CONTENT_MANAGER');
   const [form, setForm] = useState(EMPTY_FORM);
   const [editing, setEditing] = useState(null);
@@ -36,6 +38,7 @@ export default function Languages() {
 
   async function saveLanguage(event) {
     event.preventDefault();
+    const wasEditing = Boolean(editing);
     setBusy(true);
     setError('');
     try {
@@ -45,6 +48,7 @@ export default function Languages() {
       });
       resetForm();
       await resource.reload();
+      showSuccess(wasEditing ? 'Language updated' : 'Language created');
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -68,6 +72,7 @@ export default function Languages() {
         body: { isActive: !language.isActive },
       });
       await resource.reload();
+      showSuccess(language.isActive ? 'Language deactivated' : 'Language activated');
     } catch (changeError) {
       setError(changeError.message);
     } finally {
@@ -82,6 +87,7 @@ export default function Languages() {
     try {
       await apiRequest(`/languages/${language.code}`, { method: 'DELETE' });
       await resource.reload();
+      showSuccess('Language deleted');
     } catch (deleteError) {
       setError(deleteError.message);
     } finally {

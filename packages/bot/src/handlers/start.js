@@ -1,9 +1,10 @@
+import { Input } from 'telegraf';
 import { buildPersistentKeyboard } from '../keyboards/persistent.js';
 import { WELCOME_IMAGE_PATH } from '../utils/constants.js';
 import { t } from '../i18n/index.js';
 import { replySafely } from '../middleware/errorHandler.js';
 import { createLogger } from '../utils/logger.js';
-import { profileComplete, startProfileSetup } from './profile.js';
+import { profileComplete } from './profile.js';
 
 import { resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 
@@ -21,16 +22,17 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
       categoryId: null,
       contentById: {},
       browsingLanguageOverride: null,
+      onboardingLanguageSelection: false,
     });
 
-    // A returning user already has a stored preference, so they are greeted in their own
-    // language; a new user has none yet and sees the English default.
+    // Incomplete profiles choose a language before the first onboarding welcome.
     const langCode = resolveChatLanguage(ctx);
+    const needsProfileSetup = ctx.state.user && !profileComplete(ctx.state.user);
     const keyboard = buildPersistentKeyboard(langCode);
     const welcomeText = t(langCode, 'start.welcome');
 
     try {
-      await ctx.replyWithPhoto(WELCOME_IMAGE_PATH, {
+      await ctx.replyWithPhoto(Input.fromLocalFile(WELCOME_IMAGE_PATH), {
         caption: welcomeText,
         ...keyboard,
       });
@@ -39,8 +41,14 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
       await replySafely(ctx, welcomeText, keyboard);
     }
 
-    if (ctx.state.user && !profileComplete(ctx.state.user)) {
-      await startProfileSetup(ctx);
+    if (needsProfileSetup) {
+      updateChatSession(ctx.chat?.id, { onboardingLanguageSelection: true });
+      try {
+        await showLanguageMenu(ctx);
+      } catch (error) {
+        log.error({ err: error }, 'Could not show the onboarding language menu');
+        await replySafely(ctx, t(langCode, 'language.noneAvailable'));
+      }
       return;
     }
 

@@ -1,0 +1,2 @@
+ALTER TABLE "Category"
+  ADD COLUMN "showAppDownload" BOOLEAN NOT NULL DEFAULT false;

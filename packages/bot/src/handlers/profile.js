@@ -1,4 +1,4 @@
-import { Markup } from 'telegraf';
+import { Input, Markup } from 'telegraf';
 import apiClient from '../apiClient.js';
 import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
@@ -6,6 +6,10 @@ import { forgetCachedUser, updateCachedUser } from '../middleware/userContext.js
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 import config from '../config.js';
 import { refreshCategoryLocation } from '../utils/categoryNavigation.js';
+import { showTopicList } from './content.js';
+import { getLanguageName } from '../utils/languages.js';
+import { WELCOME_IMAGE_PATH } from '../utils/constants.js';
+import { buildPersistentKeyboard } from '../keyboards/persistent.js';
 
 const CANCEL_PROFILE = 'profile_cancel';
 const PROFILE_FIELDS = ['age', 'gender', 'religion'];
@@ -38,16 +42,18 @@ async function localizedValue(langCode, field, value) {
   return options.find(option => option.code === value)?.label ?? String(value);
 }
 
-async function profileSummary(langCode, profile) {
-  const [age, gender, religion] = await Promise.all([
+async function profileSummary(langCode, profile, selectedLanguageCode = langCode) {
+  const [age, gender, religion, language] = await Promise.all([
     localizedValue(langCode, 'age', profile.age),
     localizedValue(langCode, 'gender', profile.gender),
     localizedValue(langCode, 'religion', profile.religion),
+    getLanguageName(selectedLanguageCode),
   ]);
   return t(langCode, 'profile.summary', {
     age,
     gender,
     religion,
+    language,
   });
 }
 
@@ -110,12 +116,15 @@ async function saveProfile(ctx) {
   });
   await ctx.reply(t(langCode, 'profile.updated'));
   if (profileMode === 'edit') {
-    await ctx.reply(await profileSummary(langCode, user.profile));
+    await ctx.reply(await profileSummary(langCode, user.profile, user.langCode));
     await ctx.reply(t(langCode, 'profile.editPrompt'), editFieldKeyboard(langCode));
     await refreshCategoryLocation(ctx, user.langCode ?? langCode);
     return;
   }
-  await ctx.reply(await profileSummary(langCode, user.profile));
+  await ctx.reply(await profileSummary(langCode, user.profile, user.langCode));
+  if (profileMode === 'setup') {
+    return showTopicList(ctx, user.langCode ?? langCode, { includeWelcome: false });
+  }
   await refreshCategoryLocation(ctx, user.langCode ?? langCode);
 }
 
@@ -131,10 +140,10 @@ async function startProfile(ctx, { missingOnly = false, editing = false } = {}) 
       profileMode: editing || !complete ? 'edit' : null,
     });
     if (editing || !complete) {
-      await ctx.reply(await profileSummary(langCode, current));
+      await ctx.reply(await profileSummary(langCode, current, ctx.state.user?.langCode));
       return ctx.reply(t(langCode, 'profile.editPrompt'), editFieldKeyboard(langCode));
     }
-    return ctx.reply(await profileSummary(langCode, current));
+    return ctx.reply(await profileSummary(langCode, current, ctx.state.user?.langCode));
   }
 
   const fields = PROFILE_FIELDS.filter(field => !isFieldComplete(field, current[field]));
@@ -145,7 +154,6 @@ async function startProfile(ctx, { missingOnly = false, editing = false } = {}) 
     profileFields: fields,
     profileMode: 'setup',
   });
-  await ctx.reply(t(langCode, 'profile.setupIntro'));
   return askField(ctx);
 }
 
@@ -221,7 +229,7 @@ export function registerProfileHandlers(bot) {
   );
 }
 
-export function registerDevResetHandler(bot) {
+export function registerDevResetHandler(bot, { showLanguageMenu } = {}) {
   if (!config.enableDevUserReset) return;
   bot.hears(
     buttonPattern('buttons.devReset'),
@@ -229,7 +237,6 @@ export function registerDevResetHandler(bot) {
       if (!ctx.state.telegramChatId) {
         return ctx.reply(t(resolveChatLanguage(ctx), 'profile.privateChatOnly'));
       }
-      const langCode = resolveChatLanguage(ctx);
       const user = await apiClient.resetUserProfile(ctx.state.telegramChatId);
       forgetCachedUser(ctx.state.telegramChatId);
       ctx.state.user = user;
@@ -243,9 +250,21 @@ export function registerDevResetHandler(bot) {
         currentCategoryId: null,
         categoryId: null,
         contentById: {},
+        browsingLanguageOverride: null,
+        onboardingLanguageSelection: true,
       });
+      const langCode = user.langCode ?? 'en';
       await ctx.reply(t(langCode, 'profile.reset'));
-      return startProfile(ctx, { missingOnly: true });
+      const welcomeText = t(langCode, 'start.welcome');
+      try {
+        await ctx.replyWithPhoto(Input.fromLocalFile(WELCOME_IMAGE_PATH), {
+          caption: welcomeText,
+          ...buildPersistentKeyboard(langCode),
+        });
+      } catch {
+        await ctx.reply(welcomeText, buildPersistentKeyboard(langCode));
+      }
+      return showLanguageMenu?.(ctx);
     })
   );
 }

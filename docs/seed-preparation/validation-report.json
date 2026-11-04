@@ -1,0 +1,2031 @@
+{
+  "sourceFiles": {
+    "Chat_Bot.txt": {
+      "bytes": 121310,
+      "lines": 339
+    },
+    "Chat_Bot2.txt": {
+      "bytes": 82864,
+      "lines": 242
+    },
+    "Phase above (1).txt": {
+      "bytes": 26288,
+      "lines": 356
+    }
+  },
+  "excluded": {
+    "curlyBraceBlocks": 14,
+    "genderLabels": 2
+  },
+  "categoryRowsIncludingRepeatedCodes": 369,
+  "uniqueCategoryCodes": 304,
+  "headingRows": 106,
+  "questionArticlePairs": 185,
+  "appDownloadOptions": 10,
+  "questionSubmissionOptions": 23,
+  "repeatedSourceCodes": {
+    "F1.1.1": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.2": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.3": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.4": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.5": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.6": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.7": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.8": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.9": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.10": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.1.11": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.1": [
+      "Chat_Bot.txt",
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "FHQ2.1.3": [
+      "Chat_Bot.txt",
+      "Chat_Bot.txt"
+    ],
+    "F2.1.2": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.3": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.4": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.5": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.6": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.7": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.8": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.9": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.10": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.11": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.12": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.13": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.14": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.15": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F2.1.16": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.1": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.2": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.3": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.4": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.5": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.6": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.7": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.8": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.9": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "F4.1.10": [
+      "Chat_Bot.txt",
+      "Phase above (1).txt"
+    ],
+    "MHQ1.1.1": [
+      "Chat_Bot2.txt",
+      "Chat_Bot2.txt"
+    ],
+    "M1.1.1": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M1.1.2": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M1.1.3": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M1.1.4": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M1.1.6": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M2.1.1": [
+      "Chat_Bot2.txt",
+      "Chat_Bot2.txt",
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "MHQ2.1.1": [
+      "Chat_Bot2.txt",
+      "Chat_Bot2.txt"
+    ],
+    "M2.1.2": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "MHQ2.1.2": [
+      "Chat_Bot2.txt",
+      "Chat_Bot2.txt",
+      "Chat_Bot2.txt"
+    ],
+    "M2.1.3": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M2.1.4": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M2.1.5": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M2.1.7": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M2.1.8": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M2.1.9": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M2.1.10": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M2.1.11": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "M2.1.12": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "F3.1.1": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "F3.1.2": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "F3.1.3": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "F3.1.4": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "F3.1.5": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "F3.1.6": [
+      "Chat_Bot2.txt",
+      "Phase above (1).txt"
+    ],
+    "F1.2": [
+      "Phase above (1).txt",
+      "Phase above (1).txt"
+    ],
+    "F1.3": [
+      "Phase above (1).txt",
+      "Phase above (1).txt"
+    ],
+    "F1.4.5": [
+      "Phase above (1).txt",
+      "Phase above (1).txt"
+    ],
+    "FHQ4.2": [
+      "Phase above (1).txt",
+      "Phase above (1).txt"
+    ]
+  },
+  "issues": [
+    {
+      "kind": "duplicate_heading",
+      "code": "F2.1.3",
+      "count": 2
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "M1.1.1",
+      "count": 2
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "M2.1.1",
+      "count": 2
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "M2.1.1",
+      "count": 2
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "M2.1.1",
+      "count": 2
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "M2.1.2",
+      "count": 3
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "F4.2",
+      "count": 2
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "M1.1.1",
+      "count": 2
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "M2.1.1",
+      "count": 2
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "M2.1.2",
+      "count": 3
+    },
+    {
+      "kind": "duplicate_heading",
+      "code": "F2.1.3",
+      "count": 2
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.1",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.2",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.3",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.4",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.5",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.6",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.7",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.8",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.9",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.10",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.1.11",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.1",
+      "files": [
+        "Chat_Bot.txt",
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "FHQ2.1.3",
+      "files": [
+        "Chat_Bot.txt",
+        "Chat_Bot.txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.2",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.3",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.4",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.5",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.6",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.7",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.8",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.9",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.10",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.11",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.12",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.13",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.14",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.15",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F2.1.16",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.1",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.2",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.3",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.4",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.5",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.6",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.7",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.8",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.9",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F4.1.10",
+      "files": [
+        "Chat_Bot.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "MHQ1.1.1",
+      "files": [
+        "Chat_Bot2.txt",
+        "Chat_Bot2.txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M1.1.1",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M1.1.2",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M1.1.3",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M1.1.4",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M1.1.6",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.1",
+      "files": [
+        "Chat_Bot2.txt",
+        "Chat_Bot2.txt",
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "MHQ2.1.1",
+      "files": [
+        "Chat_Bot2.txt",
+        "Chat_Bot2.txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.2",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "MHQ2.1.2",
+      "files": [
+        "Chat_Bot2.txt",
+        "Chat_Bot2.txt",
+        "Chat_Bot2.txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.3",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.4",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.5",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.7",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.8",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.9",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.10",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.11",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "M2.1.12",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F3.1.1",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F3.1.2",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F3.1.3",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F3.1.4",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F3.1.5",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F3.1.6",
+      "files": [
+        "Chat_Bot2.txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.2",
+      "files": [
+        "Phase above (1).txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.3",
+      "files": [
+        "Phase above (1).txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "F1.4.5",
+      "files": [
+        "Phase above (1).txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_source_code",
+      "code": "FHQ4.2",
+      "files": [
+        "Phase above (1).txt",
+        "Phase above (1).txt"
+      ]
+    },
+    {
+      "kind": "repeated_question_under_parent",
+      "parent": "M2.1.2",
+      "question": "ሌላ",
+      "count": 2
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F1.1.1.1"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F1.1.1.2"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F1.1.1.3"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F1.1.10.2"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F1.1.2.3"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F1.1.3.2"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F1.1.4.2"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F1.1.6.2"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F2.1.1.2"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F3.1.1.2"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "F3.1.1.4"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "M1.1.1.1"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "M2.1.1.1"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "M2.1.1.4"
+    },
+    {
+      "kind": "question_parent_not_in_category_list",
+      "code": "M2.1.4.3"
+    },
+    {
+      "kind": "question_number_absent",
+      "file": "Chat_Bot.txt",
+      "parent": "F1.1.9",
+      "question": "ሌላ"
+    },
+    {
+      "kind": "question_number_absent",
+      "file": "Chat_Bot.txt",
+      "parent": "F2.1.13.1",
+      "question": "የመሃንነት የተለመዱ መንስኤዎች ምንድን ናቸው?"
+    },
+    {
+      "kind": "question_number_absent",
+      "file": "Chat_Bot.txt",
+      "parent": "F4.1.6.1",
+      "question": "በእርግዝና ወቅት ወዲያውኑ የህክምና እርዳታ የሚያስፈልጋቸው የማስጠንቀቂያ ምልክቶች ምንድን ናቸው?"
+    },
+    {
+      "kind": "question_number_absent",
+      "file": "Chat_Bot.txt",
+      "parent": "F4.1.9.1",
+      "question": "የልጄን የእድገት ደረጃዎች (development milestones) እንዴት መከታተል እችላለሁ?"
+    },
+    {
+      "kind": "question_number_absent",
+      "file": "Chat_Bot2.txt",
+      "parent": "M2.1.1.1",
+      "question": "፡ ሌላ"
+    },
+    {
+      "kind": "question_number_absent",
+      "file": "Chat_Bot2.txt",
+      "parent": "M2.1.4.3",
+      "question": "ሌላ"
+    },
+    {
+      "kind": "multiple_special_actions_under_parent",
+      "parent": "F1.4",
+      "actionKind": "question_submission",
+      "count": 2
+    }
+  ],
+  "status": "Prepared only; database was not connected or modified.",
+  "sourceCodeDuplicates": {
+    "exactRepeatedCodes": 53,
+    "conflictingRepeatedCodes": 9,
+    "exactDetails": [
+      {
+        "sourceCode": "F1.1.1",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የወር አበባ ጤና"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወር አበባ ጤና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.1.2",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ጉርምስና"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ጉርምስና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.1.3",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የወር አባበና የህይወት ዘይቤ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወር አባበና የህይወት ዘይቤ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.1.4",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የወር አበባ (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወር አበባ (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.1.5",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ቅድመ ጋብቻ (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ቅድመ ጋብቻ (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.1.6",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ወሲብ እና የወሊድ መከላከያ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ወሲብ እና የወሊድ መከላከያ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.1.7",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የቆዳ እንክብካቤ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የቆዳ እንክብካቤ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.1.8",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የጸጉር እንክብካቤ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የጸጉር እንክብካቤ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.1.9",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "እራስን መቀበል (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "እራስን መቀበል (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.1.11",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ሱስ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ሱስ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.2",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የወር አባበና የህይወት ዘይቤ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወር አባበና የህይወት ዘይቤ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.3",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የወር አበባ (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወር አበባ (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.4",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ቅድመ ጋብቻ (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ቅድመ ጋብቻ (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.5",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ጋብቻ (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ጋብቻ (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.6",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ወሲብ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ወሲብ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.7",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የወሊድ መከላከያ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወሊድ መከላከያ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.8",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የቆዳ እንክብካቤ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የቆዳ እንክብካቤ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.9",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የጸጉር እንክብካቤ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የጸጉር እንክብካቤ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.10",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ማረጥ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ማረጥ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.11",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "እራስን መቀበል"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "እራስን መቀበል"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.12",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "እራስን መቀበል (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "እራስን መቀበል (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.13",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "መካንነት"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "መካንነት"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.14",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "መካንነት (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "መካንነት (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.15",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የጓደኛ ግፊት (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የጓደኛ ግፊት (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.16",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ሱስ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ሱስ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.1",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ለእርግዝና መዘጋጀት"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ለእርግዝና መዘጋጀት"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.2",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የወሊድ ክትትል"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወሊድ ክትትል"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.3",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ምግብ እና እርግዝና"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ምግብ እና እርግዝና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.4",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "እርግዝና እና የአካል ብቃት እንቅስቃሴ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "እርግዝና እና የአካል ብቃት እንቅስቃሴ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.5",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ከእርግዝና ጋር የተያያዙ በሽታዎች"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ከእርግዝና ጋር የተያያዙ በሽታዎች"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.6",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የጽንሱ ጤና"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የጽንሱ ጤና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.7",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ወሊድ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ወሊድ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.8",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "ድህረ ወሊድ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ድህረ ወሊድ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.9",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "አንድ አመት ስላልሞላው ህፃን"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "አንድ አመት ስላልሞላው ህፃን"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F4.1.10",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "እናት መሆን"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "እናት መሆን"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M1.1.2",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ጉርምስና"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ጉርምስና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M1.1.3",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "የወር አባበና ልጅህ መከተል የሚገባት የህይወት ዘይቤ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወር አባበና ልጅህ መከተል የሚገባት የህይወት ዘይቤ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M1.1.4",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ልጄን እንዴት ላሳድግ (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ልጄን እንዴት ላሳድግ (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M1.1.6",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ልጄን በወሲብ ዙሪያ እንዴት ልምከር"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ልጄን በወሲብ ዙሪያ እንዴት ልምከር"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.2",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ወሲብ፡ ማወቅ ያለብህ ነገሮች"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ወሲብ፡ ማወቅ ያለብህ ነገሮች"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.3",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ማረጥ፡ መረዳት ያለብህ ነገሮች"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ማረጥ፡ መረዳት ያለብህ ነገሮች"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.4",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "የወሊድ መከላከያ፡ ማወቅ ያለብህ ነገሮች"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወሊድ መከላከያ፡ ማወቅ ያለብህ ነገሮች"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.5",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "የቆዳ እንክብካቤ፡ መረዳት ያለብህ ነገሮች"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የቆዳ እንክብካቤ፡ መረዳት ያለብህ ነገሮች"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.7",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ጋብቻ (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ጋብቻ (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.8",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ባለቤቴን እንዴት ልንከባከብ (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ባለቤቴን እንዴት ልንከባከብ (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.9",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ባለቤቴን እንዴት ልንከባከብ (ሳይንሳዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ባለቤቴን እንዴት ልንከባከብ (ሳይንሳዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.12",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "መካንነት፡ ማወቅ ያለብህ ነገሮች (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "መካንነት፡ ማወቅ ያለብህ ነገሮች (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F3.1.1",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "የልጅሽ የወር አበባ ጤና"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የልጅሽ የወር አበባ ጤና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F3.1.2",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ጉርምስና"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ጉርምስና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F3.1.3",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "የወር አባበና ልጅሽ መከተል የሚገባት የህይወት ዘይቤ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወር አባበና ልጅሽ መከተል የሚገባት የህይወት ዘይቤ"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F3.1.4",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ልጄን እንዴት ላሳድግ (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ልጄን እንዴት ላሳድግ (ሃይማኖታዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F3.1.5",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ልጄን እንዴት ላሳድግ (ሳይንሳዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ልጄን እንዴት ላሳድግ (ሳይንሳዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F3.1.6",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "ልጄን በወሲብ ዙሪያ እንዴት ልምከር"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ልጄን በወሲብ ዙሪያ እንዴት ልምከር"
+          }
+        ]
+      }
+    ],
+    "conflictingDetails": [
+      {
+        "sourceCode": "F1.1.10",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የጓደኛ ግፊት (ሃይማኖታዊ)"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የጓደኛ ግፊት (ሃይማኖታዊ እና ሳይንሳዊ)"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F2.1.1",
+        "entries": [
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "የወር አበባ ጤና"
+          },
+          {
+            "file": "Chat_Bot.txt",
+            "kind": "topic",
+            "label": "3. አበባ ዑደት ላይ ተጽዕኖ የሚያሳድሩ ነገሮች"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የወር አበባ ጤና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M1.1.1",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "2 በወር አበባ ዑደት ጊዜ የሚከሰት ህመም እና ምክንያቶቹ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የልጅህ የወር አበባ ጤና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.1",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "የትዳር አጋርህ የወር አበባ ጤና"
+          },
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "1 መደበኛ የሆነ እና ያልሆነ የወር አበባ ዑደት"
+          },
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "3 ወር አበባ ዑደት ጋር የተያያዙ የጤና እክሎች እና ምክንያቶቻቸው"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የትዳር አጋርህ የወር አበባ ጤና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.10",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "እርግዝና"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "እርግዝና፡ ማወቅ ያለብህ ነገሮች"
+          }
+        ]
+      },
+      {
+        "sourceCode": "M2.1.11",
+        "entries": [
+          {
+            "file": "Chat_Bot2.txt",
+            "kind": "topic",
+            "label": "መካንነት፦ማወቅ ያለብህ ነገሮች"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "መካንነት፡ ማወቅ ያለብህ ነገሮች"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.2",
+        "entries": [
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ስለ ጤናሊንክ ማወቅ እፈልጋለሁ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "3 የጤና ሊንክ የማህበራዊ ሚድያ አማራጮች"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.3",
+        "entries": [
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "የጤና ሊንክ የስነተዋልዶ አማካሪን (የህክምና ባለሙያ) ማግኘት እፈልጋለሁ"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "2 ጉርምስና"
+          }
+        ]
+      },
+      {
+        "sourceCode": "F1.4.5",
+        "entries": [
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "ጉርምስና"
+          },
+          {
+            "file": "Phase above (1).txt",
+            "kind": "topic",
+            "label": "እራስን መቀበል (ሃይማኖታዊ)"
+          }
+        ]
+      }
+    ]
+  },
+  "missingQuestionParentCodes": [
+    "F1.1.1.1",
+    "F1.1.1.2",
+    "F1.1.1.3",
+    "F1.1.10.2",
+    "F1.1.2.3",
+    "F1.1.3.2",
+    "F1.1.4.2",
+    "F1.1.6.2",
+    "F2.1.1.2",
+    "F3.1.1.2",
+    "F3.1.1.4",
+    "M1.1.1.1",
+    "M2.1.1.1",
+    "M2.1.1.4",
+    "M2.1.4.3"
+  ],
+  "questionDuplicates": [
+    {
+      "parent": "M2.1.2",
+      "question": "ሌላ",
+      "entries": [
+        {
+          "file": "Chat_Bot2.txt",
+          "answer": "ስላቀረብክው ጥያቄ እናመሰግናለን። ከጥቂት ቆይታዎች በኋላ የጤና ሊንክ ባለሞያ በጥያቄው ላይ ሞያዊ ማብራሪያ ይሰጥበታል። አገልግሎቱን ስለተጠቀምክ እናመሰግናለን።)"
+        },
+        {
+          "file": "Chat_Bot2.txt",
+          "answer": "ስላቀረብክው ጥያቄ እናመሰግናለን። ከጥቂት ቆይታዎች በኋላ የጤና ሊንክ ባለሞያ በጥያቄው ላይ ሞያዊ ማብራሪያ ይሰጥበታል። አገልግሎቱን ስለተጠቀምክ እናመሰግናለን።)"
+        }
+      ]
+    }
+  ],
+  "missingAnswers": 0,
+  "questionNumberAbsentCount": 6,
+  "specialActionParentConflicts": [
+    {
+      "parentSourceCode": "F1.4",
+      "actionKind": "question_submission",
+      "entries": [
+        {
+          "sourceCode": "FO1.4.8",
+          "label": "ሌላ",
+          "file": "Phase above (1).txt"
+        },
+        {
+          "sourceCode": "FO1.4.1",
+          "label": "አፕ ከመተግበሪያው ላይ ለማውረድ",
+          "file": "Phase above (1).txt"
+        }
+      ]
+    }
+  ],
+  "seedBlockers": [
+    "62 source codes repeat across files (53 exact repeats and 9 conflicting codes); review provenance before deduplicating.",
+    "15 question-parent codes are not represented by a category record in the extracted files.",
+    "23 O-marker submission options have no source-provided submissionConfirmation text, which the existing category workflow requires.",
+    "Audience is requested only on root topics, but current category filtering evaluates each category independently and category API validation requires children to repeat constrained parent audience values. Root-only audience data cannot be safely applied with current behavior.",
+    "1 parent/action combinations contain multiple special-action entries, conflicting with the schema one-per-parent constraint.",
+    "Existing database rows could not be checked without connecting to the database; no database was contacted."
+  ],
+  "schemaFindings": [
+    "Category.parentCategoryId represents hierarchy; source code has no dedicated schema field.",
+    "CategoryTranslation stores Amharic name and heading; API validation limits heading to 500 characters.",
+    "App-download code maps to CategoryActionType.APP_DOWNLOAD.",
+    "O-marker maps to CategoryActionType.QUESTION_SUBMISSION and needs an Amharic submissionConfirmation under current validation.",
+    "A user question maps to a navigable TOPIC child category; its answer maps to Content ARTICLE on that leaf, with an am ContentTranslation.",
+    "Content.authorId requires an existing Staff. New Content should remain DRAFT, with its Amharic translation UNPUBLISHED until normal review/publishing.",
+    "API validation limits article title to 250 characters and body to 20,000 characters.",
+    "Current audience validation/filtering conflicts with the instruction to put audience only on root topics; this requires resolution before seeding."
+  ],
+  "databaseStatus": "Not connected; no reads or writes were made."
+}

@@ -8,6 +8,7 @@ export const NAVIGATION = Object.freeze([
   },
   { label: 'Questions', to: '/questions', icon: '/question.svg', roles: ['SUPPORT_AGENT', 'SUPER_ADMIN'] },
   { label: 'Categories', to: '/categories', icon: '/layer.svg', roles: ['CONTENT_MANAGER', 'TRANSLATOR', 'SUPER_ADMIN'] },
+  { label: 'Button options', to: '/button-options', icon: '⬇️', roles: ['CONTENT_MANAGER', 'SUPER_ADMIN'] },
   { label: 'Staff', to: '/staff', icon: '/staff.svg', roles: ['SUPER_ADMIN'] },
   {
     label: 'Languages',

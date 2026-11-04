@@ -6,6 +6,7 @@ import ContentTranslationsModal from '../components/common/ContentTranslationsMo
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
 import { translationCount } from '../utils/translationCounts.js';
@@ -42,6 +43,7 @@ export default function Content() {
   const location = useLocation();
   const navigate = useNavigate();
   const { roles, staff } = useAuth();
+  const { showSuccess } = useToast();
   const canEdit = roles.includes('CONTENT_MANAGER') || roles.includes('SUPER_ADMIN');
   const isScopedTranslator = roles.includes('TRANSLATOR') && !roles.includes('SUPER_ADMIN');
   const translatorLanguages = staff?.translatorLanguages ?? [];
@@ -109,6 +111,7 @@ export default function Content() {
   const visibleRecords = useMemo(
     () =>
       records.filter(item => {
+        if (item.contentType === 'INTRODUCTION' && !item.categoryId) return false;
         const haystack =
           `${isScopedTranslator ? titleOf(item, effectiveSourceLanguageCode) : originalTitleOf(item, effectiveSourceLanguageCode)} ${item.category?.slug ?? ''} ${item.translations?.map(t => t.title).join(' ') ?? ''}`.toLowerCase();
         const hasSource =
@@ -131,13 +134,11 @@ export default function Content() {
     const presetCategoryId = params.get('categoryId');
     const presetType = params.get('contentType');
     const presetLanguageCode = params.get('langCode');
-    const rootLevel = params.get('rootLevel') === 'true';
     const presetKey = `${location.search}`;
     if (
       !canEdit ||
-      (!presetCategoryId && !rootLevel) ||
+      !presetCategoryId ||
       !['ARTICLE', 'INTRODUCTION'].includes(presetType) ||
-      (rootLevel && presetType !== 'INTRODUCTION') ||
       categoryResource.loading ||
       languageResource.loading ||
       openedPreset.current === presetKey
@@ -200,6 +201,11 @@ export default function Content() {
 
   async function saveContent(event) {
     event.preventDefault();
+    const wasEditing = Boolean(editing);
+    const wasTranslation = formMode === 'translation';
+    const translationAlreadyExisted = Boolean(
+      editing?.translations?.some(entry => entry.langCode === form.langCode)
+    );
     setBusy(true);
     setError('');
     try {
@@ -226,7 +232,7 @@ export default function Content() {
         await apiRequest('/content', {
           method: 'POST',
           body: {
-            categoryId: form.categoryId || null,
+            categoryId: form.categoryId,
             contentType: form.contentType,
             translations: [translationBody],
           },
@@ -235,7 +241,7 @@ export default function Content() {
         if (editing.categoryId !== (form.categoryId || null))
           await apiRequest(`/content/${editing.id}`, {
             method: 'PUT',
-            body: { categoryId: form.categoryId || null },
+            body: { categoryId: form.categoryId },
           });
         const existing = editing.translations?.find(entry => entry.langCode === form.langCode);
         if (existing) {
@@ -252,6 +258,15 @@ export default function Content() {
       }
       closeForm();
       await list.reload();
+      showSuccess(
+        wasTranslation
+          ? translationAlreadyExisted
+            ? 'Translation updated'
+            : 'Translation added'
+          : wasEditing
+            ? 'Content updated'
+            : 'Content created'
+      );
       const returnTo = new URLSearchParams(location.search).get('returnTo');
       if (returnTo?.startsWith('/categories/')) navigate(returnTo);
     } catch (saveError) {
@@ -279,6 +294,7 @@ export default function Content() {
       );
       setError('');
       await list.reload();
+      showSuccess(status === 'PUBLISHED' ? 'Content published' : 'Content unpublished');
     } catch (statusError) {
       setError(statusError.message);
     } finally {
@@ -308,6 +324,7 @@ export default function Content() {
           : current
       );
       await list.reload();
+      showSuccess(transition === 'PUBLISHED' ? 'Translation published' : 'Translation unpublished');
     } catch (statusError) {
       setError(statusError.message);
     } finally {
@@ -350,6 +367,7 @@ export default function Content() {
           : current
       );
       await list.reload();
+      showSuccess('Translation deleted');
     } catch (removeError) {
       setError(removeError.message);
     } finally {
@@ -620,7 +638,6 @@ export default function Content() {
                     : 'Create article'}
             </h2>
             {formMode === 'content' &&
-            form.contentType === 'ARTICLE' &&
             contentCategories.length === 0 ? (
               <div className="rounded-lg border border-amber-100 bg-amber-50 p-4 text-xs text-amber-900">
                 Create and activate a category before adding content.
@@ -669,13 +686,15 @@ export default function Content() {
                       Category
                       <select
                         className="min-h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-xs"
-                        required={form.contentType === 'ARTICLE'}
+                        required
                         value={form.categoryId}
-                        onChange={event => setForm({ ...form, categoryId: event.target.value })}
+                        onChange={event =>
+                          setForm({
+                            ...form,
+                            categoryId: event.target.value,
+                          })
+                        }
                       >
-                        {form.contentType === 'INTRODUCTION' && (
-                          <option value="">Root level — before root topics</option>
-                        )}
                         {contentCategories
                           .filter(
                             category => category.isActive || category.id === editing?.categoryId

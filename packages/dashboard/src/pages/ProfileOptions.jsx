@@ -5,6 +5,7 @@ import { FormField } from '../components/forms/FormField.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource } from '../hooks/useApiResource.js';
 import { apiRequest } from '../api/client.js';
+import { useToast } from '../context/ToastContext.jsx';
 
 const TYPES = [
   { code: 'age-groups', label: 'Age groups' },
@@ -17,6 +18,7 @@ export default function ProfileOptions() {
   const optionsResource = useApiResource(`/profile-options/${type}/admin`, { initialValue: [] });
   const languagesResource = useApiResource('/languages/admin', { initialValue: [] });
   const { roles } = useAuth();
+  const { showSuccess } = useToast();
   const canManage = roles.includes('SUPER_ADMIN') || roles.includes('CONTENT_MANAGER');
   const options = Array.isArray(optionsResource.data) ? optionsResource.data : [];
   const languages = (Array.isArray(languagesResource.data) ? languagesResource.data : []).filter(
@@ -53,6 +55,7 @@ export default function ProfileOptions() {
 
   async function saveOption(event) {
     event.preventDefault();
+    const wasEditing = Boolean(editing);
     setBusy(true);
     setError('');
     const translations = Object.entries(form.translations)
@@ -79,6 +82,7 @@ export default function ProfileOptions() {
       );
       resetForm();
       await optionsResource.reload();
+      showSuccess(wasEditing ? 'Profile option updated' : 'Profile option created');
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -95,6 +99,7 @@ export default function ProfileOptions() {
         body: { isActive: !option.isActive },
       });
       await optionsResource.reload();
+      showSuccess(option.isActive ? 'Profile option deactivated' : 'Profile option activated');
     } catch (changeError) {
       setError(changeError.message);
     } finally {
@@ -114,6 +119,7 @@ export default function ProfileOptions() {
     try {
       await apiRequest(`/profile-options/${type}/${option.id}`, { method: 'DELETE' });
       await optionsResource.reload();
+      showSuccess('Profile option deleted');
     } catch (deleteError) {
       setError(deleteError.message);
     } finally {

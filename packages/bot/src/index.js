@@ -9,24 +9,37 @@ import { registerContentHandlers } from './handlers/content.js';
 import { registerQuestionHandlers } from './handlers/question.js';
 import { registerAssistanceHandlers } from './handlers/assistance.js';
 import { registerAppDownloadHandler } from './handlers/appDownload.js';
-import { registerDevResetHandler, registerProfileHandlers } from './handlers/profile.js';
+import { registerDevResetHandler, registerProfileHandlers, startProfileSetup } from './handlers/profile.js';
 import { createLogger } from './utils/logger.js';
+import { buildPersistentKeyboard } from './keyboards/persistent.js';
+import { getRootWelcomeText } from './data/staticTexts.js';
+import { DEFAULT_LANGUAGE } from './utils/constants.js';
 
 const log = createLogger('runtime');
 
 const bot = new Telegraf(config.telegramBotToken);
 
 bot.use(userContext);
-registerDevResetHandler(bot);
+registerDevResetHandler(bot, { showLanguageMenu });
 registerProfileHandlers(bot);
 registerStartHandler(bot, { showLanguageMenu });
-registerLanguageHandlers(bot);
+registerLanguageHandlers(bot, { onboardingLanguageSelected: continueFirstTimeSetup });
 registerContentHandlers(bot);
 registerQuestionHandlers(bot, { healthDisclaimer: config.healthDisclaimer });
 registerAssistanceHandlers(bot);
 registerAppDownloadHandler(bot);
 
 bot.catch(friendlyErrorHandler);
+
+async function continueFirstTimeSetup(ctx) {
+  const langCode = ctx.state.user?.langCode ?? DEFAULT_LANGUAGE;
+  if (langCode !== DEFAULT_LANGUAGE) {
+    const welcomeText = getRootWelcomeText(langCode, ctx.state.user?.profile?.gender);
+    const keyboard = buildPersistentKeyboard(langCode);
+    await ctx.reply(welcomeText, keyboard);
+  }
+  return startProfileSetup(ctx);
+}
 
 let stopping = false;
 

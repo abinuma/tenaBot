@@ -9,6 +9,7 @@ export default function DataTable({
   emptyTitle,
   emptyDescription,
   onRetry,
+  rowDrag,
 }) {
   if (loading && rows.length === 0)
     return (
@@ -54,21 +55,66 @@ export default function DataTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
+          {rows.map((row, index) => {
+            const dragEnabled = rowDrag?.canDrag?.(row) ?? false;
+            return (
             <tr
-              className="hover:bg-slate-50/70"
+              className={`hover:bg-slate-50/70 ${rowDrag?.draggedId === row.id ? 'opacity-50' : ''} ${rowDrag?.overId === row.id ? 'bg-brand-50' : ''}`}
               key={getRowKey ? getRowKey(row) : (row.id ?? index)}
+              onDragOver={event => {
+                if (!rowDrag || rowDrag.draggedId == null || rowDrag.draggedId === row.id) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+                rowDrag.onDragOver?.(row);
+              }}
+              onDrop={event => {
+                if (!rowDrag || rowDrag.draggedId == null) return;
+                event.preventDefault();
+                rowDrag.onDrop?.(row);
+              }}
             >
               {columns.map(column => (
                 <td
                   key={column.key}
                   className={`max-w-[370px] border-b border-slate-100 px-3 py-3 align-middle text-slate-500 last:border-0 ${column.align === 'right' ? 'text-right' : ''}`}
                 >
-                  {column.render ? column.render(row) : row[column.key]}
+                  {column.render
+                    ? column.render(row, {
+                        dragEnabled,
+                        onDragStart: event => {
+                          event.stopPropagation();
+                          event.dataTransfer.effectAllowed = 'move';
+                          event.dataTransfer.setData('text/plain', row.id);
+                          const preview = document.createElement('div');
+                          preview.textContent = rowDrag.getLabel?.(row) ?? row.slug ?? '';
+                          Object.assign(preview.style, {
+                            position: 'absolute',
+                            top: '-1000px',
+                            left: '-1000px',
+                            maxWidth: '320px',
+                            overflow: 'hidden',
+                            padding: '8px 12px',
+                            border: '1px solid #e2e8f0',
+                            borderRadius: '8px',
+                            background: '#fff',
+                            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.16)',
+                            color: '#1e293b',
+                            font: '600 12px system-ui, sans-serif',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          });
+                          document.body.append(preview);
+                          event.dataTransfer.setDragImage(preview, 12, 12);
+                          window.setTimeout(() => preview.remove(), 0);
+                          rowDrag.onDragStart?.(row);
+                        },
+                        onDragEnd: () => rowDrag.onDragEnd?.(),
+                      })
+                    : row[column.key]}
                 </td>
               ))}
             </tr>
-          ))}
+          );})}
         </tbody>
       </table>
       {loading && (

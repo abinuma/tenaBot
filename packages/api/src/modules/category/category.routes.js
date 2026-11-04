@@ -207,6 +207,8 @@ categoryRouter.get('/:id', ...readCategory, validate(categoryIdParamsSchema, 'pa
  *       entry with the changed fields. At least one field must be provided. A child
  *       category’s age, gender and religion targeting must remain within its
  *       parent’s targeting; an empty parent targeting dimension is unrestricted.
+ *       `showQuestionSubmission` adds the configured question/idea button to a topic's
+ *       child-topic list and requires at least one active child topic.
  *       Requires CONTENT_MANAGER or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []

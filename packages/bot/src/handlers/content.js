@@ -1,12 +1,12 @@
 import apiClient from '../apiClient.js';
-import { buildPersistentKeyboard } from '../keyboards/persistent.js';
 import {
   buildCategoryKeyboard,
   buildContentItemKeyboard,
   buildContentListKeyboard,
-  buildMissingTranslationKeyboard,
   buildNearestTopicKeyboard,
 } from '../keyboards/navigation.js';
+import { buildLanguageKeyboard } from '../keyboards/language.js';
+import { buildPersistentKeyboard } from '../keyboards/persistent.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
@@ -21,7 +21,7 @@ import {
   CONTENT_PAGE_SIZE,
   DEFAULT_LANGUAGE,
 } from '../utils/constants.js';
-import { getLanguageName } from '../utils/languages.js';
+import { getLanguageName, getLanguages } from '../utils/languages.js';
 import {
   clearCategoryNavigation,
   registerCategoryLocationRenderer,
@@ -29,6 +29,7 @@ import {
   refreshCategoryLocation,
 } from '../utils/categoryNavigation.js';
 import { replySequentially } from '../utils/telegram.js';
+import { getRootWelcomeText, getQuestionSubmissionText } from '../data/staticTexts.js';
 import { createLogger } from '../utils/logger.js';
 import { profileComplete, startProfileSetup } from './profile.js';
 import { showAppDownloadOptions } from './appDownload.js';
@@ -38,13 +39,10 @@ const log = createLogger('content');
 import {
   formatContentListMessage,
   formatContentMessage,
-  formatEmptyTopicMessage,
   formatMainMenuMessage,
-  formatMissingTranslationMessage,
   formatTopicListMessage,
   formatUnavailableContentMessage,
   escapeHtml,
-  hasContentInOtherLanguage,
   splitForTelegram,
 } from '../utils/messageFormatter.js';
 
@@ -162,55 +160,230 @@ async function resolveTopicName(ctx, categoryId, langCode) {
   return '';
 }
 
-async function showMissingTranslation(ctx, langCode, { categoryId, topicName } = {}) {
-  if (!hasContentInOtherLanguage(langCode)) {
-    const text = topicName
-      ? formatEmptyTopicMessage(topicName, langCode)
-      : t(langCode, 'content.noTopicsYet');
-    return ctx.reply(text, topicName ? { parse_mode: 'HTML' } : undefined);
+const PROFILE_TARGETS = Object.freeze([
+  ['age', 'targetAgeGroups'],
+  ['gender', 'targetGenders'],
+  ['religion', 'targetReligions'],
+]);
+
+function profileMismatchFields(categories, profile, langCode) {
+  const mismatches = categories.map(category =>
+    PROFILE_TARGETS.filter(([field, target]) =>
+      category[target]?.length && !category[target].includes(profile?.[field])
+    ).map(([field]) => field)
+  );
+  const common = PROFILE_TARGETS.map(([field]) => field).filter(field =>
+    mismatches.length && mismatches.every(fields => fields.includes(field))
+  );
+  const fields = common.length ? common : [...new Set(mismatches.flat())];
+  return fields.map(field => t(langCode, `profile.fields.${field}`));
+}
+
+function rootCategories(categories) {
+  return categories.filter(category => !category.parentCategoryId && category.actionType === 'TOPIC');
+}
+
+async function showNoMatchingRootTopics(ctx, langCode, matchingCategories) {
+  let languages = [];
+  let languageListChecked = false;
+  try {
+    languages = await getLanguages();
+    languageListChecked = true;
+  } catch {
+    // Continue with the currently selected language when the language list is unavailable.
+  }
+  if (!languages.some(language => language.code === langCode)) {
+    languages = [...languages, { code: langCode, name: await getLanguageName(langCode) }];
   }
 
-  const langName = await getLanguageName(langCode);
-  const parentCategoryId = categoryId ? sessionOf(ctx).topicParents?.[langCode]?.[categoryId] : null;
-  const keyboard = buildMissingTranslationKeyboard({ categoryId, parentCategoryId, langCode });
-  return ctx.reply(formatMissingTranslationMessage(langName, langCode), {
-    parse_mode: 'HTML',
-    ...keyboard,
-  });
+  const diagnostics = await Promise.all(languages.map(async language => {
+    try {
+      const allCategories = await apiClient.listCategories(language.code);
+      const matchedCategories = language.code === langCode
+        ? matchingCategories
+        : await apiClient.listCategories(language.code, ctx.state.telegramChatId);
+      const matchedIds = new Set(matchedCategories.map(category => category.id));
+      const translatedIds = new Set(allCategories.map(category => category.id));
+      const matchedRootIds = new Set(
+        matchedCategories
+          .filter(category => !category.parentCategoryId)
+          .map(category => category.id)
+      );
+      return {
+        language,
+        checked: true,
+        allRoots: allCategories.filter(category => !category.parentCategoryId),
+        matchedRoots: allCategories.filter(category =>
+          !category.parentCategoryId && matchedRootIds.has(category.id)
+        ),
+        matchingDescendants: allCategories.filter(category => matchedIds.has(category.id)),
+        untranslatedRoots: allCategories.filter(category =>
+          !translatedIds.has(category.id) && !category.parentCategoryId
+        ),
+      };
+    } catch {
+      return { language, checked: false, allRoots: [], matchedRoots: [] };
+    }
+  }));
+
+  const current = diagnostics.find(item => item.language.code === langCode);
+  const otherMatches = diagnostics.filter(
+    item => item.language.code !== langCode && item.matchedRoots.length
+  );
+  const otherLanguages = otherMatches.map(item => item.language);
+  const otherLanguageNames = otherLanguages.map(language => escapeHtml(language.name)).join(', ');
+
+  if (current?.allRoots.length && current.matchedRoots.length === 0) {
+    const details = profileMismatchFields(
+      current.allRoots,
+      ctx.state.user?.profile,
+      langCode
+    );
+    const detailText = escapeHtml(
+      details.join(', ') || t(langCode, 'content.profilePreferences')
+    );
+    const message = otherLanguages.length
+      ? t(langCode, 'content.noTopicsForProfileOtherLanguages', {
+          language: escapeHtml(current.language.name),
+          details: detailText,
+          otherLanguages: otherLanguageNames,
+        })
+      : t(langCode, 'content.noTopicsForProfile', {
+          language: escapeHtml(current.language.name),
+          details: detailText,
+        });
+    return ctx.reply(message, {
+      parse_mode: 'HTML',
+      ...(otherLanguages.length
+        ? buildLanguageKeyboard(otherLanguages, langCode)
+        : buildPersistentKeyboard(langCode)),
+    });
+  }
+
+  if (current?.untranslatedRoots.length) {
+    const fallbackLanguage = diagnostics.find(
+      item => item.language.code !== langCode && item.allRoots.length
+    );
+    if (fallbackLanguage) {
+      return ctx.reply(
+        t(langCode, 'content.noTopicsInLanguage', {
+          language: escapeHtml(current.language.name),
+          otherLanguages: escapeHtml(fallbackLanguage.language.name),
+        }),
+        buildLanguageKeyboard([fallbackLanguage.language], langCode)
+      );
+    }
+  }
+
+  if (otherLanguages.length) {
+    return ctx.reply(
+      t(langCode, 'content.noTopicsInLanguage', {
+        language: escapeHtml(current?.language.name ?? await getLanguageName(langCode)),
+        otherLanguages: otherLanguageNames,
+      }),
+      buildLanguageKeyboard(otherLanguages, langCode)
+    );
+  }
+
+  if (!languageListChecked || diagnostics.some(item => !item.checked)) {
+    return ctx.reply(t(langCode, 'content.availabilityUnchecked'), buildPersistentKeyboard(langCode));
+  }
+
+  const rootsElsewhere = diagnostics.flatMap(item => item.allRoots);
+  if (rootsElsewhere.length) {
+    const details = profileMismatchFields(rootsElsewhere, ctx.state.user?.profile, langCode);
+    return ctx.reply(
+      t(langCode, 'content.noTopicsForOtherProfiles', {
+        details: escapeHtml(details.join(', ') || t(langCode, 'content.profilePreferences')),
+      }),
+      buildPersistentKeyboard(langCode)
+    );
+  }
+
+  return ctx.reply(t(langCode, 'content.noTopicsAnywhere'));
+}
+
+async function showMissingTranslation(ctx, langCode, { categoryId, topicName } = {}) {
+  if (!categoryId) return ctx.reply(t(langCode, 'content.noTopicsAnywhere'));
+
+  let languages = [];
+  let languageListChecked = false;
+  try {
+    languages = await getLanguages();
+    languageListChecked = true;
+  } catch {
+    // The selected language still gets a useful no-content message below.
+  }
+  const languageChecks = await Promise.all(languages
+    .filter(language => language.code !== langCode)
+    .map(async language => {
+      try {
+        const result = await apiClient.listPublishedContent({
+          categoryId,
+          langCode: language.code,
+          limit: 1,
+        });
+        return { language, available: result.content.length > 0, checked: true };
+      } catch {
+        return { language, available: false, checked: false };
+      }
+    }));
+  const otherLanguages = languageChecks.filter(item => item.available).map(item => item.language);
+
+  const escapedTopic = escapeHtml(topicName || await resolveTopicName(ctx, categoryId, langCode));
+  if (otherLanguages.length) {
+    return ctx.reply(
+      t(langCode, 'content.noContentInLanguage', {
+        topic: escapedTopic,
+        language: escapeHtml(await getLanguageName(langCode)),
+        otherLanguages: otherLanguages.map(language => escapeHtml(language.name)).join(', '),
+      }),
+      { parse_mode: 'HTML', ...buildLanguageKeyboard(otherLanguages, langCode) }
+    );
+  }
+
+  if (!languageListChecked || languageChecks.some(item => !item.checked)) {
+    return ctx.reply(t(langCode, 'content.availabilityUnchecked'), buildPersistentKeyboard(langCode));
+  }
+
+  return ctx.reply(
+    t(langCode, 'content.noContentAnywhere', { topic: escapedTopic }),
+    { parse_mode: 'HTML', ...buildPersistentKeyboard(langCode) }
+  );
 }
 
 /** 📚 Learn → active topics in the requested language. */
-export async function showTopicList(ctx, langOverride) {
+export async function showTopicList(ctx, langOverride, { includeWelcome = true } = {}) {
   const langCode = resolveChatLanguage(ctx, langOverride);
   clearCategoryNavigation(ctx);
   const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
   rememberTopicNames(ctx, langCode, categories);
-  const roots = categories.filter(category => !category.parentCategoryId);
+  const roots = rootCategories(categories);
   const langName = await getLanguageName(langCode);
-  const introductoryContent = await listIntroductoryContent({
-      rootContent: true,
-      contentType: 'INTRODUCTION',
-      langCode,
-      limit: 100,
-    });
-  if (roots.length === 0 && introductoryContent.length === 0) return showMissingTranslation(ctx, langCode);
+  const welcomeText = getRootWelcomeText(langCode, ctx.state.user?.profile?.gender);
+  if (roots.length === 0) return showNoMatchingRootTopics(ctx, langCode, categories);
   updateChatSession(ctx.chat?.id, {
     categoryId: null,
     topicName: null,
-    contentById: Object.fromEntries(introductoryContent.map(item => [item.id, item])),
+    contentById: {},
     contentPage: 1,
   });
   const keyboard = buildCategoryKeyboard(
     roots.map(category => ({ ...category, langCode })),
     langCode,
     null,
-    false,
-    introductoryContent
+    false
   );
-  return ctx.reply(formatTopicListMessage(langName, langCode, roots), {
-    parse_mode: 'HTML',
-    ...keyboard,
-  });
+  const topicListMessage = formatTopicListMessage(langName, langCode, roots);
+  return ctx.reply(
+    [includeWelcome && welcomeText && escapeHtml(welcomeText), topicListMessage]
+      .filter(Boolean)
+      .join('\n\n'),
+    {
+      parse_mode: 'HTML',
+      ...keyboard,
+    }
+  );
 }
 
 async function showCategoryOrContent(ctx, categoryId, langCode, { staleButton = false, page = 1 } = {}) {
@@ -225,8 +398,24 @@ async function showCategoryOrContent(ctx, categoryId, langCode, { staleButton = 
   rememberCategoryLocation(ctx, categories, categoryId);
   if (category.actionType === 'APP_DOWNLOAD') return showAppDownloadOptions(ctx, langCode);
   if (category.actionType === 'QUESTION_SUBMISSION') return startQuestionIdeaFlow(ctx, category, langCode);
+  const appDownloadGender = category.targetGenders?.length === 1
+    ? category.targetGenders[0]
+    : ctx.state.user?.profile?.gender ?? 'generic';
+  updateChatSession(ctx.chat?.id, {
+    showAppDownload: Boolean(category.showAppDownload),
+    appDownloadGender,
+  });
   const children = categories.filter(item => item.parentCategoryId === categoryId);
-  if (children.length === 0) return showTopicContent(ctx, categoryId, langCode, page, { staleButton });
+  if (children.length === 0 && category.showAppDownload) {
+    return showTopicContent(ctx, categoryId, langCode, page, { staleButton });
+  }
+  if (
+    children.length === 0 &&
+    !category.showAppDownload &&
+    !category.showQuestionSubmission
+  ) {
+    return showTopicContent(ctx, categoryId, langCode, page, { staleButton });
+  }
 
   const introductoryContent = await listIntroductoryContent({
     categoryId,
@@ -234,11 +423,16 @@ async function showCategoryOrContent(ctx, categoryId, langCode, { staleButton = 
     langCode,
     limit: CONTENT_PAGE_SIZE,
   });
+  const questionSubmissionLabel = category.showQuestionSubmission
+    ? getQuestionSubmissionText(langCode, ctx.state.user?.profile?.gender).buttonLabel
+    : undefined;
   updateChatSession(ctx.chat?.id, {
     categoryId,
     topicName: category.heading || category.name,
     contentById: Object.fromEntries(introductoryContent.map(item => [item.id, item])),
     contentPage: 1,
+    showAppDownload: Boolean(category.showAppDownload),
+    appDownloadGender,
   });
 
   return ctx.reply(escapeHtml(category.heading || category.name), {
@@ -248,7 +442,14 @@ async function showCategoryOrContent(ctx, categoryId, langCode, { staleButton = 
       langCode,
       category.parentCategoryId,
       true,
-      introductoryContent
+      introductoryContent,
+      {
+        showAppDownload: category.showAppDownload,
+        appDownloadGender,
+        showQuestionSubmission: category.showQuestionSubmission,
+        questionSubmissionLabel,
+        questionSubmissionCategoryId: category.id,
+      }
     ),
   });
 }
@@ -274,6 +475,7 @@ export async function showTopicContent(ctx, categoryId, langOverride, page = 1, 
   });
 
   const parentCategoryId = sessionOf(ctx).topicParents?.[langCode]?.[categoryId] ?? null;
+  const { showAppDownload = false, appDownloadGender = 'generic' } = sessionOf(ctx);
   if (content.length === 0) {
     if (staleButton) {
       const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
@@ -291,7 +493,16 @@ export async function showTopicContent(ctx, categoryId, langOverride, page = 1, 
     ? page < (pagination.totalPages ?? 1)
     : content.length === CONTENT_PAGE_SIZE;
 
-  const keyboard = buildContentListKeyboard({ content, langCode, categoryId, parentCategoryId, page, hasNextPage });
+  const keyboard = buildContentListKeyboard({
+    content,
+    langCode,
+    categoryId,
+    parentCategoryId,
+    page,
+    hasNextPage,
+    showAppDownload,
+    appDownloadGender,
+  });
   return ctx.reply(
     formatContentListMessage(
       topicName || t(langCode, 'content.articlesHeading'),
@@ -339,7 +550,13 @@ export async function showContentItem(ctx, contentId) {
   if (!content) {
     return ctx.reply(
       formatUnavailableContentMessage(language),
-      buildContentItemKeyboard({ mediaUrl: null, categoryId, langCode: language })
+      buildContentItemKeyboard({
+        mediaUrl: null,
+        categoryId,
+        langCode: language,
+        showAppDownload: sessionOf(ctx).showAppDownload,
+        appDownloadGender: sessionOf(ctx).appDownloadGender,
+      })
     );
   }
 
@@ -347,6 +564,8 @@ export async function showContentItem(ctx, contentId) {
     mediaUrl: content.mediaUrl,
     categoryId,
     langCode: language,
+    showAppDownload: sessionOf(ctx).showAppDownload,
+    appDownloadGender: sessionOf(ctx).appDownloadGender,
   });
 
   const chunks = splitForTelegram(formatContentMessage(content));

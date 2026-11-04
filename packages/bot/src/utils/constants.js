@@ -26,6 +26,7 @@ export const CALLBACK = Object.freeze({
   setLanguage: 'set_lang',
   mainMenu: 'main_menu',
   appDownload: 'getapp',
+  questionSubmission: 'qsubmit',
   categories: 'cats',
   category: 'cat',
   fallbackCategories: 'catsfb',
@@ -46,4 +47,9 @@ export const CATEGORY_PAGE_PATTERN = new RegExp(
   `^${CALLBACK.categoryPage}_(${UUID})_(${LANGUAGE_CODE})_(\\d{1,3})$`
 );
 export const CONTENT_ITEM_PATTERN = new RegExp(`^${CALLBACK.contentItem}_(${UUID})$`);
-export const APP_DOWNLOAD_PATTERN = new RegExp(`^${CALLBACK.appDownload}_(${LANGUAGE_CODE})$`);
+export const APP_DOWNLOAD_PATTERN = new RegExp(
+  `^${CALLBACK.appDownload}_(?:(male|female|generic)_)?(${LANGUAGE_CODE})$`
+);
+export const QUESTION_SUBMISSION_PATTERN = new RegExp(
+  `^${CALLBACK.questionSubmission}_(${UUID})_(${LANGUAGE_CODE})$`
+);

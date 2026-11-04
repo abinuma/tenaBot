@@ -7,6 +7,7 @@ import BackIcon from '../components/common/BackIcon.jsx';
 import ContentReviewModal from '../components/common/ContentReviewModal.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
 import { translatedEntries, translationCount } from '../utils/translationCounts.js';
@@ -22,6 +23,7 @@ const emptyForm = {
   submissionConfirmation: '',
   langCode: 'en',
   isActive: true,
+  showAppDownload: false,
   parentCategoryId: '',
   actionType: 'TOPIC',
   targetAgeGroups: [],
@@ -91,6 +93,48 @@ function categoryLabel(category, langCode = 'en') {
   );
 }
 
+function categoryIdentifiers(categories) {
+  const ordered = [...categories].sort(
+    (first, second) =>
+      (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
+      first.slug.localeCompare(second.slug) ||
+      first.id.localeCompare(second.id)
+  );
+  const childrenByParent = new Map();
+  for (const category of ordered) {
+    if (!category.parentCategoryId) continue;
+    const siblings = childrenByParent.get(category.parentCategoryId) ?? [];
+    siblings.push(category);
+    childrenByParent.set(category.parentCategoryId, siblings);
+  }
+
+  const identifiers = new Map();
+  const rootNumbers = new Map();
+  const visited = new Set();
+  const assignChildren = parent => {
+    const siblings = childrenByParent.get(parent.id) ?? [];
+    siblings.forEach((child, index) => {
+      if (visited.has(child.id)) return;
+      visited.add(child.id);
+      identifiers.set(child.id, `${identifiers.get(parent.id)}.${index + 1}`);
+      assignChildren(child);
+    });
+  };
+
+  for (const root of ordered.filter(category => !category.parentCategoryId)) {
+    const gender = root.targetGenders?.length === 1 ? root.targetGenders[0] : null;
+    const prefix = gender === 'female' ? 'F' : gender === 'male' ? 'M' : '';
+    const group = prefix || 'generic';
+    const number = (rootNumbers.get(group) ?? 0) + 1;
+    rootNumbers.set(group, number);
+    identifiers.set(root.id, `${prefix}${number}`);
+    visited.add(root.id);
+    assignChildren(root);
+  }
+
+  return identifiers;
+}
+
 function editFormValues(category) {
   const firstTranslation = category.translations[0] ?? {
     langCode: 'en',
@@ -103,6 +147,7 @@ function editFormValues(category) {
     submissionConfirmation: firstTranslation.submissionConfirmation ?? '',
     langCode: firstTranslation.langCode,
     isActive: category.isActive,
+    showAppDownload: category.showAppDownload ?? false,
     parentCategoryId: category.parentCategoryId ?? '',
     actionType: category.actionType ?? 'TOPIC',
     targetAgeGroups: category.targetAgeGroups ?? [],
@@ -115,11 +160,13 @@ export default function Categories() {
   const { categoryId } = useParams();
   const navigate = useNavigate();
   const { roles, staff } = useAuth();
+  const { showSuccess } = useToast();
   const isScopedTranslator = roles.includes('TRANSLATOR') && !roles.includes('SUPER_ADMIN');
   const canManageCategories = roles.includes('CONTENT_MANAGER') || roles.includes('SUPER_ADMIN');
   const translatorLanguages = staff?.translatorLanguages ?? [];
   const resource = useApiResource('/categories/admin', { initialValue: [] });
   const categories = Array.isArray(resource.data) ? resource.data : [];
+  const categoryIds = categoryIdentifiers(categories);
   const selectedCategory = categoryId
     ? categories.find(category => category.id === categoryId)
     : null;
@@ -144,6 +191,7 @@ export default function Categories() {
     initialValue: [],
   });
   const [form, setForm] = useState(emptyForm);
+  const [sexFilter, setSexFilter] = useState('male');
   const [editing, setEditing] = useState(null);
   const [translationTarget, setTranslationTarget] = useState(null);
   const [translation, setTranslation] = useState(emptyTranslation);
@@ -171,9 +219,10 @@ export default function Categories() {
   const [lastCreateDefaults, setLastCreateDefaults] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [formScrollRequest, setFormScrollRequest] = useState(0);
+  const [draggedCategoryId, setDraggedCategoryId] = useState(null);
+  const [dragOverCategoryId, setDragOverCategoryId] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const formSectionRef = useRef(null);
   const articleCreationSectionRef = useRef(null);
@@ -183,32 +232,14 @@ export default function Categories() {
   const isQuestionSubmissionPage = selectedCategory?.actionType === 'QUESTION_SUBMISSION';
   const isSpecialActionPage = isAppDownloadPage || isQuestionSubmissionPage;
   const selectedTrail = categoryTrail(selectedCategory, categories);
-  const hasAppDownloadSibling = Boolean(
-    form.parentCategoryId &&
-    categories.some(
-      category =>
-        category.parentCategoryId === form.parentCategoryId &&
-        category.actionType === 'APP_DOWNLOAD' &&
-        category.id !== editing?.id
-    )
-  );
-  const hasQuestionSubmissionSibling = Boolean(
-    form.parentCategoryId &&
-    categories.some(
-      category =>
-        category.parentCategoryId === form.parentCategoryId &&
-        category.actionType === 'QUESTION_SUBMISSION' &&
-        category.id !== editing?.id
-    )
-  );
   const visibleCategories = categoryId
     ? categories.filter(category => category.parentCategoryId === categoryId)
-    : categories.filter(category => !category.parentCategoryId);
-  useEffect(() => {
-    if (!successMessage) return undefined;
-    const timeout = window.setTimeout(() => setSuccessMessage(''), 4000);
-    return () => window.clearTimeout(timeout);
-  }, [successMessage]);
+    : categories
+        .filter(category => !category.parentCategoryId)
+        .filter(category => {
+          if (sexFilter === 'all') return true;
+          return !category.targetGenders?.length || category.targetGenders.includes(sexFilter);
+        });
   const languages = Array.isArray(languagesResource.data) ? languagesResource.data : [];
   const activeLanguages = languages.filter(language => language.isActive);
   const effectiveSourceLanguageCode = activeLanguages.some(
@@ -285,28 +316,22 @@ export default function Categories() {
     option => option.isActive
   );
   const selectedParent = categories.find(category => category.id === form.parentCategoryId) ?? null;
-  const questionSubmissionSiblings = categories.filter(
-    category => category.parentCategoryId === form.parentCategoryId && category.id !== editing?.id
+  const hasQuestionSubmissionTopicChild = categories.some(
+    category =>
+      category.parentCategoryId === selectedCategory?.id &&
+      category.actionType === 'TOPIC' &&
+      category.isActive
   );
-  const canAddQuestionSubmission =
-    Boolean(selectedParent && questionSubmissionSiblings.length) &&
-    questionSubmissionSiblings.every(
-      child => !categories.some(category => category.parentCategoryId === child.id)
-    );
   const parentAgeGroups = selectedParent?.targetAgeGroups ?? [];
   const parentGenders = selectedParent?.targetGenders ?? [];
   const parentReligions = selectedParent?.targetReligions ?? [];
   const childHasOutOfParentTargets =
     Boolean(selectedParent) &&
-    ((parentAgeGroups.length > 0 &&
-      (!form.targetAgeGroups.length ||
-        form.targetAgeGroups.some(code => !parentAgeGroups.includes(code)))) ||
+    (!sameValues(form.targetAgeGroups, parentAgeGroups) ||
       (parentGenders.length > 0 &&
         (!form.targetGenders.length ||
           form.targetGenders.some(code => !parentGenders.includes(code)))) ||
-      (parentReligions.length > 0 &&
-        (!form.targetReligions.length ||
-          form.targetReligions.some(code => !parentReligions.includes(code)))));
+      !sameValues(form.targetReligions, parentReligions));
   const ageGroupChoices = [
     ...ageGroups,
     ...form.targetAgeGroups
@@ -375,9 +400,13 @@ export default function Categories() {
         activeLanguages[0]?.code ??
         'en',
       parentCategoryId,
-      targetAgeGroups: constrainDefaults(defaults.targetAgeGroups, parent?.targetAgeGroups),
+      targetAgeGroups: parent
+        ? [...(parent.targetAgeGroups ?? [])]
+        : constrainDefaults(defaults.targetAgeGroups, null),
       targetGenders: constrainDefaults(defaults.targetGenders, parent?.targetGenders),
-      targetReligions: constrainDefaults(defaults.targetReligions, parent?.targetReligions),
+      targetReligions: parent
+        ? [...(parent.targetReligions ?? [])]
+        : constrainDefaults(defaults.targetReligions, null),
       // A new topic owns its own heading; never inherit one from its parent or
       // a previously created sibling. Existing headings are loaded only by
       // editFormValues when editing that topic.
@@ -395,9 +424,9 @@ export default function Categories() {
     };
     return {
       ...values,
-      targetAgeGroups: constrain(values.targetAgeGroups, parent.targetAgeGroups),
+      targetAgeGroups: [...(parent.targetAgeGroups ?? [])],
       targetGenders: constrain(values.targetGenders, parent.targetGenders),
-      targetReligions: constrain(values.targetReligions, parent.targetReligions),
+      targetReligions: [...(parent.targetReligions ?? [])],
     };
   }
 
@@ -441,6 +470,12 @@ export default function Categories() {
   }
 
   function updateAudienceTarget(field, code) {
+    if (
+      form.parentCategoryId &&
+      (field === 'targetAgeGroups' || field === 'targetReligions')
+    ) {
+      return;
+    }
     const current = form[field];
     const parentValuesByField = {
       targetAgeGroups: parentAgeGroups,
@@ -458,6 +493,22 @@ export default function Categories() {
         : [...current, code],
     };
     setForm(nextForm);
+  }
+
+  function selectAllAudience(field) {
+    const values =
+      field === 'targetAgeGroups'
+        ? form.parentCategoryId
+          ? parentAgeGroups
+          : ageGroupChoices.map(option => option.code)
+        : field === 'targetReligions'
+          ? form.parentCategoryId
+            ? parentReligions
+            : religionChoices.map(option => option.code)
+          : parentGenders.length
+            ? ['male', 'female'].filter(value => parentGenders.includes(value))
+            : ['male', 'female'];
+    setForm({ ...form, [field]: values });
   }
 
   async function saveCategory(event) {
@@ -504,6 +555,7 @@ export default function Categories() {
         const categoryChanged =
           editing.slug !== form.slug ||
           editing.isActive !== form.isActive ||
+          Boolean(editing.showAppDownload) !== form.showAppDownload ||
           editing.parentCategoryId !== (form.parentCategoryId || null) ||
           (editing.actionType ?? 'TOPIC') !== form.actionType ||
           !sameValues(editing.targetAgeGroups ?? [], form.targetAgeGroups) ||
@@ -516,6 +568,7 @@ export default function Categories() {
             body: {
               slug: form.slug,
               isActive: form.isActive,
+              showAppDownload: form.showAppDownload,
               parentCategoryId: form.parentCategoryId || null,
               actionType: form.actionType,
               targetAgeGroups: form.targetAgeGroups,
@@ -555,8 +608,8 @@ export default function Categories() {
           categoryMutationApplied = false;
           await resource.reload();
         }
+        showSuccess('Category updated');
       } else {
-        const createdTopicType = form.parentCategoryId ? 'Subtopic' : 'Root topic';
         retainedDefaults = {
           parentCategoryId: form.parentCategoryId || null,
           langCode: form.langCode,
@@ -570,6 +623,7 @@ export default function Categories() {
             slug: form.slug,
             parentCategoryId: form.parentCategoryId || null,
             isActive: form.isActive,
+            showAppDownload: form.showAppDownload,
             actionType: form.actionType,
             targetAgeGroups: form.targetAgeGroups,
             targetGenders: form.targetGenders,
@@ -587,7 +641,7 @@ export default function Categories() {
             ],
           },
         });
-        setSuccessMessage(`${createdTopicType} “${form.name}” created successfully.`);
+        showSuccess(form.parentCategoryId ? 'Subtopic created' : 'Category created');
       }
       if (editing) resetForm();
       else {
@@ -652,7 +706,7 @@ export default function Categories() {
           }
         );
         await articleResource.reload();
-        setSuccessMessage('Article updated successfully.');
+        showSuccess('Article updated');
       } else {
         await apiRequest('/content', {
           method: 'POST',
@@ -671,7 +725,7 @@ export default function Categories() {
               )
             : current
         );
-        setSuccessMessage(`Article “${articleCreationForm.title}” created successfully.`);
+        showSuccess('Article created');
       }
       setArticleCreationOpen(false);
       setArticleEditingTarget(null);
@@ -732,7 +786,7 @@ export default function Categories() {
       }
       setArticleCreationOpen(false);
       setArticleEditingTarget(null);
-      setSuccessMessage('Article deleted successfully.');
+      showSuccess('Article deleted');
     } catch (deleteError) {
       setError(deleteError.message);
     } finally {
@@ -764,11 +818,7 @@ export default function Categories() {
       setReviewingArticle(null);
       setError('');
       await articleResource.reload();
-      setSuccessMessage(
-        status === 'PUBLISHED'
-          ? 'Article published successfully.'
-          : 'Article unpublished successfully.'
-      );
+      showSuccess(status === 'PUBLISHED' ? 'Article published' : 'Article unpublished');
     } catch (statusError) {
       setError(statusError.message);
     } finally {
@@ -778,7 +828,7 @@ export default function Categories() {
 
   function startEdit(category) {
     setEditing(category);
-    setForm(editFormValues(category));
+    setForm(constrainTargetsToParent(editFormValues(category), category.parentCategoryId ?? ''));
     setError('');
     setFieldErrors({});
     setFormOpen(true);
@@ -812,7 +862,9 @@ export default function Categories() {
     openedAppDownloadRoute.current = selectedRouteKey;
     if (selectedCategory.actionType !== 'TOPIC' && canManageCategories) {
       setEditing(selectedCategory);
-      setForm(editFormValues(selectedCategory));
+      setForm(
+        constrainTargetsToParent(editFormValues(selectedCategory), selectedCategory.parentCategoryId ?? '')
+      );
       setFormOpen(true);
     }
   }, [categoryId, selectedCategory, canManageCategories]);
@@ -826,6 +878,7 @@ export default function Categories() {
         body: { isActive: !category.isActive },
       });
       await resource.reload();
+      showSuccess(category.isActive ? 'Category deactivated' : 'Category activated');
     } catch (changeError) {
       setError(changeError.message);
     } finally {
@@ -833,23 +886,74 @@ export default function Categories() {
     }
   }
 
-  async function moveCategory(category, direction) {
-    const index = visibleCategories.findIndex(item => item.id === category.id);
-    const targetIndex = index + direction;
-    if (index < 0 || targetIndex < 0 || targetIndex >= visibleCategories.length) return;
-    const reordered = [...visibleCategories];
-    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+  async function toggleCategoryAppDownload(category, showAppDownload) {
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/categories/${category.id}`, {
+        method: 'PUT',
+        body: { showAppDownload },
+      });
+      await resource.reload();
+      showSuccess(showAppDownload ? 'App button enabled' : 'App button disabled');
+    } catch (changeError) {
+      setError(changeError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleCategoryQuestionSubmission(category, showQuestionSubmission) {
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/categories/${category.id}`, {
+        method: 'PUT',
+        body: { showQuestionSubmission },
+      });
+      await resource.reload();
+      showSuccess(showQuestionSubmission ? 'Question option enabled' : 'Question option disabled');
+    } catch (changeError) {
+      setError(changeError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reorderCategoryAtTarget(category, targetCategory) {
+    if (
+      (category.parentCategoryId ?? null) !== (targetCategory.parentCategoryId ?? null) ||
+      busy
+    ) return;
+    const parentCategoryId = category.parentCategoryId ?? null;
+    const siblings = categories
+      .filter(item => (item.parentCategoryId ?? null) === parentCategoryId)
+      .sort(
+        (first, second) =>
+          (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
+          first.slug.localeCompare(second.slug) ||
+          first.id.localeCompare(second.id)
+      );
+    const categoryIndex = siblings.findIndex(item => item.id === category.id);
+    const targetIndex = siblings.findIndex(item => item.id === targetCategory.id);
+    if (categoryIndex < 0 || targetIndex < 0 || categoryIndex === targetIndex) return;
+    [siblings[categoryIndex], siblings[targetIndex]] = [
+      siblings[targetIndex],
+      siblings[categoryIndex],
+    ];
+
     setBusy(true);
     setError('');
     try {
       await apiRequest('/categories/reorder', {
         method: 'PUT',
         body: {
-          parentCategoryId: categoryId ?? null,
-          categoryIds: reordered.map(item => item.id),
+          parentCategoryId,
+          categoryIds: siblings.map(item => item.id),
         },
       });
       await resource.reload();
+      showSuccess('Category order updated');
     } catch (orderError) {
       setError(orderError.message);
     } finally {
@@ -869,6 +973,7 @@ export default function Categories() {
     try {
       await apiRequest(`/categories/${category.id}`, { method: 'DELETE' });
       await resource.reload();
+      showSuccess('Category deleted');
       if (category.id === categoryId) {
         navigate(
           category.parentCategoryId ? `/categories/${category.parentCategoryId}` : '/categories'
@@ -910,9 +1015,7 @@ export default function Categories() {
       setTranslationTarget(null);
       setTranslation(emptyTranslation);
       setFieldErrors({});
-      setSuccessMessage(
-        `${translation.langCode.toUpperCase()} translation ${translationMode === 'edit' ? 'updated' : 'added'} successfully.`
-      );
+      showSuccess(translationMode === 'edit' ? 'Translation updated' : 'Translation added');
       await resource.reload();
     } catch (saveError) {
       mapApiErrors(saveError);
@@ -993,9 +1096,7 @@ export default function Categories() {
         }
       );
       setArticleTranslationTarget(null);
-      setSuccessMessage(
-        `${effectiveTargetLanguageCode.toUpperCase()} article translation submitted as unpublished.`
-      );
+      showSuccess(existing ? 'Translation updated' : 'Translation submitted');
       await articleResource.reload();
     } catch (saveError) {
       setError(saveError.message);
@@ -1020,6 +1121,7 @@ export default function Categories() {
         method: 'DELETE',
       });
       await articleResource.reload();
+      showSuccess('Translation deleted');
     } catch (deleteError) {
       setError(deleteError.message);
     } finally {
@@ -1050,7 +1152,11 @@ export default function Categories() {
     setFieldErrors({});
     setFormOpen(true);
     setFormScrollRequest(value => value + 1);
-    setForm(createFormValues());
+    setForm(
+      createFormValues('', {
+        targetGenders: sexFilter !== 'all' ? [sexFilter] : [],
+      })
+    );
   }
 
   useEffect(() => {
@@ -1074,16 +1180,22 @@ export default function Categories() {
       key: 'slug',
       label: 'Topic / subtopic',
       render: category => (
-        <>
-          <span
-            className="block text-xs font-normal text-black"
-            style={{ paddingLeft: `${topicDepth(category, categories) * 12}px` }}
-          >
-            <Link className="text-black hover:underline" to={`/categories/${category.id}`}>
+        <Link
+          className="-mx-3 -my-3 block px-3 py-3 text-black"
+          style={{ paddingLeft: 0 }}
+          to={`/categories/${category.id}`}
+        >
+          <span className="flex text-xs font-normal">
+            {canManageCategories && (
+              <span className="mr-1.5 shrink-0 font-semibold text-slate-500">
+                {categoryIds.get(category.id)}
+              </span>
+            )}
+            <span className="hover:underline">
               {isScopedTranslator
                 ? categoryLabel(category, effectiveSourceLanguageCode)
                 : category.slug}
-            </Link>
+            </span>
           </span>
           {category.actionType !== 'TOPIC' && (
             <span
@@ -1094,7 +1206,7 @@ export default function Categories() {
                 : 'Question/idea action'}
             </span>
           )}
-        </>
+        </Link>
       ),
     },
     {
@@ -1112,33 +1224,18 @@ export default function Categories() {
             key: 'order',
             label: 'Order',
             align: 'right',
-            render: category => {
-              const index = visibleCategories.findIndex(item => item.id === category.id);
-              return (
-                <div className="flex items-center justify-end gap-1">
-                  <button
-                    className="grid h-6 w-7 place-items-center rounded border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    type="button"
-                    aria-label={`Move ${categoryLabel(category)} up`}
-                    title="Move up"
-                    disabled={busy || index <= 0}
-                    onClick={() => moveCategory(category, -1)}
-                  >
-                    <img className="h-3.5 w-3.5 dark:invert" src="/up.svg" alt="" />
-                  </button>
-                  <button
-                    className="grid h-6 w-7 place-items-center rounded border border-slate-200 text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    type="button"
-                    aria-label={`Move ${categoryLabel(category)} down`}
-                    title="Move down"
-                    disabled={busy || index < 0 || index >= visibleCategories.length - 1}
-                    onClick={() => moveCategory(category, 1)}
-                  >
-                    <img className="h-3.5 w-3.5 dark:invert" src="/down.svg" alt="" />
-                  </button>
-                </div>
-              );
-            },
+            render: (category, drag) => (
+              <span
+                className={`inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 text-slate-500 ${drag.dragEnabled && !busy ? 'cursor-grab active:cursor-grabbing hover:bg-slate-50' : 'cursor-not-allowed opacity-40'}`}
+                draggable={drag.dragEnabled && !busy}
+                title="Drag to reorder"
+                aria-label={`Drag ${categoryLabel(category)} to reorder`}
+                onDragStart={drag.onDragStart}
+                onDragEnd={drag.onDragEnd}
+              >
+                <img className="h-4 w-4 dark:invert" src="/drag-vertical-svgrepo-com.svg" alt="" aria-hidden="true" />
+              </span>
+            ),
           },
         ]
       : []),
@@ -1304,26 +1401,6 @@ export default function Categories() {
 
   return (
     <div className="space-y-5">
-      {successMessage && (
-        <div
-          className="fixed right-4 top-4 z-50 flex max-w-[calc(100vw-2rem)] items-start gap-3 rounded-xl border-2 border-brand-700 bg-brand-600 px-5 py-4 text-sm font-medium text-white shadow-2xl ring-4 ring-brand-100 sm:right-6 sm:top-6 sm:max-w-md"
-          role="status"
-          aria-live="polite"
-        >
-          <span className="mt-0.5 font-bold text-white" aria-hidden="true">
-            ✓
-          </span>
-          <span className="flex-1 leading-relaxed">{successMessage}</span>
-          <button
-            className="text-white/80 hover:text-white"
-            type="button"
-            aria-label="Dismiss notification"
-            onClick={() => setSuccessMessage('')}
-          >
-            ×
-          </button>
-        </div>
-      )}
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0 flex-1">
           {selectedCategory && (
@@ -1422,22 +1499,6 @@ export default function Categories() {
             ＋ Root topic
           </button>
         )}
-        {!selectedCategory && canManageCategories && (
-          <button
-            className="inline-flex min-h-10 items-center rounded-lg border border-indigo-200 bg-white px-4 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
-            type="button"
-            onClick={() => {
-              const params = new URLSearchParams({
-                contentType: 'INTRODUCTION',
-                rootLevel: 'true',
-                returnTo: '/categories',
-              });
-              navigate(`/content?${params.toString()}`);
-            }}
-          >
-            ＋ Root introductory content
-          </button>
-        )}
       </header>
 
       {isScopedTranslator && selectedCategory && (
@@ -1522,29 +1583,36 @@ export default function Categories() {
               disabled={busy}
               onClick={() => startSubtopic(selectedCategory)}
             >
-              ＋ Child topic
+              Add Subtopic
             </button>
           )}
-          {canManageCategories && selectedCategory.articleCount > 0 && (
-            <p className="m-0 self-center text-xs text-amber-800">
-              Delete this article before adding child topics.
-            </p>
+          {canManageCategories && selectedCategory.actionType === 'TOPIC' && (
+            <label className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={Boolean(selectedCategory.showAppDownload)}
+                disabled={busy}
+                onChange={event =>
+                  toggleCategoryAppDownload(selectedCategory, event.target.checked)
+                }
+              />
+              Enable App Download
+            </label>
           )}
-          {canManageCategories && !isSpecialActionPage && (
-            <button
-              className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
-              type="button"
-              onClick={() => {
-                const params = new URLSearchParams({
-                  categoryId: selectedCategory.id,
-                  contentType: 'INTRODUCTION',
-                  returnTo: `/categories/${selectedCategory.id}`,
-                });
-                navigate(`/content?${params.toString()}`);
-              }}
-            >
-              ＋ Introductory content
-            </button>
+          {canManageCategories &&
+            selectedCategory.actionType === 'TOPIC' &&
+            hasQuestionSubmissionTopicChild && (
+            <label className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={Boolean(selectedCategory.showQuestionSubmission)}
+                disabled={busy}
+                onChange={event =>
+                  toggleCategoryQuestionSubmission(selectedCategory, event.target.checked)
+                }
+              />
+              Enable Questions
+            </label>
           )}
           {canManageCategories &&
             !isSpecialActionPage &&
@@ -1556,7 +1624,7 @@ export default function Categories() {
                 disabled={busy || formOpen}
                 onClick={startArticleCreation}
               >
-                ＋ Add article
+                Add article
               </button>
             )}
           {canManageCategories && (
@@ -1808,12 +1876,77 @@ export default function Categories() {
           !isSpecialActionPage &&
           (visibleCategories.length > 0 || !selectedCategory.articleCount))) && (
         <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
+          {!categoryId && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-slate-700">Filter by sex:</span>
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium">
+                  <button
+                    type="button"
+                    className={`rounded-md px-3 py-1.5 transition-colors ${
+                      sexFilter === 'male'
+                        ? 'bg-white font-bold text-brand-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                    onClick={() => setSexFilter('male')}
+                  >
+                    Male
+                  </button>
+                  <button
+                    type="button"
+                    className={`rounded-md px-3 py-1.5 transition-colors ${
+                      sexFilter === 'female'
+                        ? 'bg-white font-bold text-brand-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                    onClick={() => setSexFilter('female')}
+                  >
+                    Female
+                  </button>
+                  <button
+                    type="button"
+                    className={`rounded-md px-3 py-1.5 transition-colors ${
+                      sexFilter === 'all'
+                        ? 'bg-white font-bold text-brand-700 shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                    onClick={() => setSexFilter('all')}
+                  >
+                    All
+                  </button>
+                </div>
+              </div>
+              <span className="text-[11px] text-slate-500">
+                Showing {visibleCategories.length} {visibleCategories.length === 1 ? 'topic' : 'topics'}
+              </span>
+            </div>
+          )}
           <DataTable
             columns={columns}
             rows={localizedVisibleCategories}
             loading={resource.loading}
             error={resource.error}
             onRetry={() => resource.reload().catch(() => {})}
+            rowDrag={{
+              canDrag: () => canManageCategories && !busy && visibleCategories.length > 1,
+              getLabel: category => categoryLabel(category, effectiveSourceLanguageCode),
+              draggedId: draggedCategoryId,
+              overId: dragOverCategoryId,
+              onDragStart: category => setDraggedCategoryId(category.id),
+              onDragOver: category => setDragOverCategoryId(category.id),
+              onDragEnd: () => {
+                setDraggedCategoryId(null);
+                setDragOverCategoryId(null);
+              },
+              onDrop: category => {
+                const draggedCategory = categories.find(item => item.id === draggedCategoryId);
+                setDraggedCategoryId(null);
+                setDragOverCategoryId(null);
+                if (draggedCategory && draggedCategory.id !== category.id) {
+                  reorderCategoryAtTarget(draggedCategory, category);
+                }
+              },
+            }}
             emptyTitle={selectedCategory ? 'No child topics yet' : 'No root topics yet'}
             emptyDescription={
               selectedCategory
@@ -1933,10 +2066,10 @@ export default function Categories() {
                 title="Optional identifier for this topic. It can use any language and may be reused by other topics."
                 error={fieldErrors.slug}
               />
-              {editing && !form.parentCategoryId && (
+              {!form.parentCategoryId && (
                 <FormField
                   id="category-lang"
-                  label="Translation language"
+                  label={editing ? 'Translation language' : 'Language'}
                   className="!gap-0"
                   error={fieldErrors.langCode}
                 >
@@ -1954,7 +2087,7 @@ export default function Categories() {
                       setForm({
                         ...form,
                         langCode: event.target.value,
-                        name: existing?.name ?? '',
+                        name: existing?.name ?? (editing ? '' : form.name),
                         heading: existing?.heading ?? (editing ? '' : form.heading),
                         submissionConfirmation: existing?.submissionConfirmation ?? '',
                       });
@@ -2045,38 +2178,11 @@ export default function Categories() {
                     {fieldErrors.isActive}
                   </small>
                 )}
-                {editing?.actionType !== 'APP_DOWNLOAD' && (
-                  <label className="flex items-center gap-2 text-xs text-slate-600">
-                    <input
-                      type="checkbox"
-                      checked={form.actionType === 'APP_DOWNLOAD'}
-                      disabled={hasAppDownloadSibling && form.actionType !== 'APP_DOWNLOAD'}
-                      onChange={event =>
-                        setForm({
-                          ...form,
-                          actionType: event.target.checked ? 'APP_DOWNLOAD' : 'TOPIC',
-                          heading: event.target.checked ? '' : form.heading,
-                        })
-                      }
-                    />
-                    Show app button
-                  </label>
-                )}
-                {hasAppDownloadSibling && (
-                  <small className="text-[10px] text-amber-700">
-                    This parent already has an app download option. Only one is allowed under each
-                    topic.
-                  </small>
-                )}
-                {editing?.actionType !== 'APP_DOWNLOAD' && (
+                {editing?.actionType === 'QUESTION_SUBMISSION' && (
                   <label className="flex items-center gap-2 text-xs text-slate-600">
                     <input
                       type="checkbox"
                       checked={form.actionType === 'QUESTION_SUBMISSION'}
-                      disabled={
-                        (!canAddQuestionSubmission && form.actionType !== 'QUESTION_SUBMISSION') ||
-                        hasQuestionSubmissionSibling
-                      }
                       onChange={event =>
                         setForm({
                           ...form,
@@ -2085,22 +2191,8 @@ export default function Categories() {
                         })
                       }
                     />
-                    Show question / idea submission option
+                    Keep this legacy question / idea action category
                   </label>
-                )}
-                {form.parentCategoryId &&
-                  !canAddQuestionSubmission &&
-                  form.actionType !== 'QUESTION_SUBMISSION' && (
-                    <small className="text-[10px] text-slate-500">
-                      Add leaf child topics first. This option appears alongside child topics that
-                      have no subtopics.
-                    </small>
-                  )}
-                {hasQuestionSubmissionSibling && (
-                  <small className="text-[10px] text-amber-700">
-                    This parent already has a question/idea option. Only one is allowed under each
-                    topic.
-                  </small>
                 )}
                 {fieldErrors.actionType && (
                   <small className="text-[10px] text-rose-700" role="alert">
@@ -2114,19 +2206,24 @@ export default function Categories() {
                 <legend className="px-1 text-[11px] font-bold text-slate-700">
                   Audience targeting
                 </legend>
-                <p className="m-0 text-[10px] text-slate-500">
-                  Empty groups are unrestricted. Children can narrow their parent’s audience, but
-                  can’t broaden it.
-                </p>
                 {childHasOutOfParentTargets && (
                   <p className="m-0 text-[10px] font-medium text-amber-700" role="status">
-                    Choose at least one allowed value for each restricted group and remove any
-                    values outside this parent’s audience.
+                    Match the parent’s age groups and religions, and keep gender within the
+                    parent’s allowed values.
                   </p>
                 )}
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="grid content-start gap-2">
-                    <strong className="text-[10px] text-slate-600">Age groups</strong>
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-[10px] text-slate-600">Age groups</strong>
+                      <button
+                        className="p-0 text-[10px] font-semibold text-brand-700 hover:underline"
+                        type="button"
+                        onClick={() => selectAllAudience('targetAgeGroups')}
+                      >
+                        Select all
+                      </button>
+                    </div>
                     {ageGroupChoices.map(option => (
                       <label
                         className="flex items-center gap-2 text-[11px] text-slate-600"
@@ -2136,9 +2233,8 @@ export default function Categories() {
                           type="checkbox"
                           checked={form.targetAgeGroups.includes(option.code)}
                           disabled={
-                            !form.targetAgeGroups.includes(option.code) &&
-                            parentAgeGroups.length > 0 &&
-                            !parentAgeGroups.includes(option.code)
+                            Boolean(form.parentCategoryId) &&
+                            !form.targetAgeGroups.includes(option.code)
                           }
                           onChange={() => updateAudienceTarget('targetAgeGroups', option.code)}
                         />
@@ -2159,7 +2255,16 @@ export default function Categories() {
                     )}
                   </div>
                   <div className="grid content-start gap-2">
-                    <strong className="text-[10px] text-slate-600">Gender</strong>
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-[10px] text-slate-600">Gender</strong>
+                      <button
+                        className="p-0 text-[10px] font-semibold text-brand-700 hover:underline"
+                        type="button"
+                        onClick={() => selectAllAudience('targetGenders')}
+                      >
+                        Select all
+                      </button>
+                    </div>
                     {['male', 'female'].map(value => (
                       <label
                         className="flex items-center gap-2 text-[11px] text-slate-600"
@@ -2185,7 +2290,16 @@ export default function Categories() {
                     ))}
                   </div>
                   <div className="grid content-start gap-2">
-                    <strong className="text-[10px] text-slate-600">Religion</strong>
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-[10px] text-slate-600">Religion</strong>
+                      <button
+                        className="p-0 text-[10px] font-semibold text-brand-700 hover:underline"
+                        type="button"
+                        onClick={() => selectAllAudience('targetReligions')}
+                      >
+                        Select all
+                      </button>
+                    </div>
                     {religionChoices.map(option => (
                       <label
                         className="flex items-center gap-2 text-[11px] text-slate-600"
@@ -2195,9 +2309,8 @@ export default function Categories() {
                           type="checkbox"
                           checked={form.targetReligions.includes(option.code)}
                           disabled={
-                            !form.targetReligions.includes(option.code) &&
-                            parentReligions.length > 0 &&
-                            !parentReligions.includes(option.code)
+                            Boolean(form.parentCategoryId) &&
+                            !form.targetReligions.includes(option.code)
                           }
                           onChange={() => updateAudienceTarget('targetReligions', option.code)}
                         />
@@ -2255,7 +2368,9 @@ export default function Categories() {
                         ? 'Create app download button'
                         : form.actionType === 'QUESTION_SUBMISSION'
                           ? 'Create question/idea option'
-                          : `Create ${form.parentCategoryId ? 'subtopic' : 'root topic'}`}
+                          : form.parentCategoryId
+                            ? 'Save'
+                            : 'Create root topic'}
                 </button>
               </div>
             </form>

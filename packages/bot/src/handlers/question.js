@@ -4,6 +4,7 @@ import { buttonPattern, t } from '../i18n/index.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 import { formatRequestCancelledMessage } from '../utils/messageFormatter.js';
+import { QUESTION_SUBMISSION_PATTERN } from '../utils/constants.js';
 import { profileComplete, startProfileSetup } from './profile.js';
 
 const ACCEPT_QUESTION = 'question_disclaimer_accept';
@@ -28,7 +29,7 @@ function topicQuestionKeyboard(langCode) {
   ]);
 }
 
-export function startQuestionIdeaFlow(ctx, actionCategory, langCode = resolveChatLanguage(ctx)) {
+export async function startQuestionIdeaFlow(ctx, actionCategory, langCode = resolveChatLanguage(ctx)) {
   if (!ctx.state.telegramChatId) {
     return ctx.reply(t(langCode, 'question.privateChatOnly'));
   }
@@ -38,17 +39,42 @@ export function startQuestionIdeaFlow(ctx, actionCategory, langCode = resolveCha
 
   const session = sessionOf(ctx);
   const topicName = session.topicNames?.[langCode]?.[actionCategory.parentCategoryId]
+    ?? session.topicNames?.[langCode]?.[actionCategory.id]
     ?? actionCategory.name;
+  let confirmation = actionCategory.submissionConfirmation ?? null;
+  if (actionCategory.showQuestionSubmission) {
+    try {
+      const settings = await apiClient.getQuestionSubmissionSettings(langCode);
+      confirmation = settings.confirmationMessage;
+    } catch {
+      confirmation = null;
+    }
+  }
   updateChatSession(ctx.chat.id, {
     botFlow: 'topicQuestionIdea',
     topicQuestionCategoryId: actionCategory.id,
     topicQuestionName: topicName,
-    topicQuestionConfirmation: actionCategory.submissionConfirmation ?? null,
+    topicQuestionConfirmation: confirmation,
   });
   return ctx.reply(t(langCode, 'question.ideaPrompt'), topicQuestionKeyboard(langCode));
 }
 
 export function registerQuestionHandlers(bot, { healthDisclaimer }) {
+  bot.action(
+    QUESTION_SUBMISSION_PATTERN,
+    withFriendlyErrors(async ctx => {
+      await ctx.answerCbQuery();
+      const [categoryId, callbackLanguage] = ctx.match.slice(1);
+      const langCode = resolveChatLanguage(ctx, callbackLanguage);
+      const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
+      const category = categories.find(item => item.id === categoryId);
+      if (!category?.showQuestionSubmission) {
+        return ctx.reply(t(langCode, 'question.ideaUnavailable'));
+      }
+      return startQuestionIdeaFlow(ctx, category, langCode);
+    })
+  );
+
   bot.hears(
     buttonPattern('buttons.question'),
     withFriendlyErrors(ctx => {

@@ -28,7 +28,6 @@ export class ContentService {
       categoryId: query.categoryId,
       categoryIds: query.categoryIds,
       contentType: query.contentType,
-      rootContent: query.rootContent === 'true',
       langCode: query.lang,
       ...pagination,
     });
@@ -56,12 +55,7 @@ export class ContentService {
   }
 
   async create(data, actorId) {
-    if (data.categoryId) await this.requireCategory(data.categoryId, data.contentType);
-    else if (data.contentType !== 'INTRODUCTION') {
-      throw new ValidationError('Articles must be assigned to a leaf topic.', [
-        { field: 'categoryId', message: 'Choose a leaf topic for article content.' },
-      ]);
-    }
+    await this.requireCategory(data.categoryId, data.contentType);
     await Promise.all(data.translations.map(({ langCode }) => this.requireActiveLanguage(langCode)));
     const content = await contentRepository.create({ ...data, authorId: actorId });
     await auditService.log(actorId, 'CONTENT_CREATED', 'Content', content.id, {
@@ -74,11 +68,6 @@ export class ContentService {
   async update(id, data, actorId) {
     const content = await this.requireContent(id);
     if (data.categoryId) await this.requireCategory(data.categoryId, content.contentType);
-    if (data.categoryId === null && content.contentType !== 'INTRODUCTION') {
-      throw new ValidationError('Articles must be assigned to a leaf topic.', [
-        { field: 'categoryId', message: 'Only introductory content can be placed at the root level.' },
-      ]);
-    }
     const updatedContent = await contentRepository.update(id, {
       ...data,
       status: 'DRAFT',

@@ -22,18 +22,16 @@ export const getPublishedContentSchema = z
     categoryId: z.string().uuid().optional(),
     categoryIds: z.string().transform(value => value.split(',').filter(Boolean)).pipe(z.array(z.string().uuid()).min(1).max(100)).optional(),
     contentType: z.enum(['ARTICLE', 'INTRODUCTION']).optional(),
-    rootContent: z.enum(['true']).optional(),
     lang: languageCode,
     ...pagination,
   })
   .strict()
   .refine(value => {
     const selectorCount = Number(Boolean(value.categoryId))
-      + Number(Boolean(value.categoryIds?.length))
-      + Number(Boolean(value.rootContent));
-    return selectorCount === 1 && (!value.rootContent || !value.contentType || value.contentType === 'INTRODUCTION');
+      + Number(Boolean(value.categoryIds?.length));
+    return selectorCount === 1;
   }, {
-    message: 'Provide exactly one content location; rootContent is only valid for introductions.',
+    message: 'Provide exactly one content category.',
     path: ['categoryId'],
   });
 
@@ -46,25 +44,22 @@ export const listContentSchema = z.object({
   ...pagination,
 }).strict();
 
-export const createContentSchema = z
-  .object({
-    categoryId: z.string().uuid().nullable().optional(),
-    contentType: z.enum(['ARTICLE', 'INTRODUCTION']).default('ARTICLE'),
-    translations: z
-      .array(translation)
-      .min(1)
-      .refine(values => new Set(values.map(value => value.langCode)).size === values.length, {
-        message: 'Translations must use unique language codes',
-      }),
-  })
-  .strict()
-  .refine(value => value.categoryId || value.contentType === 'INTRODUCTION', {
-    message: 'Articles require a category; only introductions can be placed at the root level.',
-    path: ['categoryId'],
-  });
+export const createContentSchema = z.object({
+  categoryId: z.string().uuid(),
+  contentType: z.enum(['ARTICLE', 'INTRODUCTION']).default('ARTICLE'),
+  translations: z
+    .array(translation)
+    .min(1)
+    .refine(values => new Set(values.map(value => value.langCode)).size === values.length, {
+      message: 'Translations must use unique language codes',
+    }),
+})
+  .strict();
 
 export const updateContentSchema = z
-  .object({ categoryId: z.string().uuid().nullable().optional() })
+  .object({
+    categoryId: z.string().uuid().optional(),
+  })
   .strict()
   .refine(data => Object.keys(data).length > 0, { message: 'At least one field must be provided' });
 
