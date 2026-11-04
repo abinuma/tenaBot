@@ -1,6 +1,7 @@
 import { Markup } from 'telegraf';
 import { t } from '../i18n/index.js';
 import { mainMenuCallback, setLanguageCallback } from '../utils/callbackData.js';
+import { getLanguageOptionLabel } from '../data/staticTexts.js';
 
 const BUTTONS_PER_ROW = 2;
 
@@ -13,12 +14,15 @@ function chunk(items, size) {
 }
 
 /**
- * Language names come from the database (`Language.name`) and are deliberately not
- * translated here; only the surrounding chrome is localized.
+ * Language option names are maintained with the bot's other static text, by selected
+ * interface language. New configured languages need labels added to that data.
  */
 export function buildLanguageKeyboard(languages, langCode) {
   const rows = chunk(languages, BUTTONS_PER_ROW).map(row =>
-    row.map(language => Markup.button.callback(language.name, setLanguageCallback(language.code)))
+    row.map(language => Markup.button.callback(
+      getLanguageOptionLabel(langCode, language.code, language.name),
+      setLanguageCallback(language.code)
+    ))
   );
   rows.push([Markup.button.callback(t(langCode, 'buttons.home'), mainMenuCallback())]);
   return Markup.inlineKeyboard(rows);

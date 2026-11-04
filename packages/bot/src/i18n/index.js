@@ -1,7 +1,6 @@
 import { FALLBACK_LANGUAGE } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
-import en from './locales/en.js';
-import am from './locales/am.js';
+import { locales as staticLocales } from '../data/staticTexts.js';
 
 const log = createLogger('i18n');
 
@@ -13,22 +12,19 @@ function deepFreeze(value) {
 }
 
 /**
- * Registry of shipped locales. Registering a new language is a one-line change here plus
- * the file itself; nothing else in the bot needs to know about it.
+ * Locale messages are defined in data/staticTexts.js. Add new language messages and its
+ * language-name labels there; the bot reads the catalog from that single file.
  *
  * Languages seeded in the database but not listed here are still selectable by the user
  * — they simply fall back to English for every string.
  */
-const locales = deepFreeze({
-  en,
-  am,
-});
+const locales = deepFreeze({ ...staticLocales });
 
 /** The frozen catalogs, exposed so tooling can audit coverage. */
 export { locales };
 
-/** English is the last resort, so it is always resolved even if it is left out above. */
-const FALLBACK = locales[FALLBACK_LANGUAGE] ?? en;
+/** Configured fallback locale is used last, with English as a final safety net. */
+const FALLBACK = locales[FALLBACK_LANGUAGE] ?? locales.en;
 
 export const SUPPORTED_LOCALES = Object.freeze(Object.keys(locales));
 
@@ -112,9 +108,9 @@ export function buttonPattern(key) {
 
   // Include English fallback labels too: a partially translated future locale can
   // display English for one key while the rest of its keyboard is localized.
-  const labels = [...new Set([...SUPPORTED_LOCALES, FALLBACK_LANGUAGE].map(code => t(code, key)))].filter(
-    label => typeof label === 'string' && label.length > 0
-  );
+  const labels = [
+    ...new Set([...SUPPORTED_LOCALES, FALLBACK_LANGUAGE].map(code => t(code, key))),
+  ].filter(label => typeof label === 'string' && label.length > 0);
 
   if (labels.length === 0 || labels.includes(key)) {
     throw new Error(`No button label is defined for "${key}"`);

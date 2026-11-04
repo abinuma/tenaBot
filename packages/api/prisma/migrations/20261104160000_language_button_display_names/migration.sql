@@ -1,0 +1,1 @@
+ALTER TABLE "Language" ADD COLUMN "displayNames" JSONB NOT NULL DEFAULT '{}'::jsonb;

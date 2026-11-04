@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
-export const DEFAULT_LANGUAGE = 'en';
+export const DEFAULT_LANGUAGE = 'am';
 export const FALLBACK_LANGUAGE = 'en';
 
 export const CONTENT_PAGE_SIZE = 20;

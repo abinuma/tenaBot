@@ -592,8 +592,10 @@ async function handleCategoryButton(ctx, categoryId, callbackLanguage, { explici
 }
 
 export function registerContentHandlers(bot) {
-  registerCategoryLocationRenderer((ctx, categoryId, langCode) =>
-    categoryId ? showCategoryOrContent(ctx, categoryId, langCode) : showTopicList(ctx, langCode)
+  registerCategoryLocationRenderer((ctx, categoryId, langCode, { includeWelcome = true } = {}) =>
+    categoryId
+      ? showCategoryOrContent(ctx, categoryId, langCode)
+      : showTopicList(ctx, langCode, { includeWelcome })
   );
 
   bot.hears(

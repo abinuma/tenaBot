@@ -118,14 +118,20 @@ async function saveProfile(ctx) {
   if (profileMode === 'edit') {
     await ctx.reply(await profileSummary(langCode, user.profile, user.langCode));
     await ctx.reply(t(langCode, 'profile.editPrompt'), editFieldKeyboard(langCode));
-    await refreshCategoryLocation(ctx, user.langCode ?? langCode);
+    await refreshCategoryLocation(ctx, user.langCode ?? langCode, undefined, {
+      showRoot: true,
+      includeWelcome: false,
+    });
     return;
   }
   await ctx.reply(await profileSummary(langCode, user.profile, user.langCode));
   if (profileMode === 'setup') {
     return showTopicList(ctx, user.langCode ?? langCode, { includeWelcome: false });
   }
-  await refreshCategoryLocation(ctx, user.langCode ?? langCode);
+  await refreshCategoryLocation(ctx, user.langCode ?? langCode, undefined, {
+    showRoot: true,
+    includeWelcome: false,
+  });
 }
 
 async function startProfile(ctx, { missingOnly = false, editing = false } = {}) {

@@ -21,7 +21,6 @@ export default function Languages() {
   const [error, setError] = useState('');
   const languages = Array.isArray(resource.data) ? resource.data : [];
   const activeCount = languages.filter(language => language.isActive).length;
-
   function resetForm() {
     setForm(EMPTY_FORM);
     setEditing(null);
@@ -96,8 +95,8 @@ export default function Languages() {
   }
 
   const columns = [
-    { key: 'code', label: 'Language code', render: language => <span className="font-mono text-xs font-bold">{language.code}</span> },
-    { key: 'name', label: 'Display name' },
+    { key: 'code', label: 'Language code', render: language => <span className="font-mono text-xs font-bold text-black">{language.code}</span> },
+    { key: 'name', label: 'Display name', render: language => <span className="text-black">{language.name}</span> },
     { key: 'status', label: 'Status', render: language => <StatusBadge status={language.isActive ? 'ACTIVE' : 'INACTIVE'} /> },
     ...(canManage ? [{
       key: 'actions', label: 'Actions', render: language => (
@@ -137,7 +136,7 @@ export default function Languages() {
         </div>
         <DataTable columns={columns} rows={languages} loading={resource.loading} error={resource.error} onRetry={() => resource.reload().catch(() => {})} emptyTitle="No languages configured" emptyDescription="Add a language to make it available in the bot." />
       </section>
-      <aside className="rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-xs leading-relaxed text-blue-950"><strong className="block text-[11px]">Existing data is protected</strong><p className="mb-0 mt-1">Languages referenced by users or translated content cannot be deleted. Deactivate them to remove them from new choices while preserving saved data. At least one language must stay active.</p></aside>
+      <aside className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-600"><strong className="block text-[11px] text-slate-700">Existing data is protected</strong><p className="mb-0 mt-1">Languages referenced by users or translated content cannot be deleted. Deactivate them to remove them from new choices while preserving saved data. At least one language must stay active.</p></aside>
     </div>
   );
 }

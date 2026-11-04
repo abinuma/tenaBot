@@ -47,7 +47,7 @@ export default function DataTable({
               <th
                 key={column.key}
                 scope="col"
-                className={`whitespace-nowrap border-b border-slate-200 px-3 py-2.5 text-[9px] font-bold uppercase tracking-wider text-slate-400 ${column.align === 'right' ? 'text-right' : ''}`}
+                className={`whitespace-nowrap border-b border-slate-200 bg-white px-3 py-2.5 text-[9px] font-bold uppercase tracking-wider text-slate-400 ${column.align === 'right' ? 'text-right' : ''}`}
               >
                 {column.label}
               </th>
@@ -76,7 +76,7 @@ export default function DataTable({
               {columns.map(column => (
                 <td
                   key={column.key}
-                  className={`max-w-[370px] border-b border-slate-100 px-3 py-3 align-middle text-slate-500 last:border-0 ${column.align === 'right' ? 'text-right' : ''}`}
+                  className={`max-w-[370px] border-b border-slate-100 bg-white px-3 py-3 align-middle text-slate-700 last:border-0 ${column.align === 'right' ? 'text-right' : ''}`}
                 >
                   {column.render
                     ? column.render(row, {

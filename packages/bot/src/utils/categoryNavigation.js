@@ -82,7 +82,7 @@ export async function refreshCategoryLocation(
   ctx,
   langCode,
   previousPath = categoryNavigationPath(ctx),
-  { showRoot = false } = {}
+  { showRoot = false, includeWelcome = true } = {}
 ) {
   const path = previousPath;
   updateChatSession(ctx.chat?.id, {
@@ -93,7 +93,9 @@ export async function refreshCategoryLocation(
     contentPage: null,
   });
   if (path.length === 0) {
-    if (showRoot && renderLocation) await renderLocation(ctx, null, langCode);
+    if (showRoot && renderLocation) {
+      await renderLocation(ctx, null, langCode, { includeWelcome });
+    }
     return Boolean(showRoot && renderLocation);
   }
 
@@ -122,6 +124,6 @@ export async function refreshCategoryLocation(
 
   clearCategoryNavigation(ctx);
   await ctx.reply(t(langCode, 'content.navigationReturnedToRoots'));
-  if (renderLocation) await renderLocation(ctx, null, langCode);
+  if (renderLocation) await renderLocation(ctx, null, langCode, { includeWelcome });
   return true;
 }

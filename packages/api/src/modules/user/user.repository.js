@@ -1,4 +1,5 @@
 import db from '../../config/database.js';
+import { DEFAULT_LANGUAGE } from '../../utils/constants.js';
 
 const USER_SELECTION = Object.freeze({
   id: true,
@@ -47,7 +48,7 @@ export class UserRepository {
     });
   }
 
-  async resetProfile(telegramChatId, langCode = 'en') {
+  async resetProfile(telegramChatId, langCode = DEFAULT_LANGUAGE) {
     return db.$transaction(async transaction => {
       const user = await transaction.user.findUnique({
         where: { telegramChatId },

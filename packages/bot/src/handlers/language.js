@@ -7,7 +7,8 @@ import { getChatSession, resolveChatLanguage, updateChatSession } from '../sessi
 import apiClient from '../apiClient.js';
 import { CALLBACK, DEFAULT_LANGUAGE, LANGUAGES_PATTERN } from '../utils/constants.js';
 import { getLanguages } from '../utils/languages.js';
-import { categoryNavigationPath, refreshCategoryLocation } from '../utils/categoryNavigation.js';
+import { refreshCategoryLocation } from '../utils/categoryNavigation.js';
+import { getLanguageOptionLabel } from '../data/staticTexts.js';
 
 function profileIncomplete(user) {
   const profile = user?.profile;
@@ -63,8 +64,8 @@ export function registerLanguageHandlers(bot, { onboardingLanguageSelected } = {
         );
         return;
       }
+      const selectedLanguageName = getLanguageOptionLabel(langCode, language.code, language.name);
 
-      const previousNavigationPath = categoryNavigationPath(ctx);
       const isOnboardingLanguageSelection =
         getChatSession(ctx.chat?.id)?.onboardingLanguageSelection === true ||
         profileIncomplete(ctx.state.user);
@@ -83,17 +84,20 @@ export function registerLanguageHandlers(bot, { onboardingLanguageSelected } = {
 
       // The confirmation is shown in the language that was just chosen, which is what
       // makes the switch feel immediate.
-      await ctx.answerCbQuery(t(langCode, 'language.setToast', { name: language.name }));
+      await ctx.answerCbQuery(t(langCode, 'language.setToast', { name: selectedLanguageName }));
       if (isOnboardingLanguageSelection) {
         // The following welcome text is already in the selected language, so it
         // confirms the choice without repeating it in a separate message.
         return onboardingLanguageSelected?.(ctx);
       }
       await ctx.reply(
-        t(langCode, 'language.changed', { name: language.name }),
+        t(langCode, 'language.changed', { name: selectedLanguageName }),
         buildPersistentKeyboard(langCode)
       );
-      await refreshCategoryLocation(ctx, langCode, previousNavigationPath);
+      await refreshCategoryLocation(ctx, langCode, [], {
+        showRoot: true,
+        includeWelcome: false,
+      });
     })
   );
 }

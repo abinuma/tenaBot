@@ -362,7 +362,7 @@ export default function Staff() {
                 )}
               </fieldset>
               {form.roles.includes('TRANSLATOR') && (
-                <fieldset className="grid gap-2 rounded-lg border border-indigo-100 bg-indigo-50/40 p-4">
+                <fieldset className="grid gap-2 rounded-lg border border-slate-200 p-4">
                   <legend className="px-1 text-[11px] font-bold text-slate-700">
                     Translator languages
                   </legend>

@@ -1,4 +1,5 @@
 import { NotFoundError, ValidationError } from '../../utils/apiError.js';
+import { DEFAULT_LANGUAGE } from '../../utils/constants.js';
 import userRepository from './user.repository.js';
 
 export class UserService {
@@ -24,10 +25,10 @@ export class UserService {
 
   async resetProfile(telegramChatId) {
     await this.requireUser(telegramChatId);
-    const defaultLanguage = await userRepository.isLanguageActive('en');
+    const defaultLanguage = await userRepository.isLanguageActive(DEFAULT_LANGUAGE);
     if (!defaultLanguage) {
       throw new ValidationError('The default language is not active.', [
-        { field: 'langCode', message: 'English must be active to reset an account.' },
+        { field: 'langCode', message: 'Amharic must be active to reset an account.' },
       ]);
     }
     return userRepository.resetProfile(telegramChatId, defaultLanguage.code);
