@@ -37,10 +37,11 @@ export function buildCategoryKeyboard(
     showQuestionSubmission = false,
     questionSubmissionLabel,
     questionSubmissionCategoryId,
+    showHomeButton = true,
   } = {}
 ) {
   const rows = introductoryContent.map(item => [
-    Markup.button.callback(`📄 ${truncateLabel(item.title)}`, contentItemCallback(item.id)),
+    Markup.button.callback(truncateLabel(item.title), contentItemCallback(item.id)),
   ]);
   rows.push(...categories
     .filter(category =>
@@ -84,7 +85,7 @@ export function buildCategoryKeyboard(
       Markup.button.callback(t(langCode, 'buttons.back'), categoriesCallback(langCode)),
       homeButton(langCode),
     ]);
-  } else {
+  } else if (showHomeButton) {
     rows.push([homeButton(langCode)]);
   }
   return Markup.inlineKeyboard(rows);
@@ -178,7 +179,7 @@ export function buildMissingTranslationKeyboard({ categoryId, parentCategoryId, 
   return Markup.inlineKeyboard([
     [
       Markup.button.callback(
-        `✅ ${t(langCode, 'language.fallbackName')}`,
+        t(langCode, 'language.fallbackName'),
         yesAction
       ),
     ],

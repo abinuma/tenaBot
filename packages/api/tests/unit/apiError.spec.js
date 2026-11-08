@@ -50,7 +50,7 @@ describe('API errors', () => {
     expect(toApiError(wrapped)).toMatchObject({
       statusCode: 503,
       code: 'DATABASE_UNAVAILABLE',
-      message: expect.stringContaining('DATABASE_URL'),
+      message: expect.stringContaining('temporarily unavailable'),
     });
   });
 

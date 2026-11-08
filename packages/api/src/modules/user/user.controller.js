@@ -1,4 +1,5 @@
 import { created, success } from '../../utils/apiResponse.js';
+import { NotFoundError } from '../../utils/apiError.js';
 import userService from './user.service.js';
 
 export async function register(req, res, next) {
@@ -34,7 +35,7 @@ export async function updateProfile(req, res, next) {
 export async function resetProfile(req, res, next) {
   try {
     if (!req.app.locals.config?.isDevelopment) {
-      return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Not found.' } });
+      return next(new NotFoundError('Route not found.'));
     }
     const user = await userService.resetProfile(req.validated.params.telegramChatId);
     success(res, user);

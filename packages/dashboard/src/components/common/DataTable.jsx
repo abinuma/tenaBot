@@ -1,4 +1,5 @@
 import EmptyState from './EmptyState.jsx';
+import { formatErrorMessage } from '../../utils/formatError.js';
 
 export default function DataTable({
   columns,
@@ -24,7 +25,7 @@ export default function DataTable({
         role="alert"
       >
         <strong>Couldn’t load records</strong>
-        <p className="my-1.5">{error.message}</p>
+        <p className="my-1.5">{formatErrorMessage(error)}</p>
         {onRetry && (
           <button
             className="p-0 text-[10px] font-bold text-brand-700 hover:underline"

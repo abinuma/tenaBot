@@ -17,14 +17,16 @@ function chunk(items, size) {
  * Language option names are maintained with the bot's other static text, by selected
  * interface language. New configured languages need labels added to that data.
  */
-export function buildLanguageKeyboard(languages, langCode) {
+export function buildLanguageKeyboard(languages, langCode, { includeHome = true } = {}) {
   const rows = chunk(languages, BUTTONS_PER_ROW).map(row =>
     row.map(language => Markup.button.callback(
       getLanguageOptionLabel(langCode, language.code, language.name),
       setLanguageCallback(language.code)
     ))
   );
-  rows.push([Markup.button.callback(t(langCode, 'buttons.home'), mainMenuCallback())]);
+  if (includeHome) {
+    rows.push([Markup.button.callback(t(langCode, 'buttons.home'), mainMenuCallback())]);
+  }
   return Markup.inlineKeyboard(rows);
 }
 

@@ -72,7 +72,7 @@ export class DatabaseOperationError extends ApiError {
     super({
       statusCode: 500,
       code: 'DATABASE_ERROR',
-      message: 'A database operation failed. Contact support if the problem continues.',
+      message: 'A temporary service problem occurred. Please try again shortly.',
     });
     this.name = 'DatabaseOperationError';
   }

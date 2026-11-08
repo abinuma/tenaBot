@@ -6,6 +6,7 @@ import { FormField, TextAreaField } from '../components/forms/FormField.jsx';
 import { apiRequest } from '../api/client.js';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { formatErrorMessage } from '../utils/formatError.js';
 
 function receivedAt(value) {
   const date = new Date(value);
@@ -176,16 +177,19 @@ export default function Questions() {
           </button>
         </div>
       )}
-      {(error || queue.error) && (
+      {(error || (queue.error && items.length > 0)) && (
         <div
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
           role="alert"
         >
-          <span>{error || queue.error.message}</span>
+          <span>{formatErrorMessage(error || queue.error)}</span>
           <button
             className="font-bold text-brand-700"
             type="button"
-            onClick={() => queue.reload().catch(() => {})}
+            onClick={() => {
+              setError('');
+              queue.reload().catch(() => {});
+            }}
           >
             Retry
           </button>

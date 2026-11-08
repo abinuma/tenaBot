@@ -4,6 +4,7 @@ import DataTable from '../components/common/DataTable.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource } from '../hooks/useApiResource.js';
+import { formatErrorMessage } from '../utils/formatError.js';
 
 function formatDate(value) {
   if (!value) return '—';
@@ -16,7 +17,7 @@ function formatDate(value) {
 function ResourceError({ error, retry }) {
   return (
     <div className="mt-4 grid gap-1 text-[10px] leading-relaxed text-rose-700" role="alert">
-      <span>{error?.message || 'This summary is temporarily unavailable.'}</span>
+      <span>{formatErrorMessage(error, 'This summary is temporarily unavailable.')}</span>
       <button
         className="w-fit p-0 text-[10px] font-bold text-brand-700 hover:underline"
         type="button"

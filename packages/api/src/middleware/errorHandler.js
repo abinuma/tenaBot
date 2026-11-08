@@ -18,9 +18,9 @@ const PRISMA_KNOWN_ERRORS = {
   P2002: err =>
     new ConflictError('A record with this value already exists.', formatPrismaMeta(err.meta)),
   P2003: err =>
-    new ConflictError('Operation violates a foreign key constraint.', formatPrismaMeta(err.meta)),
+    new ConflictError('This item is currently referenced and cannot be modified.', formatPrismaMeta(err.meta)),
   P2014: err =>
-    new ConflictError('Operation violates a required relation.', formatPrismaMeta(err.meta)),
+    new ConflictError('This action cannot be completed due to related records.', formatPrismaMeta(err.meta)),
   P2025: () => new NotFoundError('The requested record was not found.'),
 };
 
@@ -36,7 +36,7 @@ function findDatabaseFailure(err) {
     const code = current.errorCode ?? current.code;
     if (code === 'P1000') {
       return new ServiceUnavailableError(
-        'Database authentication failed. Verify the database credentials in DATABASE_URL.',
+        'Database authentication failed. Please check the service configuration.',
         'DATABASE_AUTHENTICATION_FAILED'
       );
     }
@@ -44,8 +44,8 @@ function findDatabaseFailure(err) {
       const timedOut = ['P1002', 'P1008', 'P2024'].includes(code);
       return new ServiceUnavailableError(
         timedOut
-          ? 'The database connection timed out. Check the network and try again.'
-          : 'The database server is unreachable. Check the network, DATABASE_URL, and database availability.',
+          ? 'The database connection timed out. Please try again in a few moments.'
+          : 'The database server is temporarily unavailable. Please try again in a few moments.',
         timedOut ? 'DATABASE_TIMEOUT' : 'DATABASE_UNAVAILABLE'
       );
     }
@@ -64,13 +64,13 @@ function findDatabaseFailure(err) {
   const combinedMessage = messages.join(' ');
   if (/password authentication failed|database authentication failed|SASL.*authentication failed/i.test(combinedMessage)) {
     return new ServiceUnavailableError(
-      'Database authentication failed. Verify the database credentials in DATABASE_URL.',
+      'Database authentication failed. Please check the service configuration.',
       'DATABASE_AUTHENTICATION_FAILED'
     );
   }
   if (/received network error or non-101 status code|can't reach database server|cannot reach database server|database connection.*(?:failed|closed|refused|timed out)|websocket.*(?:failed|closed|handshake)/i.test(combinedMessage)) {
     return new ServiceUnavailableError(
-      'The database server is unreachable. Check the network, DATABASE_URL, and database availability.',
+      'The database server is temporarily unavailable. Please try again in a few moments.',
       'DATABASE_UNAVAILABLE'
     );
   }
@@ -96,7 +96,7 @@ export function toApiError(err) {
   }
 
   if (err instanceof Prisma.PrismaClientValidationError) {
-    return new ValidationError('Invalid data provided to the database.');
+    return new ValidationError('The information provided is not valid. Please check and try again.');
   }
 
   if (

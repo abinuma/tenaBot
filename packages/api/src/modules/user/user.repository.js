@@ -1,5 +1,4 @@
 import db from '../../config/database.js';
-import { DEFAULT_LANGUAGE } from '../../utils/constants.js';
 
 const USER_SELECTION = Object.freeze({
   id: true,
@@ -48,7 +47,7 @@ export class UserRepository {
     });
   }
 
-  async resetProfile(telegramChatId, langCode = DEFAULT_LANGUAGE) {
+  async resetProfile(telegramChatId) {
     return db.$transaction(async transaction => {
       const user = await transaction.user.findUnique({
         where: { telegramChatId },
@@ -58,13 +57,7 @@ export class UserRepository {
 
       await transaction.question.deleteMany({ where: { userId: user.id } });
       await transaction.user.delete({ where: { id: user.id } });
-
-      // Recreate the same empty account record as a first contact so the bot can
-      // continue onboarding without retaining the old profile, language, or questions.
-      return transaction.user.create({
-        data: { telegramChatId, langCode },
-        select: USER_SELECTION,
-      });
+      return { deleted: true };
     });
   }
 

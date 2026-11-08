@@ -8,7 +8,7 @@ import config from '../config.js';
 import { refreshCategoryLocation } from '../utils/categoryNavigation.js';
 import { showTopicList } from './content.js';
 import { getLanguageName } from '../utils/languages.js';
-import { WELCOME_IMAGE_PATH } from '../utils/constants.js';
+import { DEFAULT_LANGUAGE, WELCOME_IMAGE_PATH } from '../utils/constants.js';
 import { buildPersistentKeyboard } from '../keyboards/persistent.js';
 
 const CANCEL_PROFILE = 'profile_cancel';
@@ -114,9 +114,9 @@ async function saveProfile(ctx) {
     profileFields: null,
     profileMode: null,
   });
-  await ctx.reply(t(langCode, 'profile.updated'));
+  const confirmKey = profileMode === 'setup' ? 'profile.saved' : 'profile.updated';
+  await ctx.reply(t(langCode, confirmKey));
   if (profileMode === 'edit') {
-    await ctx.reply(await profileSummary(langCode, user.profile, user.langCode));
     await ctx.reply(t(langCode, 'profile.editPrompt'), editFieldKeyboard(langCode));
     await refreshCategoryLocation(ctx, user.langCode ?? langCode, undefined, {
       showRoot: true,
@@ -243,11 +243,11 @@ export function registerDevResetHandler(bot, { showLanguageMenu } = {}) {
       if (!ctx.state.telegramChatId) {
         return ctx.reply(t(resolveChatLanguage(ctx), 'profile.privateChatOnly'));
       }
-      const user = await apiClient.resetUserProfile(ctx.state.telegramChatId);
+      await apiClient.resetUserProfile(ctx.state.telegramChatId);
       forgetCachedUser(ctx.state.telegramChatId);
-      ctx.state.user = user;
-      updateCachedUser(user);
+      ctx.state.user = undefined;
       updateChatSession(ctx.chat.id, {
+        language: DEFAULT_LANGUAGE,
         botFlow: null,
         profileDraft: null,
         profileFields: null,
@@ -259,7 +259,7 @@ export function registerDevResetHandler(bot, { showLanguageMenu } = {}) {
         browsingLanguageOverride: null,
         onboardingLanguageSelection: true,
       });
-      const langCode = user.langCode ?? 'en';
+      const langCode = DEFAULT_LANGUAGE;
       await ctx.reply(t(langCode, 'profile.reset'));
       const welcomeText = t(langCode, 'start.welcome');
       try {
@@ -270,7 +270,7 @@ export function registerDevResetHandler(bot, { showLanguageMenu } = {}) {
       } catch {
         await ctx.reply(welcomeText, buildPersistentKeyboard(langCode));
       }
-      return showLanguageMenu?.(ctx);
+      return showLanguageMenu?.(ctx, { includeHome: false });
     })
   );
 }

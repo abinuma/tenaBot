@@ -1,3 +1,5 @@
+import { formatErrorMessage } from '../utils/formatError.js';
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
 const API_PREFIX = '/api/v1';
 const AUTH_STORAGE_KEY = 'tenalink.dashboard.auth.v1';
@@ -60,16 +62,23 @@ async function parseResponse(response) {
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     if (response.ok) return null;
-    throw new ApiError(`Request failed (${response.status})`, { status: response.status });
+    const message = formatErrorMessage(
+      { status: response.status },
+      `The server returned an unexpected response (${response.status}).`
+    );
+    throw new ApiError(message, { status: response.status });
   }
   const payload = await response.json();
   if (!response.ok || payload?.success === false) {
     const apiError = payload?.error;
     const code = apiError?.code || 'REQUEST_FAILED';
     const requestId = apiError?.requestId;
-    const message = ['INTERNAL_ERROR', 'DATABASE_ERROR'].includes(code)
-      ? `${code === 'DATABASE_ERROR' ? 'The database request failed' : 'The server encountered an unexpected error'}. Reference: ${requestId || 'unavailable'}.`
-      : apiError?.message || `Request failed (${response.status})`;
+    const message = formatErrorMessage(
+      { code, status: response.status, message: apiError?.message },
+      apiError?.message || `Request failed (${response.status})`
+    );
+
+
     throw new ApiError(message, {
       status: response.status,
       code,
@@ -95,7 +104,8 @@ async function rawRequest(path, { body, headers = {}, token = accessToken, ...op
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch (error) {
-    throw new ApiError('Unable to reach the server. Check your connection and try again.', { details: error });
+    const message = formatErrorMessage(error, 'Unable to reach the server. Please check your network connection and try again.');
+    throw new ApiError(message, { details: error });
   }
   return parseResponse(response);
 }

@@ -120,7 +120,7 @@ export default function Languages() {
       </section>
       {error && <p className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert">{error}</p>}
       {canManage && !formOpen && <div>
-        <button className="inline-flex min-h-10 items-center rounded-lg bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-600" type="button" onClick={startNewLanguage}>＋ New language</button>
+        <button className="inline-flex min-h-10 items-center rounded-lg bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-600" type="button" onClick={startNewLanguage}>New language</button>
       </div>}
       {canManage && formOpen && <form className="grid min-w-0 grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4" onSubmit={saveLanguage}>
         <FormField id="language-code" label="Language code">

@@ -27,7 +27,7 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
 
     // Incomplete profiles choose a language before the first onboarding welcome.
     const langCode = resolveChatLanguage(ctx);
-    const needsProfileSetup = ctx.state.user && !profileComplete(ctx.state.user);
+    const needsProfileSetup = !ctx.state.user || !profileComplete(ctx.state.user);
     const keyboard = buildPersistentKeyboard(langCode);
     const welcomeText = t(langCode, 'start.welcome');
 
@@ -44,7 +44,7 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
     if (needsProfileSetup) {
       updateChatSession(ctx.chat?.id, { onboardingLanguageSelection: true });
       try {
-        await showLanguageMenu(ctx);
+        await showLanguageMenu(ctx, { includeHome: false });
       } catch (error) {
         log.error({ err: error }, 'Could not show the onboarding language menu');
         await replySafely(ctx, t(langCode, 'language.noneAvailable'));

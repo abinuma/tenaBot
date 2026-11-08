@@ -3,6 +3,7 @@ import DataTable from '../components/common/DataTable.jsx';
 import Pagination from '../components/common/Pagination.jsx';
 import { FormField } from '../components/forms/FormField.jsx';
 import { usePaginatedResource } from '../hooks/useApiResource.js';
+import { formatErrorMessage } from '../utils/formatError.js';
 
 const EMPTY_FILTERS = {
   actorId: '',
@@ -115,12 +116,12 @@ export default function AuditLogs() {
           Read-only history of important staff and content actions, newest first.
         </p>
       </header>
-      {resource.error && (
+      {resource.error && entries.length > 0 && (
         <div
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
           role="alert"
         >
-          <span>{resource.error.message}</span>
+          <span>{formatErrorMessage(resource.error)}</span>
           <button
             className="font-bold text-brand-700"
             type="button"

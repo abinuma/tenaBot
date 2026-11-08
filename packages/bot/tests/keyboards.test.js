@@ -142,6 +142,17 @@ describe('keyboards: labels follow the requested language', () => {
     expect(labels(keyboard)).toEqual(['Amharic', 'English', '🏠 ዋና ማውጫ']);
     expect(actionData(keyboard)).toEqual(['set_lang_am', 'set_lang_en', 'main_menu']);
   });
+
+  it('omits the home button when includeHome is false during onboarding', () => {
+    const languages = [
+      { code: 'am', name: 'Amharic' },
+      { code: 'en', name: 'English' },
+    ];
+    const keyboard = buildLanguageKeyboard(languages, 'am', { includeHome: false });
+
+    expect(labels(keyboard)).toEqual(['አማርኛ', 'እንግሊዝኛ']);
+    expect(actionData(keyboard)).toEqual(['set_lang_am', 'set_lang_en']);
+  });
 });
 
 describe('keyboards: persistent reply keyboard', () => {

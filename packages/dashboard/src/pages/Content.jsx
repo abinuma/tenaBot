@@ -14,6 +14,7 @@ import {
   hasUntranslatedAncestor,
   HIDDEN_TRANSLATION_MESSAGE,
 } from '../utils/translationVisibility.js';
+import { formatErrorMessage } from '../utils/formatError.js';
 
 const INITIAL_FORM = {
   categoryId: '',
@@ -458,7 +459,7 @@ export default function Content() {
             type="button"
             onClick={beginCreate}
           >
-            ＋ Create content
+            Create content
           </button>
         )}
       </header>
@@ -516,24 +517,25 @@ export default function Content() {
             source language or ask a Super Admin to assign a different target language.
           </div>
         )}
-      {(error || list.error || categoryResource.error || languageResource.error) && (
+      {(error || (list.error && visibleRecords.length > 0) || (!list.error && (categoryResource.error || languageResource.error))) && (
         <div
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
           role="alert"
         >
           <span>
-            {error ||
-              list.error?.message ||
-              categoryResource.error?.message ||
-              languageResource.error?.message}
+            {formatErrorMessage(
+              error ||
+              (!list.error ? (categoryResource.error || languageResource.error) : list.error)
+            )}
           </span>
           <button
             className="font-bold text-brand-700"
             type="button"
             onClick={() => {
-              list.reload().catch(() => {});
-              categoryResource.reload().catch(() => {});
-              languageResource.reload().catch(() => {});
+              setError('');
+              if (list.error) list.reload().catch(() => {});
+              if (categoryResource.error) categoryResource.reload().catch(() => {});
+              if (languageResource.error) languageResource.reload().catch(() => {});
             }}
           >
             Retry

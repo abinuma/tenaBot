@@ -1,14 +1,17 @@
-export function translatedEntries(translations = [], sourceLangCode = null) {
+export function translatedEntries(translations = [], currentOrSourceLangCode = null) {
   if (!Array.isArray(translations) || translations.length === 0) return [];
 
-  const sourceCode = sourceLangCode
-    ?? [...translations]
-      .sort((left, right) => new Date(left.createdAt ?? 0) - new Date(right.createdAt ?? 0))[0]
-      ?.langCode;
+  if (currentOrSourceLangCode && translations.some(item => item.langCode === currentOrSourceLangCode)) {
+    return translations.filter(translation => translation.langCode !== currentOrSourceLangCode);
+  }
 
-  return translations.filter(translation => translation.langCode !== sourceCode);
+  const primaryCode = [...translations]
+    .sort((left, right) => new Date(left.createdAt ?? 0) - new Date(right.createdAt ?? 0))[0]
+    ?.langCode;
+
+  return translations.filter(translation => translation.langCode !== primaryCode);
 }
 
-export function translationCount(translations = [], sourceLangCode = null) {
-  return translatedEntries(translations, sourceLangCode).length;
+export function translationCount(translations = [], currentOrSourceLangCode = null) {
+  return translatedEntries(translations, currentOrSourceLangCode).length;
 }

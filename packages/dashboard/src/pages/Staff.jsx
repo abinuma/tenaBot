@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { ROLE_LABELS } from '../utils/roles.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { formatErrorMessage } from '../utils/formatError.js';
 
 const ROLES = Object.keys(ROLE_LABELS);
 const EMPTY_FORM = {
@@ -240,19 +241,22 @@ export default function Staff() {
           type="button"
           onClick={beginCreate}
         >
-          ＋ Add staff member
+          Add staff member
         </button>
       </header>
-      {(error || resource.error) && (
+      {(error || (resource.error && staffItems.length > 0)) && (
         <div
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
           role="alert"
         >
-          <span>{error || resource.error.message}</span>
+          <span>{formatErrorMessage(error || resource.error)}</span>
           <button
             className="font-bold text-brand-700"
             type="button"
-            onClick={() => resource.reload().catch(() => {})}
+            onClick={() => {
+              setError('');
+              resource.reload().catch(() => {});
+            }}
           >
             Retry
           </button>

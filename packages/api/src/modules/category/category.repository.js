@@ -182,6 +182,16 @@ export class CategoryRepository {
     return db.category.findFirst({ where: { parentCategoryId: id }, select: { id: true } });
   }
 
+  async hasSubcategoriesInLanguage(id, langCode) {
+    return db.category.findFirst({
+      where: {
+        parentCategoryId: id,
+        translations: { some: { langCode } },
+      },
+      select: { id: true },
+    });
+  }
+
   async findChildren(parentCategoryId) {
     return db.category.findMany({
       where: { parentCategoryId },

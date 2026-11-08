@@ -39,7 +39,6 @@ const log = createLogger('content');
 import {
   formatContentListMessage,
   formatContentMessage,
-  formatMainMenuMessage,
   formatTopicListMessage,
   formatUnavailableContentMessage,
   escapeHtml,
@@ -372,7 +371,9 @@ export async function showTopicList(ctx, langOverride, { includeWelcome = true }
     roots.map(category => ({ ...category, langCode })),
     langCode,
     null,
-    false
+    false,
+    [],
+    { showHomeButton: false }
   );
   const topicListMessage = formatTopicListMessage(langName, langCode, roots);
   return ctx.reply(
@@ -577,8 +578,8 @@ export async function showContentItem(ctx, contentId) {
 
 export function showMainMenu(ctx) {
   const langCode = resolveChatLanguage(ctx);
-  clearCategoryNavigation(ctx);
-  return ctx.reply(formatMainMenuMessage(langCode), buildPersistentKeyboard(langCode));
+  if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
+  return showTopicList(ctx, langCode, { includeWelcome: false });
 }
 
 async function handleCategoryButton(ctx, categoryId, callbackLanguage, { explicitFallback = false, page = 1 } = {}) {

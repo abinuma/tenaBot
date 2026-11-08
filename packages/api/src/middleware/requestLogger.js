@@ -14,6 +14,7 @@ function requestLogLevel(req, res, err) {
   if (config.nodeEnv === 'test') return 'silent';
   if (err) return 'error';
   if (res.statusCode >= 500) return 'error';
+  if (config.isDevelopment) return 'silent';
   if (res.statusCode >= 400) return 'warn';
   return 'info';
 }

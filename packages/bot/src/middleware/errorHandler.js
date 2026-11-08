@@ -22,7 +22,8 @@ export const GENERIC_ERROR = t(FALLBACK_LANGUAGE, 'errors.generic');
 export function describeApiError(error, langCode) {
   if (!(error instanceof ApiClientError)) return t(langCode, 'errors.generic');
   if (error.status === 429) return t(langCode, 'errors.rateLimit');
-  if (error.status === 400 || error.status === 404) return error.message;
+  if (error.status === 400) return t(langCode, 'errors.invalidInput');
+  if (error.status === 404) return t(langCode, 'content.unavailable');
   if (error.code === 'NETWORK_TIMEOUT' || error.code === 'DATABASE_TIMEOUT') {
     return t(langCode, error.code === 'DATABASE_TIMEOUT' ? 'errors.databaseTimeout' : 'errors.networkTimeout');
   }

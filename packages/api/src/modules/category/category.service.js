@@ -298,10 +298,22 @@ export class CategoryService {
   }
 
   async removeTranslation(id, langCode, actorId) {
-    await this.requireCategory(id);
+    const category = await this.requireCategory(id);
+    if (await categoryRepository.hasSubcategoriesInLanguage(id, langCode)) {
+      throw new ConflictError(
+        'Topics with subtopics in this language cannot be deleted. Delete their subtopics first.'
+      );
+    }
     try {
       await categoryRepository.deleteTranslation(id, langCode);
       await auditService.log(actorId, 'CATEGORY_TRANSLATION_DELETED', 'Category', id, { langCode });
+
+      if (category.sourceLangCode === langCode) {
+        const remaining = (category.translations ?? []).filter(t => t.langCode !== langCode);
+        await categoryRepository.update(id, {
+          sourceLangCode: remaining[0]?.langCode ?? null,
+        });
+      }
     } catch (err) {
       if (err?.code === 'P2025') throw new NotFoundError('Category translation not found.');
       throw err;

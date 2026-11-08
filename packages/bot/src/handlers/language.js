@@ -19,16 +19,20 @@ function profileIncomplete(user) {
     profile.religion === 'Not provided';
 }
 
-export async function showLanguageMenu(ctx) {
+export async function showLanguageMenu(ctx, { includeHome } = {}) {
   const langCode = resolveChatLanguage(ctx);
   const languages = await getLanguages({ force: true });
   if (languages.length === 0) {
     return ctx.reply(t(langCode, 'language.noneAvailable'));
   }
 
+  const session = getChatSession(ctx.chat?.id);
+  const isOnboarding = session?.onboardingLanguageSelection === true || profileIncomplete(ctx.state?.user);
+  const showHome = includeHome ?? !isOnboarding;
+
   return ctx.reply(
     t(langCode, 'language.prompt'),
-    buildLanguageKeyboard(languages, langCode)
+    buildLanguageKeyboard(languages, langCode, { includeHome: showHome })
   );
 }
 
