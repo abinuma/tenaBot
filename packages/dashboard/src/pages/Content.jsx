@@ -347,7 +347,7 @@ export default function Content() {
       return;
     if (
       !window.confirm(
-        `Delete the unpublished ${translation.langCode.toUpperCase()} translation for “${titleOf(item, effectiveSourceLanguageCode)}”?`
+        `Delete the unpublished ${(languages.find(l => l.code === translation.langCode)?.name ?? translation.langCode)} translation for “${titleOf(item, effectiveSourceLanguageCode)}”?`
       )
     )
       return;
@@ -475,7 +475,7 @@ export default function Content() {
             >
               {translatorSourceLanguages.map(language => (
                 <option key={language.code} value={language.code}>
-                  {language.name} ({language.code})
+                  {language.name}
                 </option>
               ))}
             </select>
@@ -574,7 +574,7 @@ export default function Content() {
               <option value="">All languages</option>
               {languages.map(language => (
                 <option key={language.code} value={language.code}>
-                  {language.name} ({language.code})
+                  {language.name}
                 </option>
               ))}
             </select>
@@ -632,7 +632,7 @@ export default function Content() {
               className="mb-5 mt-0 font-serif text-2xl font-medium text-slate-700"
             >
               {formMode === 'translation'
-                ? `${editing?.translations?.some(item => item.langCode === form.langCode) ? 'Edit' : 'Add'} ${form.langCode.toUpperCase()} translation`
+                ? `${editing?.translations?.some(item => item.langCode === form.langCode) ? 'Edit' : 'Add'} ${(languages.find(l => l.code === form.langCode)?.name ?? form.langCode)} translation`
                 : editing
                   ? 'Edit content'
                   : form.contentType === 'INTRODUCTION'
@@ -741,8 +741,8 @@ export default function Content() {
                   {formMode === 'translation' ? (
                     <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700">
                       {languages.find(language => language.code === form.langCode)?.name ??
-                        form.langCode}{' '}
-                      ({form.langCode})
+                        form.langCode}
+
                     </span>
                   ) : (
                     <select
@@ -769,7 +769,7 @@ export default function Content() {
                         )
                         .map(language => (
                           <option value={language.code} key={language.code}>
-                            {language.name} ({language.code})
+                            {language.name}
                             {editing?.translations.some(item => item.langCode === language.code)
                               ? ''
                               : ' — Add translation'}

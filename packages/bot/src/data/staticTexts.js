@@ -383,6 +383,24 @@ export const staticTexts = {
       },
     },
   },
+  ktb: {
+    languageNames: {
+      en: 'Engliizsstta',
+      am: 'Amaarssta',
+      om: 'Afaan Oromo',
+      ti: 'Tigrinya',
+      sid: 'Sidama',
+      ktb: 'Kambaatssata',
+      wal: 'Wolaytiyna',
+    },
+    rootWelcome: {
+      generic: 'Tena yistilign! Tena Link bottiin fayyaa barnootaati. Itti fufuuuf, gosa mata duree armaan gadiitiin filadhu. Odeeffannoo sirrii argachuuf, odeeffannoo kee gaditti galchi.',
+      male: 'Tena yistilign! Tena Link bottiin fayyaa barnootaati. Itti fufuuuf, gosa mata duree armaan gadiitiin filadhu. Odeeffannoo sirrii argachuuf, odeeffannoo kee gaditti galchi.',
+      female: 'Tena yistilign! Tena Link bottiin fayyaa barnootaati. Itti fufuuuf, gosa mata duree armaan gadiitiin filadhu. Odeeffannoo sirrii argachuuf, odeeffannoo kee gaditti galchi.',
+    },
+    appDownload: {
+      generic:
+  }
 };
 
 export const locales = Object.freeze(

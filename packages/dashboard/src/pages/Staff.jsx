@@ -394,7 +394,7 @@ export default function Staff() {
                               disabled={!language.isActive && !checked}
                               onChange={() => toggleTranslatorLanguage(language.code)}
                             />
-                            {language.name} ({language.code}){!language.isActive ? ' — inactive' : ''}
+                            {language.name}{!language.isActive ? ' — inactive' : ''}
                           </label>
                         );
                       })}

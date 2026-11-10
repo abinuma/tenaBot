@@ -80,7 +80,7 @@ export default function Languages() {
   }
 
   async function deleteLanguage(language) {
-    if (!window.confirm(`Delete ${language.name} (${language.code})? In-use languages must be deactivated.`)) return;
+    if (!window.confirm(`Delete ${language.name}? In-use languages must be deactivated.`)) return;
     setBusy(true);
     setError('');
     try {

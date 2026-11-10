@@ -142,7 +142,9 @@ export default function ProfileOptions() {
         <div className="grid gap-1">
           {option.translations.map(translation => (
             <span key={translation.langCode}>
-              <b className="mr-1 uppercase text-slate-400">{translation.langCode}</b>
+              <b className="mr-1 font-semibold text-slate-500">
+                {(languages.find(l => l.code === translation.langCode)?.name ?? translation.langCode)}:
+              </b>
               {translation.label}
             </span>
           ))}

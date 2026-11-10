@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import DataTable from '../components/common/DataTable.jsx';
 import Pagination from '../components/common/Pagination.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import BackIcon from '../components/common/BackIcon.jsx';
-import ContentReviewModal from '../components/common/ContentReviewModal.jsx';
+import ContentTranslationsModal from '../components/common/ContentTranslationsModal.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -180,7 +180,9 @@ export default function Categories() {
       limit: 20,
       enabled:
         Boolean(categoryId) &&
-        (isScopedTranslator || (canManageCategories && (selectedCategory?.articleCount ?? 0) > 0)),
+        (isScopedTranslator ||
+          (canManageCategories &&
+            (!selectedCategory?.subcategories?.length || (selectedCategory?.articleCount ?? 0) > 0))),
     }
   );
   const setArticlePage = articleResource.setPage;
@@ -216,10 +218,10 @@ export default function Categories() {
     mediaUrl: '',
   });
   const [articleEditingTarget, setArticleEditingTarget] = useState(null);
-  const [reviewingArticle, setReviewingArticle] = useState(null);
+  const [viewingArticle, setViewingArticle] = useState(null);
   const [articleCreationOpen, setArticleCreationOpen] = useState(false);
   const [articleCreationForm, setArticleCreationForm] = useState({
-    langCode: 'en',
+    langCode: '',
     title: '',
     body: '',
     mediaUrl: '',
@@ -337,8 +339,23 @@ export default function Categories() {
       )
   );
   const managedArticleItems = (articleResource.data?.items ?? []).filter(
-    item => item.categoryId === selectedCategory?.id
+    item =>
+      item.categoryId === selectedCategory?.id &&
+      item.translations?.some(
+        translationItem => translationItem.langCode === effectiveSourceLanguageCode
+      )
   );
+  const parentArticleLanguages = useMemo(() => {
+    const parentCategory =
+      categories.find(c => c.id === (articleEditingTarget?.categoryId || selectedCategory?.id)) ||
+      selectedCategory;
+    return activeLanguages.filter(
+      language =>
+        language.code !== effectiveSourceLanguageCode &&
+        parentCategory?.translations?.some(t => t.langCode === language.code)
+    );
+  }, [activeLanguages, categories, articleEditingTarget, selectedCategory, effectiveSourceLanguageCode]);
+
   const ageGroups = (Array.isArray(ageGroupsResource.data) ? ageGroupsResource.data : []).filter(
     option => option.isActive
   );
@@ -551,9 +568,10 @@ export default function Categories() {
     let categoryMutationApplied = false;
     try {
       if (editing) {
-        const currentTranslation = editing.translations.find(
+        const currentTranslation = editing.translations?.find(
           item => item.langCode === form.langCode
         );
+        const isNewTranslation = !currentTranslation;
         const saveCurrentTranslation = () =>
           currentTranslation
             ? apiRequest(`/categories/${editing.id}/translations/${form.langCode}`, {
@@ -636,7 +654,7 @@ export default function Categories() {
             : current
         );
         await resource.reload();
-        showSuccess('Category updated');
+        showSuccess(isNewTranslation ? 'Translation added' : 'Category updated');
       } else {
         retainedDefaults = {
           parentCategoryId: form.parentCategoryId || null,
@@ -687,19 +705,45 @@ export default function Categories() {
     }
   }
 
-  function startArticleCreation() {
-    const preferredLanguage = selectedCategoryLanguage;
-    setArticleEditingTarget(null);
+  function startArticleCreation(desiredLangCode) {
+    const parentCategory = selectedCategory;
+    const parentLangs = activeLanguages.filter(
+      language =>
+        language.code !== effectiveSourceLanguageCode &&
+        parentCategory?.translations?.some(t => t.langCode === language.code)
+    );
+    const existingArticle = (articleResource.data?.items ?? []).find(
+      item => item.categoryId === selectedCategory?.id
+    );
+    setArticleEditingTarget(existingArticle ?? null);
+
+    let targetLang = '';
+    if (desiredLangCode && parentLangs.some(l => l.code === desiredLangCode)) {
+      targetLang = desiredLangCode;
+    } else if (
+      effectiveSourceLanguageCode &&
+      parentCategory?.translations?.some(t => t.langCode === effectiveSourceLanguageCode) &&
+      !existingArticle?.translations?.some(t => t.langCode === effectiveSourceLanguageCode)
+    ) {
+      targetLang = effectiveSourceLanguageCode;
+    } else {
+      targetLang = '';
+    }
+
+    const existingTranslation = existingArticle?.translations?.find(
+      item => item.langCode === targetLang
+    );
     setArticleCreationForm({
-      langCode: activeLanguages.some(language => language.code === preferredLanguage)
-        ? preferredLanguage
-        : (activeLanguages[0]?.code ?? ''),
-      title: '',
-      body: '',
-      mediaUrl: '',
+      langCode: targetLang,
+      title: existingTranslation?.title ?? '',
+      body: existingTranslation?.body ?? '',
+      mediaUrl: existingTranslation?.mediaUrl ?? '',
     });
     setArticleCreationError('');
     setArticleCreationOpen(true);
+    if (articleCreationSectionRef.current) {
+      articleCreationSectionRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
   }
 
   async function saveArticleCreation(event) {
@@ -734,7 +778,7 @@ export default function Categories() {
           }
         );
         await articleResource.reload();
-        showSuccess('Article updated');
+        showSuccess(existingTranslation ? 'Article updated' : 'Translation added');
       } else {
         await apiRequest('/content', {
           method: 'POST',
@@ -770,55 +814,90 @@ export default function Categories() {
     setArticleCreationError('');
   }
 
-  function startArticleEdit(item) {
-    const preferredLanguage = selectedCategory?.translations?.[0]?.langCode;
+  function startArticleEdit(item, desiredLangCode) {
+    const parentCategory =
+      categories.find(c => c.id === item.categoryId) || selectedCategory;
+    const parentLangs = activeLanguages.filter(language =>
+      parentCategory?.translations?.some(t => t.langCode === language.code)
+    );
+    const preferredLanguage =
+      desiredLangCode ||
+      (parentLangs.some(l => l.code === effectiveSourceLanguageCode)
+        ? effectiveSourceLanguageCode
+        : parentLangs[0]?.code ?? '');
+
     const initialTranslation =
       item.translations?.find(entry => entry.langCode === preferredLanguage) ??
       item.translations?.[0];
     setArticleEditingTarget(item);
     setArticleCreationForm({
-      langCode: initialTranslation?.langCode ?? activeLanguages[0]?.code ?? '',
+      langCode: initialTranslation?.langCode ?? preferredLanguage,
       title: initialTranslation?.title ?? '',
       body: initialTranslation?.body ?? '',
       mediaUrl: initialTranslation?.mediaUrl ?? '',
     });
     setArticleCreationError('');
     setArticleCreationOpen(true);
+    if (articleCreationSectionRef.current) {
+      articleCreationSectionRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
   }
 
   async function deleteLeafArticle(item) {
-    const title =
-      item.translations?.find(entry => entry.langCode === effectiveSourceLanguageCode)?.title ??
-      item.translations?.[0]?.title ??
-      'Untitled article';
-    if (!window.confirm(`Delete article “${title}” and all of its translations?`)) return;
-    setBusy(true);
-    setError('');
-    try {
-      await apiRequest(`/content/${item.id}`, { method: 'DELETE' });
-      resource.setData(current =>
-        Array.isArray(current)
-          ? current.map(category =>
-              category.id === selectedCategory?.id
-                ? { ...category, articleCount: Math.max(0, (category.articleCount ?? 0) - 1) }
-                : category
-            )
-          : current
-      );
-      const remainingTotal = Math.max(0, articleResource.total - 1);
-      const remainingPages = Math.ceil(remainingTotal / articleResource.limit);
-      if (remainingPages > 0 && articleResource.page > remainingPages) {
-        setArticlePage(remainingPages);
-      } else if (remainingTotal > 0) {
+    const browseLang = effectiveSourceLanguageCode;
+    const browseLangName = languages.find(l => l.code === browseLang)?.name || browseLang;
+    const itemTranslation = item.translations?.find(entry => entry.langCode === browseLang);
+    const title = itemTranslation?.title ?? item.translations?.[0]?.title ?? 'Untitled article';
+    const otherTranslations = item.translations?.filter(t => t.langCode !== browseLang) ?? [];
+
+    if (itemTranslation && otherTranslations.length > 0) {
+      if (
+        !window.confirm(
+          `Delete "${title}"? This will remove it from ${browseLangName} while keeping it in other languages.`
+        )
+      )
+        return;
+      setBusy(true);
+      setError('');
+      try {
+        await apiRequest(`/translations/content/${item.id}/${browseLang}`, { method: 'DELETE' });
         await articleResource.reload();
+        showSuccess(`Article removed from ${browseLangName}`);
+      } catch (deleteError) {
+        setError(deleteError.message);
+      } finally {
+        setBusy(false);
       }
-      setArticleCreationOpen(false);
-      setArticleEditingTarget(null);
-      showSuccess('Article deleted');
-    } catch (deleteError) {
-      setError(deleteError.message);
-    } finally {
-      setBusy(false);
+    } else {
+      if (!window.confirm(`Delete article “${title}”?`)) return;
+      setBusy(true);
+      setError('');
+      try {
+        await apiRequest(`/content/${item.id}`, { method: 'DELETE' });
+        resource.setData(current =>
+          Array.isArray(current)
+            ? current.map(category =>
+                category.id === selectedCategory?.id
+                  ? { ...category, articleCount: Math.max(0, (category.articleCount ?? 0) - 1) }
+                  : category
+              )
+            : current
+        );
+        const remainingTotal = Math.max(0, articleResource.total - 1);
+        const remainingPages = Math.ceil(remainingTotal / articleResource.limit);
+        if (remainingPages > 0 && articleResource.page > remainingPages) {
+          setArticlePage(remainingPages);
+        } else if (remainingTotal > 0) {
+          await articleResource.reload();
+        }
+        setArticleCreationOpen(false);
+        setArticleEditingTarget(null);
+        showSuccess('Article deleted');
+      } catch (deleteError) {
+        setError(deleteError.message);
+      } finally {
+        setBusy(false);
+      }
     }
   }
 
@@ -843,12 +922,78 @@ export default function Categories() {
             }
           : current
       );
-      setReviewingArticle(null);
+      setViewingArticle(current =>
+        current?.id === updated.id ? { ...current, ...updated } : current
+      );
       setError('');
       await articleResource.reload();
       showSuccess(status === 'PUBLISHED' ? 'Article published' : 'Article unpublished');
     } catch (statusError) {
       setError(statusError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeLeafArticleTranslationStatus(contentId, translation) {
+    if (!roles.includes('SUPER_ADMIN')) return;
+    const transition = translation.status === 'PUBLISHED' ? 'UNPUBLISHED' : 'PUBLISHED';
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/translations/content/${contentId}/${translation.langCode}/status`, {
+        method: 'PUT',
+        body: { status: transition },
+      });
+      setViewingArticle(current =>
+        current?.id === contentId
+          ? {
+              ...current,
+              translations: current.translations.map(item =>
+                item.langCode === translation.langCode ? { ...item, status: transition } : item
+              ),
+            }
+          : current
+      );
+      await articleResource.reload();
+      showSuccess(
+        transition === 'PUBLISHED' ? 'Translation published' : 'Translation unpublished'
+      );
+    } catch (statusError) {
+      setError(statusError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteLeafArticleTranslation(item, translation) {
+    const langName =
+      languages.find(l => l.code === translation.langCode)?.name || translation.langCode;
+    const title = translation.title || 'Untitled article';
+    if (
+      !window.confirm(
+        `Delete "${title}"? This will remove it from ${langName} while keeping it in other languages.`
+      )
+    )
+      return;
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/translations/content/${item.id}/${translation.langCode}`, {
+        method: 'DELETE',
+      });
+      setViewingArticle(current =>
+        current?.id === item.id
+          ? {
+              ...current,
+              translations: current.translations.filter(t => t.langCode !== translation.langCode),
+            }
+          : current
+      );
+      await articleResource.reload();
+      showSuccess(`Article removed from ${langName}`);
+    } catch (deleteError) {
+      setError(deleteError.message);
     } finally {
       setBusy(false);
     }
@@ -877,7 +1022,7 @@ export default function Categories() {
       setFormOpen(false);
       setArticleCreationOpen(false);
       setArticleEditingTarget(null);
-      setReviewingArticle(null);
+      setViewingArticle(null);
       setArticleCreationError('');
       setTranslationTarget(null);
       setError('');
@@ -1444,7 +1589,7 @@ export default function Categories() {
               {source?.title ?? 'Untitled article'}
             </strong>
             <span className="text-[10px] text-slate-400">
-              {effectiveTargetLanguageCode.toUpperCase()} · {target?.status ?? 'Not started'}
+              {(languages.find(l => l.code === effectiveTargetLanguageCode)?.name ?? effectiveTargetLanguageCode)} · {target?.status ?? 'Not started'}
             </span>
           </>
         );
@@ -1482,7 +1627,7 @@ export default function Categories() {
             >
               {target
                 ? 'Edit translation'
-                : `Add ${effectiveTargetLanguageCode.toUpperCase()} translation`}
+                : `Add ${languages.find(l => l.code === effectiveTargetLanguageCode)?.name ?? effectiveTargetLanguageCode} translation`}
             </button>
             {target && (
               <button
@@ -1555,10 +1700,10 @@ export default function Categories() {
               disabled={busy}
               onClick={() => {
                 setError('');
-                setReviewingArticle(item);
+                setViewingArticle(item);
               }}
             >
-              Review
+              more
             </button>
           )}
         </div>
@@ -1683,7 +1828,7 @@ export default function Categories() {
             >
               {translatorSourceLanguages.map(language => (
                 <option key={language.code} value={language.code}>
-                  {language.name} ({language.code})
+                  {language.name}
                 </option>
               ))}
             </select>
@@ -1702,7 +1847,7 @@ export default function Categories() {
             >
               {translatorTargetLanguages.map(language => (
                 <option key={language.code} value={language.code}>
-                  {language.name} ({language.code})
+                  {language.name}
                 </option>
               ))}
             </select>
@@ -1783,7 +1928,7 @@ export default function Categories() {
           {canManageCategories &&
             !isSpecialActionPage &&
             !selectedCategory.subcategories?.length &&
-            !selectedCategory.articleCount && (
+            managedArticleItems.length === 0 && (
               <button
                 className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
                 type="button"
@@ -1822,13 +1967,13 @@ export default function Categories() {
               {selectedCategory.translations.some(
                 item => item.langCode === effectiveTargetLanguageCode
               )
-                ? `Edit ${effectiveTargetLanguageCode.toUpperCase()} translation`
-                : `Add ${effectiveTargetLanguageCode.toUpperCase()} translation`}
+                ? `Edit ${languages.find(l => l.code === effectiveTargetLanguageCode)?.name ?? effectiveTargetLanguageCode} translation`
+                : `Add ${languages.find(l => l.code === effectiveTargetLanguageCode)?.name ?? effectiveTargetLanguageCode} translation`}
             </button>
           )}
           {isScopedTranslator && !selectedSourceTranslation && (
             <p className="m-0 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              This topic has no {effectiveSourceLanguageCode.toUpperCase()} source translation, so
+              This topic has no {languages.find(l => l.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode} source translation, so
               there is no source text to translate here.
             </p>
           )}
@@ -1856,13 +2001,63 @@ export default function Categories() {
               id="category-article-form-title"
               className="m-0 font-serif text-2xl font-medium text-slate-700"
             >
-              {articleEditingTarget ? 'Edit article' : 'Create article'}
+              {articleEditingTarget?.translations?.some(t => t.langCode === articleCreationForm.langCode)
+                ? 'Edit article'
+                : 'Create article'}
             </h2>
-            <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
-              {languages.find(language => language.code === articleCreationForm.langCode)?.name ??
-                articleCreationForm.langCode}
-              {articleCreationForm.langCode ? ` (${articleCreationForm.langCode})` : ''}
-            </span>
+            {articleCreationForm.langCode &&
+            articleCreationForm.langCode === effectiveSourceLanguageCode ? (
+              <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+                {languages.find(language => language.code === articleCreationForm.langCode)?.name ??
+                  articleCreationForm.langCode}
+              </span>
+            ) : (
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="category-article-lang-select"
+                  className="text-xs font-semibold text-slate-600"
+                >
+                  Article language:
+                </label>
+                <select
+                  id="category-article-lang-select"
+                  className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-50"
+                  value={articleCreationForm.langCode}
+                  onChange={event => {
+                    const newLang = event.target.value;
+                    const existingTranslation = articleEditingTarget?.translations?.find(
+                      item => item.langCode === newLang
+                    );
+                    setArticleCreationForm({
+                      langCode: newLang,
+                      title: existingTranslation?.title ?? '',
+                      body: existingTranslation?.body ?? '',
+                      mediaUrl: existingTranslation?.mediaUrl ?? '',
+                    });
+                    setArticleCreationError('');
+                  }}
+                >
+                  {!articleCreationForm.langCode && (
+                    <option value="">Select language…</option>
+                  )}
+                  {parentArticleLanguages.map(language => {
+                    const isTranslated = articleEditingTarget?.translations?.some(
+                      item => item.langCode === language.code
+                    );
+                    return (
+                      <option value={language.code} key={language.code}>
+                        {language.name}
+                        {articleEditingTarget
+                          ? isTranslated
+                            ? ' — Translated (Edit)'
+                            : ' — Not translated (Add)'
+                          : ''}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )}
           </header>
           <form className="grid gap-4" onSubmit={saveArticleCreation}>
             <FormField
@@ -1916,7 +2111,11 @@ export default function Categories() {
                 type="submit"
                 disabled={busy || !articleCreationForm.langCode}
               >
-                {busy ? 'Saving…' : articleEditingTarget ? 'Save changes' : 'Create draft'}
+                {busy
+                  ? 'Saving…'
+                  : articleEditingTarget?.translations?.some(t => t.langCode === articleCreationForm.langCode)
+                    ? 'Save changes'
+                    : 'Create draft'}
               </button>
             </div>
           </form>
@@ -1962,7 +2161,7 @@ export default function Categories() {
                       const language = languages.find(entry => entry.code === item.langCode);
                       return (
                         <option key={item.langCode} value={item.langCode}>
-                          {language?.name ?? item.langCode} ({item.langCode})
+                          {language?.name ?? item.langCode}
                         </option>
                       );
                     })}
@@ -2000,7 +2199,7 @@ export default function Categories() {
                   </dl>
                 </>
               )}
-              {!selectedViewTranslation && (
+              {Boolean(categoryTranslations.length && !selectedViewTranslation) && (
                 <p className="mb-0 mt-4 rounded-lg bg-slate-50 p-4 text-xs text-slate-500">
                   Select a language with an available translation to view it.
                 </p>
@@ -2160,7 +2359,7 @@ export default function Categories() {
         selectedCategory &&
         !isSpecialActionPage &&
         !selectedCategory.subcategories?.length &&
-        selectedCategory.articleCount > 0 && (
+        ((selectedCategory.articleCount ?? 0) > 0 || managedArticleItems.length > 0) && (
           <section className="rounded-xl border border-indigo-100 bg-white p-3 sm:p-5">
             <div className="mb-3">
               <h2 className="mb-1 mt-0 font-serif text-xl font-medium text-slate-700">Articles</h2>
@@ -2170,11 +2369,11 @@ export default function Categories() {
                 columns={managedArticleColumns}
                 rows={managedArticleItems}
                 loading={articleResource.loading}
-                emptyTitle="No articles found"
-                emptyDescription="This topic has no article content."
+                emptyTitle="No article in this language yet"
+                emptyDescription={`This topic has content in other languages, but no ${languages.find(l => l.code === effectiveSourceLanguageCode)?.name || effectiveSourceLanguageCode} article yet. Click "Add article" above to create it.`}
               />
             )}
-            {!articleResource.loading && !articleResource.error && (
+            {!articleResource.loading && !articleResource.error && managedArticleItems.length > 0 && (
               <Pagination
                 page={articleResource.page}
                 limit={articleResource.limit}
@@ -2292,7 +2491,7 @@ export default function Categories() {
                   >
                     {formLanguages.map(language => (
                       <option value={language.code} key={language.code}>
-                        {language.name} ({language.code}){language.isActive ? '' : ' — inactive'}
+                        {language.name}{language.isActive ? '' : ' — inactive'}
                       </option>
                     ))}
                   </select>
@@ -2596,7 +2795,7 @@ export default function Categories() {
               )
                 ? 'Edit'
                 : 'Add'}{' '}
-              {effectiveTargetLanguageCode.toUpperCase()} article translation
+              {languages.find(language => language.code === effectiveTargetLanguageCode)?.name ?? effectiveTargetLanguageCode} article translation
             </h2>
             <div className="mb-4 rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs text-slate-700">
               <strong className="block">
@@ -2956,31 +3155,98 @@ export default function Categories() {
           </section>
         </div>
       )}
-      {roles.includes('SUPER_ADMIN') && reviewingArticle && (
-        <ContentReviewModal
-          content={reviewingArticle}
-          busy={busy}
+      {roles.includes('SUPER_ADMIN') && viewingArticle && (
+        <ContentTranslationsModal
+          content={viewingArticle}
+          languages={languages}
+          allowedLanguageCodes={[effectiveSourceLanguageCode]}
           error={error}
-          renderTranslationVisibility={translation =>
-            hasUntranslatedAncestor(
-              reviewingArticle.categoryId,
+          renderTranslationStatus={translation => {
+            const isOriginal =
+              translation.langCode ===
+              (viewingArticle.sourceLangCode ?? viewingArticle.translations?.[0]?.langCode);
+            const status = isOriginal
+              ? viewingArticle.status === 'PUBLISHED'
+                ? 'PUBLISHED'
+                : 'UNPUBLISHED'
+              : translation.status;
+            const nextStatus = status === 'PUBLISHED' ? 'UNPUBLISHED' : 'PUBLISHED';
+            return (
+              <button
+                className={`rounded-lg px-3 py-1.5 text-[10px] font-bold text-white hover:opacity-90 disabled:opacity-50 ${nextStatus === 'PUBLISHED' ? 'bg-emerald-700' : 'bg-amber-600'}`}
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  isOriginal
+                    ? updateLeafArticleStatus(viewingArticle, nextStatus)
+                    : changeLeafArticleTranslationStatus(viewingArticle.id, translation)
+                }
+              >
+                {nextStatus === 'PUBLISHED' ? 'Publish' : 'Unpublish'}
+              </button>
+            );
+          }}
+          renderTranslationActions={translation => (
+            <div className="mt-3 flex flex-wrap gap-3 border-t border-slate-100 pt-3">
+              <button
+                className="text-[10px] font-bold text-indigo-700 hover:underline disabled:opacity-40"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setViewingArticle(null);
+                  startArticleEdit(viewingArticle, translation.langCode);
+                }}
+              >
+                Edit translation
+              </button>
+            </div>
+          )}
+          renderTranslationVisibility={translation => {
+            const isHidden = hasUntranslatedAncestor(
+              viewingArticle.categoryId,
               translation.langCode,
               categories,
               true
-            ) ? (
+            );
+            return isHidden ? (
               <p
                 className="mb-0 mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900"
                 role="status"
               >
                 {HIDDEN_TRANSLATION_MESSAGE}
               </p>
-            ) : null
-          }
+            ) : null;
+          }}
+          missingTranslationAction={(() => {
+            const parentCat =
+              categories.find(c => c.id === viewingArticle.categoryId) || selectedCategory;
+            const eligibleLangs = activeLanguages.filter(
+              l =>
+                l.code !== effectiveSourceLanguageCode &&
+                parentCat?.translations?.some(t => t.langCode === l.code) &&
+                !viewingArticle.translations?.some(t => t.langCode === l.code)
+            );
+            if (!eligibleLangs.length) return null;
+            return (
+              <div className="rounded-xl border border-dashed border-indigo-200 p-4">
+                <button
+                  className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setViewingArticle(null);
+                    startArticleCreation();
+                  }}
+                >
+                  Translate
+                </button>
+              </div>
+            );
+          })()}
           onClose={() => {
-            setReviewingArticle(null);
+            setViewingArticle(null);
             setError('');
           }}
-          onStatusChange={updateLeafArticleStatus}
         />
       )}
     </div>

@@ -41,6 +41,8 @@ export default function Dashboard() {
     enabled: canManageContent,
     initialValue: [],
   });
+  const languagesResource = useApiResource('/languages', { initialValue: [] });
+  const languages = Array.isArray(languagesResource.data) ? languagesResource.data : [];
 
   const contentItems = content.data?.items ?? [];
   const pendingQuestions = questions.data?.items ?? [];
@@ -83,13 +85,13 @@ export default function Dashboard() {
         label: 'Language',
         render: item => (
           <span className="text-[10px] font-bold tracking-wide text-slate-600">
-            {item.langCode?.toUpperCase() || '—'}
+            {languages.find(l => l.code === item.langCode)?.name ?? item.langCode ?? '—'}
           </span>
         ),
       },
       { key: 'createdAt', label: 'Received', render: item => formatDate(item.createdAt) },
     ],
-    []
+    [languages]
   );
 
   const metrics = [

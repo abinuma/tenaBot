@@ -1,6 +1,6 @@
 import StatusBadge from './StatusBadge.jsx';
 
-export default function ContentReviewModal({ content, busy = false, error = '', onClose, onStatusChange, renderTranslationVisibility }) {
+export default function ContentReviewModal({ content, languages = [], busy = false, error = '', onClose, onStatusChange, renderTranslationVisibility }) {
   if (!content) return null;
 
   const isPublished = content.status === 'PUBLISHED';
@@ -37,8 +37,8 @@ export default function ContentReviewModal({ content, busy = false, error = '', 
           {translations.map(translation => (
             <article className="rounded-xl border border-slate-200 p-4" key={translation.langCode}>
               <div className="mb-3 flex flex-wrap items-center gap-2">
-                <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-slate-700">
-                  {translation.langCode}
+                <h3 className="m-0 text-xs font-bold text-slate-700">
+                  {languages.find(l => l.code === translation.langCode)?.name ?? translation.langCode}
                 </h3>
                 {translation.langCode === (content.sourceLangCode ?? translations[0]?.langCode) && (
                   <span className="rounded-full bg-brand-50 px-2 py-1 text-[9px] font-bold text-brand-700">Original</span>

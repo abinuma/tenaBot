@@ -44,8 +44,8 @@ function findDatabaseFailure(err) {
       const timedOut = ['P1002', 'P1008', 'P2024'].includes(code);
       return new ServiceUnavailableError(
         timedOut
-          ? 'The database connection timed out. Please try again in a few moments.'
-          : 'The database server is temporarily unavailable. Please try again in a few moments.',
+          ? 'Request timed out. Please try again shortly.'
+          : 'Service temporarily unavailable. Please try again shortly.',
         timedOut ? 'DATABASE_TIMEOUT' : 'DATABASE_UNAVAILABLE'
       );
     }
@@ -64,13 +64,13 @@ function findDatabaseFailure(err) {
   const combinedMessage = messages.join(' ');
   if (/password authentication failed|database authentication failed|SASL.*authentication failed/i.test(combinedMessage)) {
     return new ServiceUnavailableError(
-      'Database authentication failed. Please check the service configuration.',
+      'Service temporarily unavailable. Please try again shortly.',
       'DATABASE_AUTHENTICATION_FAILED'
     );
   }
   if (/received network error or non-101 status code|can't reach database server|cannot reach database server|database connection.*(?:failed|closed|refused|timed out)|websocket.*(?:failed|closed|handshake)/i.test(combinedMessage)) {
     return new ServiceUnavailableError(
-      'The database server is temporarily unavailable. Please try again in a few moments.',
+      'Service temporarily unavailable. Please try again shortly.',
       'DATABASE_UNAVAILABLE'
     );
   }

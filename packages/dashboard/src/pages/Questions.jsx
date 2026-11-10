@@ -46,6 +46,8 @@ export default function Questions() {
   const path = `/questions${status ? `?status=${status}` : ''}`;
   const queue = usePaginatedResource(path, { initialPage: 1, limit: 20 });
   const disclaimerResource = useApiResource('/questions/disclaimer');
+  const languagesResource = useApiResource('/languages');
+  const languages = Array.isArray(languagesResource.data) ? languagesResource.data : [];
   const items = queue.data?.items ?? [];
   const pagination = queue.data?.pagination ?? {};
   const disclaimer = disclaimerResource.data?.disclaimer;
@@ -95,7 +97,7 @@ export default function Questions() {
               {question.body}
             </span>
             <span className="mt-1 block text-[10px] text-slate-400">
-              {question.langCode.toUpperCase()} · {questionAge(question.createdAt)}
+              {(languages.find(l => l.code === question.langCode)?.name ?? question.langCode)} · {questionAge(question.createdAt)}
             </span>
           </>
         ),
@@ -243,7 +245,7 @@ export default function Questions() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">
-                  {selected.langCode.toUpperCase()} · {questionAge(selected.createdAt)}
+                  {(languages.find(l => l.code === selected.langCode)?.name ?? selected.langCode)} · {questionAge(selected.createdAt)}
                 </p>
                 <h2
                   id="question-dialog-title"

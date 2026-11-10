@@ -104,18 +104,18 @@ async function rawRequest(path, { body, headers = {}, token = accessToken, ...op
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch (error) {
-    const message = formatErrorMessage(error, 'Unable to reach the server. Please check your network connection and try again.');
+    const message = formatErrorMessage(error, 'Connection failed. Please check your network.');
     throw new ApiError(message, { details: error });
   }
   return parseResponse(response);
 }
 
 async function renewSession() {
-  if (!refreshToken) throw new ApiError('Your session has expired. Sign in again.', { status: 401, code: 'SESSION_EXPIRED' });
+  if (!refreshToken) throw new ApiError('Session expired. Please sign in again.', { status: 401, code: 'SESSION_EXPIRED' });
   if (!refreshPromise) {
     refreshPromise = rawRequest('/auth/refresh', { method: 'POST', body: { refreshToken }, token: null })
       .then(tokens => {
-        if (!tokens?.accessToken || !tokens?.refreshToken) throw new ApiError('The server returned an invalid session.', { code: 'INVALID_SESSION' });
+        if (!tokens?.accessToken || !tokens?.refreshToken) throw new ApiError('Invalid session. Please sign in again.', { code: 'INVALID_SESSION' });
         persistTokens(tokens);
         return tokens.accessToken;
       })
@@ -142,7 +142,7 @@ export async function apiRequest(path, options = {}) {
 export const authApi = {
   async login({ email, password }) {
     const tokens = await rawRequest('/auth/login', { method: 'POST', body: { email, password }, token: null });
-    if (!tokens?.accessToken || !tokens?.refreshToken) throw new ApiError('The server returned an invalid session.', { code: 'INVALID_SESSION' });
+    if (!tokens?.accessToken || !tokens?.refreshToken) throw new ApiError('Invalid session. Please sign in again.', { code: 'INVALID_SESSION' });
     persistTokens(tokens);
     return tokens;
   },

@@ -15,6 +15,7 @@ export default function ContentTranslationsModal({
   renderTranslationActions,
   renderTranslationVisibility,
   missingTranslationAction,
+  error = '',
   onClose,
 }) {
   if (!content) return null;
@@ -28,7 +29,12 @@ export default function ContentTranslationsModal({
       if (right.langCode === sourceLanguageCode) return 1;
       return left.langCode.localeCompare(right.langCode);
     });
-  const sourceTranslation = translations.find(item => item.langCode === sourceLanguageCode);
+  const sourceTranslation =
+    (allowedLanguageCodes?.length === 1
+      ? translations.find(item => item.langCode === allowedLanguageCodes[0])
+      : null) ??
+    translations.find(item => item.langCode === sourceLanguageCode) ??
+    translations[0];
 
   return (
     <div
@@ -72,7 +78,7 @@ export default function ContentTranslationsModal({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="m-0 text-xs font-bold text-slate-700">
-                      {language?.name ?? translation.langCode} ({translation.langCode})
+                      {language?.name ?? translation.langCode}
                     </h3>
                     {isOriginal && <span className="rounded-full bg-brand-50 px-2 py-1 text-[9px] font-bold text-brand-700">Original</span>}
                   </div>
@@ -100,6 +106,7 @@ export default function ContentTranslationsModal({
           })}
           {!visibleTranslations.length && <p className="m-0 text-xs text-slate-500">No translations are available to display.</p>}
           {missingTranslationAction}
+          {error && <p className="mb-0 mt-4 text-xs text-rose-700" role="alert">{error}</p>}
         </div>
       </section>
     </div>

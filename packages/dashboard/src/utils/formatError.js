@@ -36,31 +36,31 @@ const TECHNICAL_PATTERNS = [
 ];
 
 const CODE_FRIENDLY_MESSAGES = {
-  DATABASE_UNAVAILABLE: 'The system is temporarily unable to reach the database. Please try again in a few moments.',
-  DATABASE_AUTHENTICATION_FAILED: 'The service is temporarily unavailable due to a configuration issue. Please contact support.',
-  DATABASE_TIMEOUT: 'The operation timed out while communicating with the database. Please try again.',
-  DATABASE_ERROR: 'A temporary service problem occurred. Please try again shortly.',
-  INTERNAL_ERROR: 'A temporary service problem occurred. Please try again shortly.',
-  SERVICE_UNAVAILABLE: 'The service is temporarily unavailable. Please try again in a few moments.',
-  RATE_LIMIT_EXCEEDED: 'Too many requests. Please wait a moment and try again.',
-  NETWORK_CONNECTION_ERROR: 'Unable to reach the server. Please check your network connection and try again.',
-  NETWORK_TIMEOUT: 'The connection timed out. Please try again.',
-  NETWORK_DNS_ERROR: 'Unable to resolve the server address. Please check your network connection.',
-  AUTHENTICATION_ERROR: 'Your session has expired. Please sign in again.',
-  SESSION_EXPIRED: 'Your session has expired. Please sign in again.',
-  INVALID_SESSION: 'Your session is invalid. Please sign in again.',
-  AUTHORIZATION_ERROR: 'You do not have permission to perform this action.',
+  DATABASE_UNAVAILABLE: 'Service temporarily unavailable. Please try again shortly.',
+  DATABASE_AUTHENTICATION_FAILED: 'Service temporarily unavailable. Please try again shortly.',
+  DATABASE_TIMEOUT: 'Request timed out. Please try again.',
+  DATABASE_ERROR: 'Service temporarily unavailable. Please try again.',
+  INTERNAL_ERROR: 'A temporary problem occurred. Please try again.',
+  SERVICE_UNAVAILABLE: 'Service temporarily unavailable. Please try again.',
+  RATE_LIMIT_EXCEEDED: 'Too many requests. Please wait a moment.',
+  NETWORK_CONNECTION_ERROR: 'Connection failed. Please check your network.',
+  NETWORK_TIMEOUT: 'Connection timed out. Please try again.',
+  NETWORK_DNS_ERROR: 'Connection failed. Please check your network.',
+  AUTHENTICATION_ERROR: 'Session expired. Please sign in again.',
+  SESSION_EXPIRED: 'Session expired. Please sign in again.',
+  INVALID_SESSION: 'Invalid session. Please sign in again.',
+  AUTHORIZATION_ERROR: 'You do not have permission for this action.',
 };
 
 const STATUS_FRIENDLY_MESSAGES = {
-  401: 'Your session has expired. Please sign in again.',
-  403: 'You do not have permission to perform this action.',
-  404: 'The requested resource was not found.',
-  429: 'Too many requests. Please wait a moment and try again.',
-  500: 'A temporary service problem occurred. Please try again shortly.',
-  502: 'The server is temporarily unavailable. Please try again shortly.',
-  503: 'The service is temporarily unavailable. Please try again in a few moments.',
-  504: 'The request took longer than expected. Please try again.',
+  401: 'Session expired. Please sign in again.',
+  403: 'You do not have permission for this action.',
+  404: 'Requested item not found.',
+  429: 'Too many requests. Please wait a moment.',
+  500: 'A temporary problem occurred. Please try again.',
+  502: 'Service temporarily unavailable. Please try again.',
+  503: 'Service temporarily unavailable. Please try again.',
+  504: 'Request timed out. Please try again.',
 };
 
 export function isTechnicalMessage(text) {
@@ -68,7 +68,7 @@ export function isTechnicalMessage(text) {
   return TECHNICAL_PATTERNS.some(pattern => pattern.test(text));
 }
 
-export function formatErrorMessage(error, fallback = 'An unexpected error occurred. Please try again.') {
+export function formatErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
   if (!error) return '';
 
   const rawMessage = typeof error === 'string'
@@ -98,15 +98,15 @@ export function formatErrorMessage(error, fallback = 'An unexpected error occurr
   if (rawMessage) {
     if (isTechnicalMessage(rawMessage)) {
       if (/database|DATABASE_URL|prisma|postgres|mysql|mongodb|neon/i.test(rawMessage)) {
-        return 'The service is temporarily unavailable. Please try again in a few moments.';
+        return 'Service temporarily unavailable. Please try again.';
       }
       if (/network|fetch|connection|offline|econnrefused|enotfound/i.test(rawMessage)) {
-        return 'Unable to reach the server. Please check your network connection and try again.';
+        return 'Connection failed. Please check your network.';
       }
       if (/timeout|etimedout/i.test(rawMessage)) {
-        return 'The request took longer than expected. Please try again.';
+        return 'Request timed out. Please try again.';
       }
-      return 'A temporary service problem occurred. Please try again shortly.';
+      return 'A temporary problem occurred. Please try again.';
     }
     return rawMessage;
   }
