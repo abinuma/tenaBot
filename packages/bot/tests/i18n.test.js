@@ -17,7 +17,6 @@ const PRE_REFACTOR_ENGLISH = {
   'buttons.language': '🌐 Language / ቋንቋ',
   'buttons.learn': '📚 Learn',
   'buttons.question': '❓ Ask a Question',
-  'buttons.assistance': '🆘 Request Help',
   'buttons.profile': '👤 Update Profile',
   'buttons.back': '⬅ Back',
   'buttons.home': '🏠 Main Menu',
@@ -51,7 +50,6 @@ const PRE_REFACTOR_ENGLISH = {
   'menu.learn': '{label} — browse health topics',
   'menu.language': '{label} — change your language',
   'menu.question': '{label} — send a health question',
-  'menu.assistance': '{label} — get help and emergency guidance',
   'menu.profile': '{label} — update optional profile details',
   'question.privateChatOnly': 'Please send your question in a private chat with TenaLink.',
   'question.prompt': 'Please type your question. Telegram allows up to 4,096 characters per message.',
@@ -60,9 +58,6 @@ const PRE_REFACTOR_ENGLISH = {
   'question.submitted': "Your question has been submitted. We'll respond as soon as we can. 🙏",
   'question.cancelled': 'Question submission cancelled.',
   'question.requestCancelled': 'The current request has been cancelled.',
-  'assistance.title': '🆘 Help and urgent health concerns',
-  'assistance.nonUrgent':
-    'For non-urgent health questions, use “{question}” to contact the TenaLink support team.',
   'profile.privateChatOnly': 'Please update your profile in a private chat with TenaLink.',
   'profile.prompt':
     'Updating your profile is optional. You may enter your gender, or skip this field. Use /cancel at any time.',
@@ -101,16 +96,9 @@ describe('i18n: English regression', () => {
         '📚 Learn — browse health topics',
         '🌐 Language / ቋንቋ — change your language',
         '❓ Ask a Question — send a health question',
-        '🆘 Request Help — get help and emergency guidance',
         '👤 Update Profile — update optional profile details',
       ].join('\n')
     );
-  });
-
-  it('composes the assistance message with the question button label inlined', () => {
-    expect(
-      t('en', 'assistance.nonUrgent', { question: t('en', 'buttons.question') })
-    ).toBe('For non-urgent health questions, use “❓ Ask a Question” to contact the TenaLink support team.');
   });
 
   it('composes the invalid profile field message with the Skip label inlined', () => {
@@ -205,7 +193,6 @@ describe('i18n: locale completeness', () => {
       'buttons.language',
       'buttons.learn',
       'buttons.question',
-      'buttons.assistance',
       'buttons.profile',
       'start.welcome',
       'language.prompt',
@@ -245,7 +232,6 @@ describe('i18n: switching language changes the rendered screen', () => {
         '📚 ተማር — የጤና ይዘቶችን ይመልከቱ',
         '🌐 ቋንቋ — ቋንቋዎን ይቀይሩ',
         '❓ ጥያቄ ይጠይቁ — የጤና ጥያቄ ይላኩ',
-        '🆘 እገዳ ይጠይቁ — እገዳና የአደጋ መምሪያ ያግኙ',
         '👤 መገለጫ ያሻሽሉ — አማራጭ የመገለጫ መረጃ ያሻሽሉ',
       ].join('\n')
     );
@@ -253,7 +239,7 @@ describe('i18n: switching language changes the rendered screen', () => {
 });
 
 describe('i18n: buttonPattern', () => {
-  it.each(['buttons.language', 'buttons.learn', 'buttons.question', 'buttons.assistance', 'buttons.profile'])(
+  it.each(['buttons.language', 'buttons.learn', 'buttons.question', 'buttons.profile'])(
     'matches the %s label in every shipped language',
     key => {
       const pattern = buttonPattern(key);

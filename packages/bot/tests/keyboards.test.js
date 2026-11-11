@@ -162,12 +162,12 @@ describe('keyboards: persistent reply keyboard', () => {
 
     expect(english).toEqual([
       ['🌐 Language / ቋንቋ', '📚 Learn'],
-      ['❓ Ask a Question', '🆘 Request Help'],
+      ['❓ Ask a Question'],
       ['👤 Update Profile'],
     ]);
     expect(amharic).toEqual([
       ['🌐 ቋንቋ', '📚 ተማር'],
-      ['❓ ጥያቄ ይጠይቁ', '🆘 እገዳ ይጠይቁ'],
+      ['❓ ጥያቄ ይጠይቁ'],
       ['👤 መገለጫ ያሻሽሉ'],
     ]);
   });
@@ -181,7 +181,6 @@ describe('keyboards: persistent reply keyboard', () => {
       buttonPattern('buttons.language'),
       buttonPattern('buttons.learn'),
       buttonPattern('buttons.question'),
-      buttonPattern('buttons.assistance'),
       buttonPattern('buttons.profile'),
     ];
 

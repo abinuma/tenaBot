@@ -104,7 +104,6 @@ export function formatMainMenuMessage(langCode) {
     line('learn'),
     line('language'),
     line('question'),
-    line('assistance'),
     line('profile'),
   ].join('\n');
 }

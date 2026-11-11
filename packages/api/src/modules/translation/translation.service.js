@@ -82,7 +82,7 @@ export class TranslationService {
     }
 
     const status = transition.nextStatus ?? requestedStatus;
-    const updated = await translationRepository.update(translation.id, { status });
+    const updated = await translationRepository.updateStatus(translation.id, status);
     await auditService.log(
       staff.id,
       'TRANSLATION_STATUS_CHANGED',

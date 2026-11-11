@@ -10,7 +10,7 @@ import config from '../config.js';
 export function buildPersistentKeyboard(langCode) {
   const rows = [
     [t(langCode, 'buttons.language'), t(langCode, 'buttons.learn')],
-    [t(langCode, 'buttons.question'), t(langCode, 'buttons.assistance')],
+    [t(langCode, 'buttons.question')],
     [t(langCode, 'buttons.getApp')],
     [t(langCode, 'buttons.profile')],
   ];

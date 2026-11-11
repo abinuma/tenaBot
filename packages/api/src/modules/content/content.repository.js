@@ -39,12 +39,8 @@ export class ContentRepository {
     const where = {
       ...(categoryIds?.length ? { categoryId: { in: categoryIds } } : { categoryId }),
       ...(contentType ? { contentType } : {}),
+      status: 'PUBLISHED',
       translations: { some: { langCode, status: 'PUBLISHED' } },
-      OR: [
-        { sourceLangCode: langCode, status: 'PUBLISHED' },
-        { sourceLangCode: { not: langCode } },
-        { sourceLangCode: null },
-      ],
     };
     return db.$transaction([
       db.content.findMany({
@@ -189,12 +185,10 @@ export class ContentRepository {
   async updateStatus(id, data) {
     return db.$transaction(async transaction => {
       const content = await transaction.content.update({ where: { id }, data });
-      if (content.sourceLangCode) {
-        await transaction.contentTranslation.updateMany({
-          where: { contentId: id, langCode: content.sourceLangCode },
-          data: { status: content.status === 'PUBLISHED' ? 'PUBLISHED' : 'UNPUBLISHED' },
-        });
-      }
+      await transaction.contentTranslation.updateMany({
+        where: { contentId: id },
+        data: { status: content.status === 'PUBLISHED' ? 'PUBLISHED' : 'UNPUBLISHED' },
+      });
       return transaction.content.findUnique({ where: { id }, select: CONTENT_SELECTION });
     });
   }

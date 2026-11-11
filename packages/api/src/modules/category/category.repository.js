@@ -1,4 +1,5 @@
 import db from '../../config/database.js';
+import { Prisma } from '../../generated/prisma/index.js';
 
 const TRANSLATION_SELECTION = Object.freeze({
   id: true,
@@ -6,6 +7,8 @@ const TRANSLATION_SELECTION = Object.freeze({
   name: true,
   heading: true,
   submissionConfirmation: true,
+  sortOrder: true,
+  topicNumber: true,
   createdAt: true,
   updatedAt: true,
 });
@@ -39,7 +42,7 @@ function exposeArticleCount(category) {
 
 export class CategoryRepository {
   async findActiveLocalized(langCode) {
-    return db.category.findMany({
+    const categories = await db.category.findMany({
       where: { isActive: true, translations: { some: { langCode } } },
       select: {
         id: true,
@@ -54,11 +57,17 @@ export class CategoryRepository {
         targetReligions: true,
         translations: {
           where: { langCode },
-          select: { name: true, heading: true, submissionConfirmation: true },
+          select: { name: true, heading: true, submissionConfirmation: true, sortOrder: true },
         },
       },
-      orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }, { id: 'asc' }],
     });
+    return categories.sort(
+      (a, b) =>
+        ((a.translations[0]?.sortOrder ?? a.sortOrder ?? 0) -
+          (b.translations[0]?.sortOrder ?? b.sortOrder ?? 0)) ||
+        a.slug.localeCompare(b.slug) ||
+        a.id.localeCompare(b.id)
+    );
   }
 
   async findMany() {
@@ -74,16 +83,36 @@ export class CategoryRepository {
   }
 
   async create(data) {
-    const currentOrder = await db.category.aggregate({
-      where: { parentCategoryId: data.parentCategoryId ?? null },
-      _max: { sortOrder: true },
+    const langCode = data.translations?.[0]?.langCode;
+    const isRoot = !data.parentCategoryId;
+    const isSingleGender = data.targetGenders?.length === 1;
+    const gender = isSingleGender ? data.targetGenders[0] : null;
+
+    const currentOrder = await db.categoryTranslation.aggregate({
+      where: {
+        category: isRoot
+          ? {
+              parentCategoryId: null,
+              ...(gender ? { targetGenders: { has: gender } } : {}),
+            }
+          : { parentCategoryId: data.parentCategoryId },
+        ...(langCode ? { langCode } : {}),
+      },
+      _max: { sortOrder: true, topicNumber: true },
     });
+    const nextOrder = (currentOrder._max.sortOrder ?? -1) + 1;
+    const nextTopicNumber = (currentOrder._max.topicNumber ?? 0) + 1;
+    const translationsWithOrder = (data.translations ?? []).map(t => ({
+      ...t,
+      sortOrder: t.sortOrder ?? nextOrder,
+      topicNumber: t.topicNumber ?? nextTopicNumber,
+    }));
     return db.category.create({
       data: {
         slug: data.slug,
         parentCategoryId: data.parentCategoryId ?? null,
-        sourceLangCode: data.translations[0]?.langCode ?? null,
-        sortOrder: (currentOrder._max.sortOrder ?? -1) + 1,
+        sourceLangCode: langCode ?? null,
+        sortOrder: nextOrder,
         isActive: data.isActive,
         showAppDownload: data.showAppDownload,
         showQuestionSubmission: data.showQuestionSubmission,
@@ -91,7 +120,7 @@ export class CategoryRepository {
         targetAgeGroups: data.targetAgeGroups,
         targetGenders: data.targetGenders,
         targetReligions: data.targetReligions,
-        translations: { create: data.translations },
+        translations: { create: translationsWithOrder },
       },
       select: CATEGORY_SELECTION,
     });
@@ -112,30 +141,154 @@ export class CategoryRepository {
     return db.category.update({ where: { id }, data: updateData, select: CATEGORY_SELECTION });
   }
 
-  async reorderSiblings(parentCategoryId, categoryIds) {
+  async reorderSiblings(parentCategoryId, categoryIds, langCode) {
+    if (!categoryIds.length) return true;
     return db.$transaction(async transaction => {
-      const siblings = await transaction.category.findMany({
-        where: { parentCategoryId },
+      const matching = await transaction.category.findMany({
+        where: { parentCategoryId, id: { in: categoryIds } },
         select: { id: true },
       });
-      const siblingIds = new Set(siblings.map(category => category.id));
-      if (siblingIds.size !== categoryIds.length || categoryIds.some(id => !siblingIds.has(id))) {
+      if (matching.length !== categoryIds.length) {
         return false;
       }
-      for (const [sortOrder, id] of categoryIds.entries()) {
-        await transaction.category.update({ where: { id }, data: { sortOrder } });
+      const cases = categoryIds.map((id, index) => Prisma.sql`WHEN ${id} THEN ${index}::integer`);
+      const topicCases = categoryIds.map((id, index) => Prisma.sql`WHEN ${id} THEN ${(index + 1)}::integer`);
+      if (langCode) {
+        await transaction.$executeRaw`
+          UPDATE "CategoryTranslation"
+          SET "sortOrder" = CASE "categoryId"
+            ${Prisma.join(cases, ' ')}
+          END,
+          "topicNumber" = CASE "categoryId"
+            ${Prisma.join(topicCases, ' ')}
+          END
+          WHERE "langCode" = ${langCode} AND "categoryId" IN (${Prisma.join(categoryIds)})
+        `;
+        await transaction.$executeRaw`
+          UPDATE "Category"
+          SET "sortOrder" = CASE "id"
+            ${Prisma.join(cases, ' ')}
+          END
+          WHERE "id" IN (${Prisma.join(categoryIds)})
+            AND ("sourceLangCode" IS NULL OR "sourceLangCode" = ${langCode})
+        `;
+      } else {
+        await transaction.$executeRaw`
+          UPDATE "Category"
+          SET "sortOrder" = CASE "id"
+            ${Prisma.join(cases, ' ')}
+          END
+          WHERE "id" IN (${Prisma.join(categoryIds)})
+        `;
       }
       return true;
-    });
+    }, { timeout: 30000, maxWait: 15000 });
   }
 
   async delete(id) {
-    return db.category.delete({ where: { id }, select: { id: true, slug: true } });
+    return db.$transaction(async transaction => {
+      const category = await transaction.category.findUnique({
+        where: { id },
+        select: { id: true, parentCategoryId: true, targetGenders: true },
+      });
+      if (!category) return null;
+
+      const allCategories = await transaction.category.findMany({
+        select: { id: true, parentCategoryId: true },
+      });
+      const getDescendantIds = parentId => {
+        const directChildren = allCategories.filter(c => c.parentCategoryId === parentId);
+        const descendants = [];
+        for (const child of directChildren) {
+          descendants.push(...getDescendantIds(child.id));
+          descendants.push(child.id);
+        }
+        return descendants;
+      };
+
+      const descendantIds = getDescendantIds(id);
+      for (const childId of descendantIds) {
+        await transaction.category.delete({ where: { id: childId } });
+      }
+
+      const deleted = await transaction.category.delete({
+        where: { id },
+        select: { id: true, slug: true },
+      });
+
+      const remainingSiblings = await transaction.category.findMany({
+        where: {
+          parentCategoryId: category.parentCategoryId,
+          ...(!category.parentCategoryId && category.targetGenders?.length === 1
+            ? { targetGenders: { has: category.targetGenders[0] } }
+            : {}),
+        },
+        orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }, { id: 'asc' }],
+        select: { id: true },
+      });
+
+      if (remainingSiblings.length > 0) {
+        const cases = remainingSiblings.map((c, index) => Prisma.sql`WHEN ${c.id} THEN ${index}::integer`);
+        const topicCases = remainingSiblings.map((c, index) => Prisma.sql`WHEN ${c.id} THEN ${(index + 1)}::integer`);
+        const siblingIds = remainingSiblings.map(c => c.id);
+
+        await transaction.$executeRaw`
+          UPDATE "Category"
+          SET "sortOrder" = CASE "id"
+            ${Prisma.join(cases, ' ')}
+          END
+          WHERE "id" IN (${Prisma.join(siblingIds)})
+        `;
+
+        await transaction.$executeRaw`
+          UPDATE "CategoryTranslation"
+          SET "sortOrder" = CASE "categoryId"
+            ${Prisma.join(cases, ' ')}
+          END,
+          "topicNumber" = CASE "categoryId"
+            ${Prisma.join(topicCases, ' ')}
+          END
+          WHERE "categoryId" IN (${Prisma.join(siblingIds)})
+        `;
+      }
+
+      return deleted;
+    }, { timeout: 30000, maxWait: 15000 });
   }
 
   async createTranslation(categoryId, data) {
+    const category = await db.category.findUnique({
+      where: { id: categoryId },
+      select: {
+        parentCategoryId: true,
+        targetGenders: true,
+        translations: { select: { topicNumber: true } },
+      },
+    });
+    const isRoot = !category?.parentCategoryId;
+    const isSingleGender = category?.targetGenders?.length === 1;
+    const gender = isSingleGender ? category.targetGenders[0] : null;
+
+    const currentOrder = await db.categoryTranslation.aggregate({
+      where: {
+        category: isRoot
+          ? { parentCategoryId: null, ...(gender ? { targetGenders: { has: gender } } : {}) }
+          : { parentCategoryId: category?.parentCategoryId },
+        langCode: data.langCode,
+      },
+      _max: { sortOrder: true, topicNumber: true },
+    });
+    const nextSortOrder = (currentOrder._max.sortOrder ?? -1) + 1;
+    const existingTopicNumber = category?.translations?.find(t => t.topicNumber > 0)?.topicNumber;
+    const nextTopicNumber = existingTopicNumber ?? ((currentOrder._max.topicNumber ?? 0) + 1);
+
     return db.categoryTranslation.create({
-      data: { categoryId, ...data },
+      data: {
+        categoryId,
+        ...data,
+        sortOrder: data.sortOrder ?? nextSortOrder,
+        topicNumber: data.topicNumber ?? nextTopicNumber,
+      },
       select: TRANSLATION_SELECTION,
     });
   }

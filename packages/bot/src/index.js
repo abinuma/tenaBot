@@ -7,7 +7,6 @@ import registerStartHandler from './handlers/start.js';
 import { registerLanguageHandlers, showLanguageMenu } from './handlers/language.js';
 import { registerContentHandlers } from './handlers/content.js';
 import { registerQuestionHandlers } from './handlers/question.js';
-import { registerAssistanceHandlers } from './handlers/assistance.js';
 import { registerAppDownloadHandler } from './handlers/appDownload.js';
 import { registerDevResetHandler, registerProfileHandlers, startProfileSetup } from './handlers/profile.js';
 import { createLogger } from './utils/logger.js';
@@ -26,7 +25,6 @@ registerStartHandler(bot, { showLanguageMenu });
 registerLanguageHandlers(bot, { onboardingLanguageSelected: continueFirstTimeSetup });
 registerContentHandlers(bot);
 registerQuestionHandlers(bot, { healthDisclaimer: config.healthDisclaimer });
-registerAssistanceHandlers(bot);
 registerAppDownloadHandler(bot);
 
 bot.catch(friendlyErrorHandler);

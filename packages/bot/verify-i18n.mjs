@@ -40,7 +40,6 @@ const { registerStartHandler } = await import('./src/handlers/start.js');
 const { registerLanguageHandlers, showLanguageMenu } = await import('./src/handlers/language.js');
 const { registerContentHandlers } = await import('./src/handlers/content.js');
 const { registerQuestionHandlers } = await import('./src/handlers/question.js');
-const { registerAssistanceHandlers } = await import('./src/handlers/assistance.js');
 const { registerProfileHandlers } = await import('./src/handlers/profile.js');
 const { default: userContext } = await import('./src/middleware/userContext.js');
 const { default: config } = await import('./src/config.js');
@@ -66,7 +65,6 @@ registerStartHandler(bot, { showLanguageMenu });
 registerLanguageHandlers(bot);
 registerContentHandlers(bot);
 registerQuestionHandlers(bot, { healthDisclaimer: config.healthDisclaimer });
-registerAssistanceHandlers(bot);
 registerProfileHandlers(bot);
 
 let updateId = 0;
@@ -147,7 +145,7 @@ let replies = await sendText('/start');
 console.log(JSON.stringify(replies, null, 2));
 const welcome = replies[0];
 check('welcome caption is the original English text', welcome.text === 'Welcome to TenaLink, your Health Education Bot. Please choose your language.', welcome);
-check('reply keyboard is the original English layout', JSON.stringify(welcome.buttons) === JSON.stringify([['🌐 Language / ቋንቋ', '📚 Learn'], ['❓ Ask a Question', '🆘 Request Help'], ['👤 Update Profile']]), welcome.buttons);
+check('reply keyboard is the original English layout', JSON.stringify(welcome.buttons) === JSON.stringify([['🌐 Language / ቋንቋ', '📚 Learn'], ['❓ Ask a Question'], ['👤 Update Profile']]), welcome.buttons);
 check('language prompt is the original bilingual text', replies[1].text === 'Please select your language:\nእባክዎ ቋንቋዎን ይምረጡ፡', replies[1]);
 
 console.log('\n=== 2. English Learn button ===');
@@ -158,15 +156,12 @@ check('topic list prompt is English', replies[0].text.includes('Choose a topic t
 check('topic names come from the database', replies[0].buttons[0][0] === 'Nutrition', replies[0].buttons);
 check('home button is English', replies[0].buttons[2][0] === '🏠 Main Menu', replies[0].buttons);
 
-console.log('\n=== 3. English question / assistance / main menu ===');
+console.log('\n=== 3. English question / main menu ===');
 replies = await sendText('❓ Ask a Question');
 check('disclaimer is shown and the accept button is English', replies[0].text === DISCLAIMER && JSON.stringify(replies[0].buttons) === JSON.stringify([['I understand — continue'], ['Cancel']]), replies[0]);
 
-replies = await sendText('🆘 Request Help');
-check('assistance message is the original English text', replies[0].text === ['🆘 Help and urgent health concerns', '', DISCLAIMER, '', 'For non-urgent health questions, use “❓ Ask a Question” to contact the TenaLink support team.'].join('\n'), replies[0].text);
-
 replies = await pressButton('main_menu');
-check('main menu is the original English text', replies[0].text === ['Welcome to TenaLink 👋', '', '📚 Learn — browse health topics', '🌐 Language / ቋንቋ — change your language', '❓ Ask a Question — send a health question', '🆘 Request Help — get help and emergency guidance', '👤 Update Profile — update optional profile details'].join('\n'), replies[0].text);
+check('main menu is the original English text', replies[0].text === ['Welcome to TenaLink 👋', '', '📚 Learn — browse health topics', '🌐 Language / ቋንቋ — change your language', '❓ Ask a Question — send a health question', '👤 Update Profile — update optional profile details'].join('\n'), replies[0].text);
 check('main menu reply keyboard is English', replies[0].buttons[0][0] === '🌐 Language / ቋንቋ', replies[0].buttons);
 
 console.log('\n=== 4. Switch to Amharic (set_lang_am) ===');
@@ -175,7 +170,7 @@ replies = switched.replies;
 console.log(JSON.stringify({ toasts: switched.toasts, replies }, null, 2));
 check('toast confirms in Amharic', switched.toasts[0] === 'ቋንቋው ተቀርሯል፦ Amharic', switched.toasts);
 check('confirmation is in Amharic', replies[0].text === 'ቋንቋው ተቀይሯል፦ Amharic።\n\nወደ ቴናሊንክ የጤና ትምህርት ቦት ቦታ እንኳን ያስገቡ።', replies[0]);
-check('reply keyboard is now Amharic', JSON.stringify(replies[0].buttons) === JSON.stringify([['🌐 ቋንቋ', '📚 ተማር'], ['❓ ጥያቄ ይጠይቁ', '🆘 እገዳ ይጠይቁ'], ['👤 መገለጫ ያሻሽሉ']]), replies[0].buttons);
+check('reply keyboard is now Amharic', JSON.stringify(replies[0].buttons) === JSON.stringify([['🌐 ቋንቋ', '📚 ተማር'], ['❓ ጥያቄ ይጠይቁ'], ['👤 መገለጫ ያሻሽሉ']]), replies[0].buttons);
 
 console.log('\n=== 5. Amharic Learn button resolves and renders Amharic ===');
 replies = await sendText('📚 ተማር');
@@ -189,9 +184,6 @@ console.log('\n=== 6. Amharic main menu and buttons ===');
 replies = await pressButton('main_menu');
 check('main menu is Amharic', replies[0].text.startsWith('ወደ ቴናሊንክ በደህና መጡ 👋'), replies[0].text);
 check('main menu lists Amharic labels', replies[0].text.includes('📚 ተማር — የጤና ይዘቶችን ይመልከቱ'), replies[0].text);
-
-replies = await sendText('🆘 እገዳ ይጠይቁ');
-check('assistance is Amharic', replies[0].text === ['🆘 እገዳና የአስቸኳር የጤና ጉዳኖች', '', DISCLAIMER, '', 'በአድራምነት የማይሆኑ የጤና ጥያቄዎችን ለመጠየቅ የቴናሊንክ ድጋፍ ቡድንን በ“❓ ጥያቄ ይጠይቁ” ያግኙ።'].join('\n'), replies[0].text);
 
 replies = await sendText('❓ ጥያቄ ይጠይቁ');
 check('question accept/skip buttons are Amharic', JSON.stringify(replies[0].buttons) === JSON.stringify([['ተረጋግጠሃለሁ — ቀጥል'], ['ሰርዝ']]), replies[0]);

@@ -851,14 +851,7 @@ export default function Content() {
               : undefined
           }
           renderTranslationStatus={translation => {
-            const isOriginal =
-              translation.langCode ===
-              (viewingContent.sourceLangCode ?? viewingContent.translations?.[0]?.langCode);
-            const status = isOriginal
-              ? viewingContent.status === 'PUBLISHED'
-                ? 'PUBLISHED'
-                : 'UNPUBLISHED'
-              : translation.status;
+            const status = translation.status;
             if (!roles.includes('SUPER_ADMIN')) return <StatusBadge status={status} />;
             const nextStatus = status === 'PUBLISHED' ? 'UNPUBLISHED' : 'PUBLISHED';
             return (
@@ -866,11 +859,7 @@ export default function Content() {
                 className={`rounded-lg px-3 py-1.5 text-[10px] font-bold text-white hover:opacity-90 disabled:opacity-50 ${nextStatus === 'PUBLISHED' ? 'bg-emerald-700' : 'bg-amber-600'}`}
                 type="button"
                 disabled={busy}
-                onClick={() =>
-                  isOriginal
-                    ? changeStatus(viewingContent, nextStatus)
-                    : changeTranslationStatus(viewingContent.id, translation)
-                }
+                onClick={() => changeTranslationStatus(viewingContent.id, translation)}
               >
                 {nextStatus === 'PUBLISHED' ? 'Publish' : 'Unpublish'}
               </button>

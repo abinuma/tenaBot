@@ -97,6 +97,7 @@ export const reorderCategoriesSchema = z.object({
     .refine(values => new Set(values).size === values.length, {
       message: 'Category IDs must be unique.',
     }),
+  langCode: languageCode.optional(),
 }).strict();
 
 export const createTranslationSchema = translation;

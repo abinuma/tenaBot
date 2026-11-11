@@ -72,7 +72,6 @@ export default function ContentTranslationsModal({
         <div className="grid gap-3">
           {visibleTranslations.map(translation => {
             const language = languages.find(item => item.code === translation.langCode);
-            const isOriginal = translation.langCode === sourceLanguageCode;
             return (
               <article className="rounded-xl border border-slate-200 p-4" key={translation.langCode}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -80,7 +79,6 @@ export default function ContentTranslationsModal({
                     <h3 className="m-0 text-xs font-bold text-slate-700">
                       {language?.name ?? translation.langCode}
                     </h3>
-                    {isOriginal && <span className="rounded-full bg-brand-50 px-2 py-1 text-[9px] font-bold text-brand-700">Original</span>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {renderTranslationStatus?.(translation) ?? <StatusBadge status={translation.status} />}

@@ -216,6 +216,8 @@ model CategoryTranslation {
   heading     String?
   description String?
   submissionConfirmation String?
+  sortOrder   Int      @default(0)
+  topicNumber Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

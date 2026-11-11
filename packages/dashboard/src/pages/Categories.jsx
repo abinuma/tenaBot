@@ -96,10 +96,23 @@ function categoryLabel(category, langCode) {
   );
 }
 
-function categoryIdentifiers(categories) {
-  const ordered = [...categories].sort(
+function getCategorySortOrder(category, langCode) {
+  const translation = category?.translations?.find(item => item.langCode === langCode);
+  return translation?.sortOrder ?? category?.sortOrder ?? 0;
+}
+
+function getCategoryTopicNumber(category, langCode) {
+  const translation = category?.translations?.find(item => item.langCode === langCode);
+  return translation?.topicNumber ?? category?.topicNumber ?? 0;
+}
+
+function categoryIdentifiers(categories, langCode) {
+  const source = langCode
+    ? categories.filter(c => c.translations?.some(t => t.langCode === langCode))
+    : categories;
+  const ordered = [...source].sort(
     (first, second) =>
-      (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
+      getCategorySortOrder(first, langCode) - getCategorySortOrder(second, langCode) ||
       first.slug.localeCompare(second.slug) ||
       first.id.localeCompare(second.id)
   );
@@ -112,7 +125,7 @@ function categoryIdentifiers(categories) {
   }
 
   const identifiers = new Map();
-  const rootNumbers = new Map();
+  const rootCounters = new Map();
   const visited = new Set();
   const assignChildren = parent => {
     const siblings = childrenByParent.get(parent.id) ?? [];
@@ -128,8 +141,8 @@ function categoryIdentifiers(categories) {
     const gender = root.targetGenders?.length === 1 ? root.targetGenders[0] : null;
     const prefix = gender === 'female' ? 'F' : gender === 'male' ? 'M' : '';
     const group = prefix || 'generic';
-    const number = (rootNumbers.get(group) ?? 0) + 1;
-    rootNumbers.set(group, number);
+    const number = (rootCounters.get(group) ?? 0) + 1;
+    rootCounters.set(group, number);
     identifiers.set(root.id, `${prefix}${number}`);
     visited.add(root.id);
     assignChildren(root);
@@ -169,7 +182,6 @@ export default function Categories() {
   const translatorLanguages = staff?.translatorLanguages ?? [];
   const resource = useApiResource('/categories/admin', { initialValue: [] });
   const categories = Array.isArray(resource.data) ? resource.data : [];
-  const categoryIds = categoryIdentifiers(categories);
   const selectedCategory = categoryId
     ? categories.find(category => category.id === categoryId)
     : null;
@@ -248,6 +260,7 @@ export default function Categories() {
   )
     ? sourceLanguageCode
     : (activeLanguages[0]?.code ?? '');
+  const categoryIds = categoryIdentifiers(categories, effectiveSourceLanguageCode);
 
   const isSpecialActionPage = isAppDownloadPage || isQuestionSubmissionPage;
   const selectedTrail = categoryTrail(selectedCategory, categories);
@@ -260,10 +273,18 @@ export default function Categories() {
             if (sexFilter === 'all') return true;
             return !category.targetGenders?.length || category.targetGenders.includes(sexFilter);
           })
-  ).filter(category => {
-    if (!effectiveSourceLanguageCode) return true;
-    return category.translations?.some(t => t.langCode === effectiveSourceLanguageCode);
-  });
+  )
+    .filter(category => {
+      if (!effectiveSourceLanguageCode) return true;
+      return category.translations?.some(t => t.langCode === effectiveSourceLanguageCode);
+    })
+    .sort(
+      (first, second) =>
+        getCategorySortOrder(first, effectiveSourceLanguageCode) -
+        getCategorySortOrder(second, effectiveSourceLanguageCode) ||
+        first.slug.localeCompare(second.slug) ||
+        first.id.localeCompare(second.id)
+    );
   const translatorTargetLanguages = activeLanguages.filter(
     language =>
       translatorLanguages.includes(language.code) && language.code !== effectiveSourceLanguageCode
@@ -440,6 +461,7 @@ export default function Categories() {
     };
     return {
       ...emptyForm,
+      slug: '',
       langCode:
         defaults.langCode ??
         effectiveSourceLanguageCode ??
@@ -788,6 +810,7 @@ export default function Categories() {
             translations: [translationBody],
           },
         });
+        await articleResource.reload();
         resource.setData(current =>
           Array.isArray(current)
             ? current.map(category =>
@@ -1099,21 +1122,13 @@ export default function Categories() {
       busy
     ) return;
     const parentCategoryId = category.parentCategoryId ?? null;
-    const siblings = categories
-      .filter(item => (item.parentCategoryId ?? null) === parentCategoryId)
-      .sort(
-        (first, second) =>
-          (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
-          first.slug.localeCompare(second.slug) ||
-          first.id.localeCompare(second.id)
-      );
+    const siblings = visibleCategories;
     const categoryIndex = siblings.findIndex(item => item.id === category.id);
     const targetIndex = siblings.findIndex(item => item.id === targetCategory.id);
     if (categoryIndex < 0 || targetIndex < 0 || categoryIndex === targetIndex) return;
-    [siblings[categoryIndex], siblings[targetIndex]] = [
-      siblings[targetIndex],
-      siblings[categoryIndex],
-    ];
+    const nextSiblings = [...siblings];
+    const [moved] = nextSiblings.splice(categoryIndex, 1);
+    nextSiblings.splice(targetIndex, 0, moved);
 
     setBusy(true);
     setError('');
@@ -1122,7 +1137,8 @@ export default function Categories() {
         method: 'PUT',
         body: {
           parentCategoryId,
-          categoryIds: siblings.map(item => item.id),
+          categoryIds: nextSiblings.map(item => item.id),
+          langCode: effectiveSourceLanguageCode,
         },
       });
       await resource.reload();
@@ -1136,78 +1152,39 @@ export default function Categories() {
 
   async function deleteCategory(category) {
     const browseLang = effectiveSourceLanguageCode;
-    const browseLangName = languages.find(l => l.code === browseLang)?.name || browseLang;
-    const hasTranslationInBrowseLang = category.translations?.some(
-      t => t.langCode === browseLang
-    );
-    const otherTranslations = category.translations?.filter(
-      t => t.langCode !== browseLang
-    ) ?? [];
-    const hasOtherTranslations = otherTranslations.length > 0;
+    const label = categoryLabel(category, browseLang) || category.slug;
 
-    // Check if there are child topics in this browsing language
-    const childrenInThisLang = categories.filter(
-      c => c.parentCategoryId === category.id && c.translations?.some(t => t.langCode === browseLang)
-    );
-    if (childrenInThisLang.length > 0) {
-      setError(
-        `Topics with subtopics in ${browseLangName} cannot be deleted. Delete their ${browseLangName} subtopics first.`
-      );
+    const hasChildren = categories.some(c => c.parentCategoryId === category.id);
+    if (hasChildren) {
+      setError('Topics with subtopics cannot be deleted. Delete their subtopics first.');
       return;
     }
 
-    if (hasTranslationInBrowseLang && hasOtherTranslations) {
-      if (
-        !window.confirm(
-          `Delete "${categoryLabel(category, browseLang)}"? This will remove it from ${browseLangName} while keeping it in other languages.`
-        )
+    if (
+      !window.confirm(
+        `Delete "${label}"? Categories containing content must be deactivated instead.`
       )
-        return;
-      setBusy(true);
-      setError('');
-      try {
-        await apiRequest(`/categories/${category.id}/translations/${browseLang}`, {
-          method: 'DELETE',
-        });
-        await resource.reload();
-        showSuccess(`Topic removed from ${browseLangName}`);
-        if (category.id === categoryId) {
-          navigate(
-            category.parentCategoryId
-              ? `/categories/${category.parentCategoryId}`
-              : '/categories'
-          );
-        }
-      } catch (deleteError) {
-        setError(deleteError.message);
-      } finally {
-        setBusy(false);
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    try {
+      await apiRequest(`/categories/${category.id}`, { method: 'DELETE' });
+      await resource.reload();
+      showSuccess('Category deleted');
+      if (category.id === categoryId) {
+        navigate(
+          category.parentCategoryId
+            ? `/categories/${category.parentCategoryId}`
+            : '/categories'
+        );
       }
-    } else {
-      if (
-        !window.confirm(
-          `Delete "${categoryLabel(category, browseLang) || category.slug}"? Categories containing content must be deactivated instead.`
-        )
-      )
-        return;
-      setBusy(true);
-      setError('');
-      try {
-        await apiRequest(`/categories/${category.id}`, { method: 'DELETE' });
-        await resource.reload();
-        showSuccess('Category deleted');
-        if (category.id === categoryId) {
-          navigate(
-            category.parentCategoryId
-              ? `/categories/${category.parentCategoryId}`
-              : '/categories'
-          );
-        }
-      } catch (deleteError) {
-        setError(deleteError.message);
-      } finally {
-        setBusy(false);
-      }
+    } catch (deleteError) {
+      setError(deleteError.message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -1403,35 +1380,15 @@ export default function Categories() {
     setFieldErrors({});
     setFormOpen(true);
     setFormScrollRequest(value => value + 1);
-
-    const siblings = categories
-      .filter(c => c.parentCategoryId === topic.id)
-      .sort(
-        (a, b) =>
-          (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
-          a.slug.localeCompare(b.slug) ||
-          a.id.localeCompare(b.id)
-      );
-
-    const unfilledSlot = siblings.find(
-      child => !child.translations?.some(t => t.langCode === effectiveSourceLanguageCode)
+    setEditing(null);
+    setForm(
+      createFormValues(topic.id, {
+        langCode: effectiveSourceLanguageCode,
+        targetAgeGroups: topic.targetAgeGroups ?? [],
+        targetGenders: topic.targetGenders ?? [],
+        targetReligions: topic.targetReligions ?? [],
+      })
     );
-
-    if (unfilledSlot) {
-      setEditing(unfilledSlot);
-      setForm(editFormValues(unfilledSlot, effectiveSourceLanguageCode));
-    } else {
-      setEditing(null);
-      setForm({
-        ...createFormValues(topic.id, {
-          langCode: effectiveSourceLanguageCode,
-          targetAgeGroups: topic.targetAgeGroups ?? [],
-          targetGenders: topic.targetGenders ?? [],
-          targetReligions: topic.targetReligions ?? [],
-        }),
-        slug: `${topic.slug}-new-topic`,
-      });
-    }
   }
 
   function startRootTopic() {
@@ -1439,36 +1396,13 @@ export default function Categories() {
     setFieldErrors({});
     setFormOpen(true);
     setFormScrollRequest(value => value + 1);
-
-    const rootSiblings = categories
-      .filter(
-        c =>
-          !c.parentCategoryId &&
-          (sexFilter === 'all' || !c.targetGenders?.length || c.targetGenders.includes(sexFilter))
-      )
-      .sort(
-        (a, b) =>
-          (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
-          a.slug.localeCompare(b.slug) ||
-          a.id.localeCompare(b.id)
-      );
-
-    const unfilledRoot = rootSiblings.find(
-      root => !root.translations?.some(t => t.langCode === effectiveSourceLanguageCode)
+    setEditing(null);
+    setForm(
+      createFormValues('', {
+        langCode: effectiveSourceLanguageCode,
+        targetGenders: sexFilter !== 'all' ? [sexFilter] : [],
+      })
     );
-
-    if (unfilledRoot) {
-      setEditing(unfilledRoot);
-      setForm(editFormValues(unfilledRoot, effectiveSourceLanguageCode));
-    } else {
-      setEditing(null);
-      setForm(
-        createFormValues('', {
-          langCode: effectiveSourceLanguageCode,
-          targetGenders: sexFilter !== 'all' ? [sexFilter] : [],
-        })
-      );
-    }
   }
 
   useEffect(() => {
@@ -1669,7 +1603,12 @@ export default function Categories() {
     {
       key: 'status',
       label: 'Status',
-      render: item => <StatusBadge status={item.status} />,
+      render: item => {
+        const itemTranslation =
+          item.translations?.find(entry => entry.langCode === effectiveSourceLanguageCode) ??
+          item.translations?.[0];
+        return <StatusBadge status={itemTranslation?.status ?? item.status} />;
+      },
     },
     {
       key: 'actions',
@@ -2459,9 +2398,10 @@ export default function Categories() {
                 onChange={event => setForm({ ...form, slug: event.target.value })}
                 required
                 maxLength={100}
-                placeholder="maternal-health"
+                placeholder="Unique ID used to identify this topic"
                 title="Optional identifier for this topic. It can use any language and may be reused by other topics."
                 error={fieldErrors.slug}
+                autoComplete="off"
               />
               <FormField
                 id="category-lang"
@@ -2504,6 +2444,7 @@ export default function Categories() {
                 onChange={event => setForm({ ...form, name: event.target.value })}
                 required
                 maxLength={150}
+                placeholder="Topic name shown to users in the bot"
                 error={fieldErrors.name}
               />
               {form.actionType === 'TOPIC' && (
@@ -3162,24 +3103,14 @@ export default function Categories() {
           allowedLanguageCodes={[effectiveSourceLanguageCode]}
           error={error}
           renderTranslationStatus={translation => {
-            const isOriginal =
-              translation.langCode ===
-              (viewingArticle.sourceLangCode ?? viewingArticle.translations?.[0]?.langCode);
-            const status = isOriginal
-              ? viewingArticle.status === 'PUBLISHED'
-                ? 'PUBLISHED'
-                : 'UNPUBLISHED'
-              : translation.status;
-            const nextStatus = status === 'PUBLISHED' ? 'UNPUBLISHED' : 'PUBLISHED';
+            const nextStatus = translation.status === 'PUBLISHED' ? 'UNPUBLISHED' : 'PUBLISHED';
             return (
               <button
                 className={`rounded-lg px-3 py-1.5 text-[10px] font-bold text-white hover:opacity-90 disabled:opacity-50 ${nextStatus === 'PUBLISHED' ? 'bg-emerald-700' : 'bg-amber-600'}`}
                 type="button"
                 disabled={busy}
                 onClick={() =>
-                  isOriginal
-                    ? updateLeafArticleStatus(viewingArticle, nextStatus)
-                    : changeLeafArticleTranslationStatus(viewingArticle.id, translation)
+                  changeLeafArticleTranslationStatus(viewingArticle.id, translation)
                 }
               >
                 {nextStatus === 'PUBLISHED' ? 'Publish' : 'Unpublish'}

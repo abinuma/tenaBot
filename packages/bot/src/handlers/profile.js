@@ -117,7 +117,6 @@ async function saveProfile(ctx) {
   const confirmKey = profileMode === 'setup' ? 'profile.saved' : 'profile.updated';
   await ctx.reply(t(langCode, confirmKey));
   if (profileMode === 'edit') {
-    await ctx.reply(t(langCode, 'profile.editPrompt'), editFieldKeyboard(langCode));
     await refreshCategoryLocation(ctx, user.langCode ?? langCode, undefined, {
       showRoot: true,
       includeWelcome: false,

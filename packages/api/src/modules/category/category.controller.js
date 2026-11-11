@@ -31,8 +31,8 @@ export async function get(req, res, next) {
 
 export async function reorder(req, res, next) {
   try {
-    const { parentCategoryId, categoryIds } = req.validated.body;
-    success(res, await categoryService.reorder(parentCategoryId, categoryIds, req.staff.id));
+    const { parentCategoryId, categoryIds, langCode } = req.validated.body;
+    success(res, await categoryService.reorder(parentCategoryId, categoryIds, req.staff.id, langCode));
   } catch (err) {
     next(err);
   }

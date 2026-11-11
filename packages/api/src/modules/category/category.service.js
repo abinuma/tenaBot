@@ -59,16 +59,17 @@ export class CategoryService {
     return this.requireCategory(id);
   }
 
-  async reorder(parentCategoryId, categoryIds, actorId) {
-    const updated = await categoryRepository.reorderSiblings(parentCategoryId, categoryIds);
+  async reorder(parentCategoryId, categoryIds, actorId, langCode) {
+    const updated = await categoryRepository.reorderSiblings(parentCategoryId, categoryIds, langCode);
     if (!updated) {
       throw new ValidationError('The submitted categories must include every sibling topic exactly once.');
     }
     await auditService.log(actorId, 'CATEGORY_ORDER_UPDATED', 'Category', parentCategoryId ?? 'root', {
       parentCategoryId,
       categoryIds,
+      langCode,
     });
-    return { parentCategoryId, categoryIds };
+    return { parentCategoryId, categoryIds, langCode };
   }
 
   async create(data, actorId) {
