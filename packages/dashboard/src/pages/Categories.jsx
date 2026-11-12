@@ -96,10 +96,20 @@ function categoryLabel(category, langCode) {
   );
 }
 
-function categoryIdentifiers(categories) {
+function getCategorySortOrder(category, langCode) {
+  const translation = category?.translations?.find(item => item.langCode === langCode);
+  return translation?.sortOrder ?? category?.sortOrder ?? 0;
+}
+
+function getCategoryTopicNumber(category, langCode) {
+  const translation = category?.translations?.find(item => item.langCode === langCode);
+  return translation?.topicNumber ?? category?.topicNumber ?? 0;
+}
+
+function categoryIdentifiers(categories, langCode) {
   const ordered = [...categories].sort(
     (first, second) =>
-      (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
+      getCategorySortOrder(first, langCode) - getCategorySortOrder(second, langCode) ||
       first.slug.localeCompare(second.slug) ||
       first.id.localeCompare(second.id)
   );
@@ -115,11 +125,13 @@ function categoryIdentifiers(categories) {
   const rootCounters = new Map();
   const visited = new Set();
   const assignChildren = parent => {
+    const parentIdStr = identifiers.get(parent.id) ?? '';
     const siblings = childrenByParent.get(parent.id) ?? [];
     siblings.forEach((child, index) => {
       if (visited.has(child.id)) return;
       visited.add(child.id);
-      identifiers.set(child.id, `${identifiers.get(parent.id)}.${index + 1}`);
+      const childNum = getCategoryTopicNumber(child, langCode) || (index + 1);
+      identifiers.set(child.id, `${parentIdStr}.${childNum}`);
       assignChildren(child);
     });
   };
@@ -128,9 +140,10 @@ function categoryIdentifiers(categories) {
     const gender = root.targetGenders?.length === 1 ? root.targetGenders[0] : null;
     const prefix = gender === 'female' ? 'F' : gender === 'male' ? 'M' : '';
     const group = prefix || 'generic';
-    const number = (rootCounters.get(group) ?? 0) + 1;
-    rootCounters.set(group, number);
-    identifiers.set(root.id, `${prefix}${number}`);
+    const fallbackNumber = (rootCounters.get(group) ?? 0) + 1;
+    rootCounters.set(group, fallbackNumber);
+    const rootNum = getCategoryTopicNumber(root, langCode) || fallbackNumber;
+    identifiers.set(root.id, `${prefix}${rootNum}`);
     visited.add(root.id);
     assignChildren(root);
   }
@@ -247,7 +260,7 @@ export default function Categories() {
   )
     ? sourceLanguageCode
     : (activeLanguages[0]?.code ?? '');
-  const categoryIds = categoryIdentifiers(categories);
+  const categoryIds = categoryIdentifiers(categories, effectiveSourceLanguageCode);
 
   const isSpecialActionPage = isAppDownloadPage || isQuestionSubmissionPage;
   const selectedTrail = categoryTrail(selectedCategory, categories);
@@ -267,7 +280,8 @@ export default function Categories() {
     })
     .sort(
       (first, second) =>
-        (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
+        getCategorySortOrder(first, effectiveSourceLanguageCode) -
+        getCategorySortOrder(second, effectiveSourceLanguageCode) ||
         first.slug.localeCompare(second.slug) ||
         first.id.localeCompare(second.id)
     );

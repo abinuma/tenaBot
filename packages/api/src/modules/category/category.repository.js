@@ -159,14 +159,6 @@ export class CategoryRepository {
           END
           WHERE "langCode" = ${langCode} AND "categoryId" IN (${Prisma.join(categoryIds)})
         `;
-        await transaction.$executeRaw`
-          UPDATE "Category"
-          SET "sortOrder" = CASE "id"
-            ${Prisma.join(cases, ' ')}
-          END
-          WHERE "id" IN (${Prisma.join(categoryIds)})
-            AND ("sourceLangCode" IS NULL OR "sourceLangCode" = ${langCode})
-        `;
       } else {
         await transaction.$executeRaw`
           UPDATE "Category"
