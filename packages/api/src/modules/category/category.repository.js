@@ -88,20 +88,15 @@ export class CategoryRepository {
     const isSingleGender = data.targetGenders?.length === 1;
     const gender = isSingleGender ? data.targetGenders[0] : null;
 
-    const currentOrder = await db.categoryTranslation.aggregate({
+    const currentOrder = await db.category.aggregate({
       where: {
-        category: isRoot
-          ? {
-              parentCategoryId: null,
-              ...(gender ? { targetGenders: { has: gender } } : {}),
-            }
-          : { parentCategoryId: data.parentCategoryId },
-        ...(langCode ? { langCode } : {}),
+        parentCategoryId: data.parentCategoryId ?? null,
+        ...(isRoot && gender ? { targetGenders: { has: gender } } : {}),
       },
-      _max: { sortOrder: true, topicNumber: true },
+      _max: { sortOrder: true },
     });
     const nextOrder = (currentOrder._max.sortOrder ?? -1) + 1;
-    const nextTopicNumber = (currentOrder._max.topicNumber ?? 0) + 1;
+    const nextTopicNumber = nextOrder + 1;
     const translationsWithOrder = (data.translations ?? []).map(t => ({
       ...t,
       sortOrder: t.sortOrder ?? nextOrder,
@@ -260,27 +255,15 @@ export class CategoryRepository {
     const category = await db.category.findUnique({
       where: { id: categoryId },
       select: {
+        sortOrder: true,
         parentCategoryId: true,
         targetGenders: true,
         translations: { select: { topicNumber: true } },
       },
     });
-    const isRoot = !category?.parentCategoryId;
-    const isSingleGender = category?.targetGenders?.length === 1;
-    const gender = isSingleGender ? category.targetGenders[0] : null;
-
-    const currentOrder = await db.categoryTranslation.aggregate({
-      where: {
-        category: isRoot
-          ? { parentCategoryId: null, ...(gender ? { targetGenders: { has: gender } } : {}) }
-          : { parentCategoryId: category?.parentCategoryId },
-        langCode: data.langCode,
-      },
-      _max: { sortOrder: true, topicNumber: true },
-    });
-    const nextSortOrder = (currentOrder._max.sortOrder ?? -1) + 1;
+    const nextSortOrder = category?.sortOrder ?? 0;
     const existingTopicNumber = category?.translations?.find(t => t.topicNumber > 0)?.topicNumber;
-    const nextTopicNumber = existingTopicNumber ?? ((currentOrder._max.topicNumber ?? 0) + 1);
+    const nextTopicNumber = existingTopicNumber ?? (nextSortOrder + 1);
 
     return db.categoryTranslation.create({
       data: {

@@ -96,23 +96,10 @@ function categoryLabel(category, langCode) {
   );
 }
 
-function getCategorySortOrder(category, langCode) {
-  const translation = category?.translations?.find(item => item.langCode === langCode);
-  return translation?.sortOrder ?? category?.sortOrder ?? 0;
-}
-
-function getCategoryTopicNumber(category, langCode) {
-  const translation = category?.translations?.find(item => item.langCode === langCode);
-  return translation?.topicNumber ?? category?.topicNumber ?? 0;
-}
-
-function categoryIdentifiers(categories, langCode) {
-  const source = langCode
-    ? categories.filter(c => c.translations?.some(t => t.langCode === langCode))
-    : categories;
-  const ordered = [...source].sort(
+function categoryIdentifiers(categories) {
+  const ordered = [...categories].sort(
     (first, second) =>
-      getCategorySortOrder(first, langCode) - getCategorySortOrder(second, langCode) ||
+      (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
       first.slug.localeCompare(second.slug) ||
       first.id.localeCompare(second.id)
   );
@@ -260,7 +247,7 @@ export default function Categories() {
   )
     ? sourceLanguageCode
     : (activeLanguages[0]?.code ?? '');
-  const categoryIds = categoryIdentifiers(categories, effectiveSourceLanguageCode);
+  const categoryIds = categoryIdentifiers(categories);
 
   const isSpecialActionPage = isAppDownloadPage || isQuestionSubmissionPage;
   const selectedTrail = categoryTrail(selectedCategory, categories);
@@ -280,8 +267,7 @@ export default function Categories() {
     })
     .sort(
       (first, second) =>
-        getCategorySortOrder(first, effectiveSourceLanguageCode) -
-        getCategorySortOrder(second, effectiveSourceLanguageCode) ||
+        (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
         first.slug.localeCompare(second.slug) ||
         first.id.localeCompare(second.id)
     );
@@ -1152,7 +1138,56 @@ export default function Categories() {
 
   async function deleteCategory(category) {
     const browseLang = effectiveSourceLanguageCode;
-    const label = categoryLabel(category, browseLang) || category.slug;
+    const browseLangName = languages.find(l => l.code === browseLang)?.name || browseLang;
+    const hasTranslationInBrowseLang = category.translations?.some(
+      t => t.langCode === browseLang
+    );
+    const otherTranslations = category.translations?.filter(
+      t => t.langCode !== browseLang
+    ) ?? [];
+    const hasOtherTranslations = otherTranslations.length > 0;
+
+    // Check if there are child topics in this browsing language
+    const childrenInThisLang = categories.filter(
+      c => c.parentCategoryId === category.id && c.translations?.some(t => t.langCode === browseLang)
+    );
+    if (childrenInThisLang.length > 0) {
+      setError(
+        `Topics with subtopics in ${browseLangName} cannot be deleted. Delete their ${browseLangName} subtopics first.`
+      );
+      return;
+    }
+
+    if (hasTranslationInBrowseLang && hasOtherTranslations) {
+      if (
+        !window.confirm(
+          `Delete "${categoryLabel(category, browseLang)}"? This will remove it from ${browseLangName} while keeping it in other languages.`
+        )
+      ) {
+        return;
+      }
+      setBusy(true);
+      setError('');
+      try {
+        await apiRequest(`/categories/${category.id}/translations/${browseLang}`, {
+          method: 'DELETE',
+        });
+        await resource.reload();
+        showSuccess(`Removed from ${browseLangName}`);
+        if (category.id === categoryId) {
+          navigate(
+            category.parentCategoryId
+              ? `/categories/${category.parentCategoryId}`
+              : '/categories'
+          );
+        }
+      } catch (deleteError) {
+        setError(deleteError.message);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
 
     const hasChildren = categories.some(c => c.parentCategoryId === category.id);
     if (hasChildren) {
@@ -1162,7 +1197,7 @@ export default function Categories() {
 
     if (
       !window.confirm(
-        `Delete "${label}"? Categories containing content must be deactivated instead.`
+        `Delete "${categoryLabel(category, browseLang)}"? Categories containing content must be deactivated instead.`
       )
     ) {
       return;
@@ -1380,15 +1415,34 @@ export default function Categories() {
     setFieldErrors({});
     setFormOpen(true);
     setFormScrollRequest(value => value + 1);
-    setEditing(null);
-    setForm(
-      createFormValues(topic.id, {
-        langCode: effectiveSourceLanguageCode,
-        targetAgeGroups: topic.targetAgeGroups ?? [],
-        targetGenders: topic.targetGenders ?? [],
-        targetReligions: topic.targetReligions ?? [],
-      })
+
+    const siblings = categories
+      .filter(c => c.parentCategoryId === topic.id)
+      .sort(
+        (a, b) =>
+          (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
+          a.slug.localeCompare(b.slug) ||
+          a.id.localeCompare(b.id)
+      );
+
+    const unfilledSlot = siblings.find(
+      child => !child.translations?.some(t => t.langCode === effectiveSourceLanguageCode)
     );
+
+    if (unfilledSlot) {
+      setEditing(unfilledSlot);
+      setForm(editFormValues(unfilledSlot, effectiveSourceLanguageCode));
+    } else {
+      setEditing(null);
+      setForm(
+        createFormValues(topic.id, {
+          langCode: effectiveSourceLanguageCode,
+          targetAgeGroups: topic.targetAgeGroups ?? [],
+          targetGenders: topic.targetGenders ?? [],
+          targetReligions: topic.targetReligions ?? [],
+        })
+      );
+    }
   }
 
   function startRootTopic() {
@@ -1396,13 +1450,36 @@ export default function Categories() {
     setFieldErrors({});
     setFormOpen(true);
     setFormScrollRequest(value => value + 1);
-    setEditing(null);
-    setForm(
-      createFormValues('', {
-        langCode: effectiveSourceLanguageCode,
-        targetGenders: sexFilter !== 'all' ? [sexFilter] : [],
-      })
+
+    const rootSiblings = categories
+      .filter(
+        c =>
+          !c.parentCategoryId &&
+          (sexFilter === 'all' || !c.targetGenders?.length || c.targetGenders.includes(sexFilter))
+      )
+      .sort(
+        (a, b) =>
+          (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
+          a.slug.localeCompare(b.slug) ||
+          a.id.localeCompare(b.id)
+      );
+
+    const unfilledRoot = rootSiblings.find(
+      root => !root.translations?.some(t => t.langCode === effectiveSourceLanguageCode)
     );
+
+    if (unfilledRoot) {
+      setEditing(unfilledRoot);
+      setForm(editFormValues(unfilledRoot, effectiveSourceLanguageCode));
+    } else {
+      setEditing(null);
+      setForm(
+        createFormValues('', {
+          langCode: effectiveSourceLanguageCode,
+          targetGenders: sexFilter !== 'all' ? [sexFilter] : [],
+        })
+      );
+    }
   }
 
   useEffect(() => {
