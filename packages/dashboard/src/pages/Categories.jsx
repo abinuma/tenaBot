@@ -611,7 +611,7 @@ export default function Categories() {
           editing.actionType !== 'QUESTION_SUBMISSION' && form.actionType === 'QUESTION_SUBMISSION';
         if (enablingQuestionSubmission) savedTranslation = await saveCurrentTranslation();
         const categoryChanged =
-          editing.slug !== form.slug ||
+          (form.slug && form.slug.trim() && form.slug.trim() !== editing.slug) ||
           editing.isActive !== form.isActive ||
           Boolean(editing.showAppDownload) !== form.showAppDownload ||
           editing.parentCategoryId !== (form.parentCategoryId || null) ||
@@ -624,7 +624,7 @@ export default function Categories() {
           updatedCategory = await apiRequest(`/categories/${editing.id}`, {
             method: 'PUT',
             body: {
-              slug: form.slug,
+              slug: form.slug.trim() || editing.slug,
               isActive: form.isActive,
               showAppDownload: form.showAppDownload,
               parentCategoryId: form.parentCategoryId || null,
@@ -1432,7 +1432,10 @@ export default function Categories() {
 
     if (unfilledSlot) {
       setEditing(unfilledSlot);
-      setForm(editFormValues(unfilledSlot, effectiveSourceLanguageCode));
+      setForm({
+        ...editFormValues(unfilledSlot, effectiveSourceLanguageCode),
+        slug: '',
+      });
     } else {
       setEditing(null);
       setForm(
@@ -1471,7 +1474,10 @@ export default function Categories() {
 
     if (unfilledRoot) {
       setEditing(unfilledRoot);
-      setForm(editFormValues(unfilledRoot, effectiveSourceLanguageCode));
+      setForm({
+        ...editFormValues(unfilledRoot, effectiveSourceLanguageCode),
+        slug: '',
+      });
     } else {
       setEditing(null);
       setForm(
@@ -2474,7 +2480,7 @@ export default function Categories() {
                 label="Topic ID"
                 value={form.slug}
                 onChange={event => setForm({ ...form, slug: event.target.value })}
-                required
+                required={!editing}
                 maxLength={100}
                 placeholder="Unique ID used to identify this topic"
                 title="Optional identifier for this topic. It can use any language and may be reused by other topics."
