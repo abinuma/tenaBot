@@ -63,8 +63,7 @@ export class CategoryRepository {
     });
     return categories.sort(
       (a, b) =>
-        ((a.translations[0]?.sortOrder ?? a.sortOrder ?? 0) -
-          (b.translations[0]?.sortOrder ?? b.sortOrder ?? 0)) ||
+        ((a.sortOrder ?? 0) - (b.sortOrder ?? 0)) ||
         a.slug.localeCompare(b.slug) ||
         a.id.localeCompare(b.id)
     );
@@ -141,25 +140,63 @@ export class CategoryRepository {
     return db.$transaction(async transaction => {
       const matching = await transaction.category.findMany({
         where: { parentCategoryId, id: { in: categoryIds } },
-        select: { id: true },
+        select: { id: true, sortOrder: true, slug: true },
       });
       if (matching.length !== categoryIds.length) {
         return false;
       }
-      const cases = categoryIds.map((id, index) => Prisma.sql`WHEN ${id} THEN ${index}::integer`);
-      const topicCases = categoryIds.map((id, index) => Prisma.sql`WHEN ${id} THEN ${(index + 1)}::integer`);
+
       if (langCode) {
-        await transaction.$executeRaw`
-          UPDATE "CategoryTranslation"
-          SET "sortOrder" = CASE "categoryId"
-            ${Prisma.join(cases, ' ')}
-          END,
-          "topicNumber" = CASE "categoryId"
-            ${Prisma.join(topicCases, ' ')}
-          END
-          WHERE "langCode" = ${langCode} AND "categoryId" IN (${Prisma.join(categoryIds)})
-        `;
+        const existingTranslations = await transaction.categoryTranslation.findMany({
+          where: {
+            langCode,
+            categoryId: { in: categoryIds },
+          },
+          select: {
+            categoryId: true,
+            name: true,
+            heading: true,
+            description: true,
+            submissionConfirmation: true,
+          },
+        });
+
+        const translationMap = new Map(
+          existingTranslations.map(t => [t.categoryId, t])
+        );
+
+        const slotCategories = [...matching].sort(
+          (a, b) =>
+            (a.sortOrder ?? 0) - (b.sortOrder ?? 0) ||
+            (a.slug || '').localeCompare(b.slug || '') ||
+            a.id.localeCompare(b.id)
+        );
+
+        for (let i = 0; i < slotCategories.length; i++) {
+          const targetSlotCategoryId = slotCategories[i].id;
+          const sourceCategoryId = categoryIds[i];
+          const sourceData = translationMap.get(sourceCategoryId);
+          if (sourceData) {
+            await transaction.categoryTranslation.update({
+              where: {
+                categoryId_langCode: {
+                  categoryId: targetSlotCategoryId,
+                  langCode,
+                },
+              },
+              data: {
+                name: sourceData.name,
+                heading: sourceData.heading,
+                description: sourceData.description,
+                submissionConfirmation: sourceData.submissionConfirmation,
+                sortOrder: slotCategories[i].sortOrder ?? i,
+                topicNumber: (slotCategories[i].sortOrder ?? i) + 1,
+              },
+            });
+          }
+        }
       } else {
+        const cases = categoryIds.map((id, index) => Prisma.sql`WHEN ${id} THEN ${index}::integer`);
         await transaction.$executeRaw`
           UPDATE "Category"
           SET "sortOrder" = CASE "id"
