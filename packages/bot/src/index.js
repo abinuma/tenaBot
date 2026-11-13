@@ -1,3 +1,4 @@
+import http from 'node:http';
 import { Telegraf } from 'telegraf';
 import config from './config.js';
 import apiClient from './apiClient.js';
@@ -41,10 +42,24 @@ async function continueFirstTimeSetup(ctx) {
 
 let stopping = false;
 
+const port = process.env.PORT || 10000;
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('TenaLink Bot is running\n');
+});
+
+server.listen(port, () => {
+  log.info({ port }, 'Health check server listening');
+});
+
 function shutdown(signal) {
   if (stopping) return;
   stopping = true;
   log.info({ signal }, 'Stopping TenaLink bot');
+
+  try {
+    server.close();
+  } catch (_) {}
 
   try {
     bot.stop(signal);
