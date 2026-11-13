@@ -13,8 +13,6 @@ export function stubEnvironment(overrides = {}) {
     BOT_API_KEY: 'test-bot-api-key',
     TELEGRAM_BOT_TOKEN: '123456:test-token',
     TELEGRAM_API_BASE_URL: 'https://api.telegram.org',
-    HEALTH_DISCLAIMER:
-      'This is not medical advice. For urgent concerns contact a health professional. In an emergency call your local emergency number.',
     ...overrides,
   };
 

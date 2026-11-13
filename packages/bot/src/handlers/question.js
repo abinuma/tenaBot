@@ -7,7 +7,6 @@ import { formatRequestCancelledMessage } from '../utils/messageFormatter.js';
 import { QUESTION_SUBMISSION_PATTERN } from '../utils/constants.js';
 import { profileComplete, startProfileSetup } from './profile.js';
 
-const ACCEPT_QUESTION = 'question_disclaimer_accept';
 const CANCEL_QUESTION = 'question_disclaimer_cancel';
 const CANCEL_TOPIC_QUESTION = 'question_idea_cancel';
 const QUESTION_MAX_LENGTH = 4_096;
@@ -18,7 +17,6 @@ function sessionOf(ctx) {
 
 function disclaimerKeyboard(langCode) {
   return Markup.inlineKeyboard([
-    [Markup.button.callback(t(langCode, 'buttons.accept'), ACCEPT_QUESTION)],
     [Markup.button.callback(t(langCode, 'buttons.cancel'), CANCEL_QUESTION)],
   ]);
 }
@@ -59,7 +57,7 @@ export async function startQuestionIdeaFlow(ctx, actionCategory, langCode = reso
   return ctx.reply(t(langCode, 'question.ideaPrompt'), topicQuestionKeyboard(langCode));
 }
 
-export function registerQuestionHandlers(bot, { healthDisclaimer }) {
+export function registerQuestionHandlers(bot) {
   bot.action(
     QUESTION_SUBMISSION_PATTERN,
     withFriendlyErrors(async ctx => {
@@ -82,21 +80,8 @@ export function registerQuestionHandlers(bot, { healthDisclaimer }) {
       if (!ctx.state.telegramChatId) {
         return ctx.reply(t(langCode, 'question.privateChatOnly'));
       }
-      // The disclaimer is deployment configuration (HEALTH_DISCLAIMER), not catalog text.
-      return ctx.reply(healthDisclaimer, disclaimerKeyboard(langCode));
-    })
-  );
-
-  bot.action(
-    ACCEPT_QUESTION,
-    withFriendlyErrors(async ctx => {
-      await ctx.answerCbQuery();
-      const langCode = resolveChatLanguage(ctx);
-      if (!ctx.state.telegramChatId) {
-        return ctx.reply(t(langCode, 'question.privateChatOnly'));
-      }
       updateChatSession(ctx.chat.id, { botFlow: 'question' });
-      return ctx.reply(t(langCode, 'question.prompt'));
+      return ctx.reply(t(langCode, 'question.prompt'), disclaimerKeyboard(langCode));
     })
   );
 

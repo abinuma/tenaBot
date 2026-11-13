@@ -96,9 +96,18 @@ function categoryLabel(category, langCode) {
   );
 }
 
-function categoryIdentifiers(categories) {
-  const ordered = [...categories].sort(
+function getCategorySortOrder(category, langCode) {
+  const translation = category?.translations?.find(item => item.langCode === langCode);
+  return translation?.sortOrder ?? category?.sortOrder ?? 0;
+}
+
+function categoryIdentifiers(categories, langCode) {
+  const source = langCode
+    ? categories.filter(c => c.translations?.some(t => t.langCode === langCode))
+    : categories;
+  const ordered = [...source].sort(
     (first, second) =>
+      getCategorySortOrder(first, langCode) - getCategorySortOrder(second, langCode) ||
       (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
       first.slug.localeCompare(second.slug) ||
       first.id.localeCompare(second.id)
@@ -248,7 +257,7 @@ export default function Categories() {
   )
     ? sourceLanguageCode
     : (activeLanguages[0]?.code ?? '');
-  const categoryIds = categoryIdentifiers(categories);
+  const categoryIds = categoryIdentifiers(categories, effectiveSourceLanguageCode);
 
   const isSpecialActionPage = isAppDownloadPage || isQuestionSubmissionPage;
   const selectedTrail = categoryTrail(selectedCategory, categories);
@@ -268,6 +277,8 @@ export default function Categories() {
     })
     .sort(
       (first, second) =>
+        getCategorySortOrder(first, effectiveSourceLanguageCode) -
+        getCategorySortOrder(second, effectiveSourceLanguageCode) ||
         (first.sortOrder ?? 0) - (second.sortOrder ?? 0) ||
         first.slug.localeCompare(second.slug) ||
         first.id.localeCompare(second.id)

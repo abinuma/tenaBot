@@ -240,11 +240,16 @@ export class CategoryRepository {
         select: { id: true, slug: true },
       });
 
+      const isRoot = !category.parentCategoryId;
+      const rootGender = isRoot && category.targetGenders?.length === 1 ? category.targetGenders[0] : null;
+
       const remainingSiblings = await transaction.category.findMany({
         where: {
           parentCategoryId: category.parentCategoryId,
-          ...(!category.parentCategoryId && category.targetGenders?.length === 1
-            ? { targetGenders: { has: category.targetGenders[0] } }
+          ...(isRoot
+            ? rootGender
+              ? { targetGenders: { has: rootGender } }
+              : {}
             : {}),
         },
         orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }, { id: 'asc' }],
@@ -314,9 +319,50 @@ export class CategoryRepository {
   }
 
   async deleteTranslation(categoryId, langCode) {
-    return db.categoryTranslation.delete({
-      where: { categoryId_langCode: { categoryId, langCode } },
-    });
+    return db.$transaction(async transaction => {
+      const category = await transaction.category.findUnique({
+        where: { id: categoryId },
+        select: { id: true, parentCategoryId: true, targetGenders: true },
+      });
+      const deleted = await transaction.categoryTranslation.delete({
+        where: { categoryId_langCode: { categoryId, langCode } },
+      });
+      if (!category) return deleted;
+
+      const isRoot = !category.parentCategoryId;
+      const rootGender = isRoot && category.targetGenders?.length === 1 ? category.targetGenders[0] : null;
+
+      const remainingTranslations = await transaction.categoryTranslation.findMany({
+        where: {
+          langCode,
+          category: {
+            parentCategoryId: category.parentCategoryId,
+            ...(isRoot && rootGender ? { targetGenders: { has: rootGender } } : {}),
+          },
+        },
+        orderBy: [{ sortOrder: 'asc' }, { categoryId: 'asc' }],
+        select: { categoryId: true },
+      });
+
+      if (remainingTranslations.length > 0) {
+        const cases = remainingTranslations.map((t, index) => Prisma.sql`WHEN ${t.categoryId} THEN ${index}::integer`);
+        const topicCases = remainingTranslations.map((t, index) => Prisma.sql`WHEN ${t.categoryId} THEN ${(index + 1)}::integer`);
+        const catIds = remainingTranslations.map(t => t.categoryId);
+
+        await transaction.$executeRaw`
+          UPDATE "CategoryTranslation"
+          SET "sortOrder" = CASE "categoryId"
+            ${Prisma.join(cases, ' ')}
+          END,
+          "topicNumber" = CASE "categoryId"
+            ${Prisma.join(topicCases, ' ')}
+          END
+          WHERE "langCode" = ${langCode} AND "categoryId" IN (${Prisma.join(catIds)})
+        `;
+      }
+
+      return deleted;
+    }, { timeout: 30000, maxWait: 15000 });
   }
 
   async isLanguageActive(code) {

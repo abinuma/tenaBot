@@ -27,8 +27,7 @@ describe('messageFormatter', () => {
 
   it('formats topic list message with HTML tags', () => {
     const message = formatTopicListMessage('English');
-    expect(message).toContain('<b>📚 Health Topics</b>');
-    expect(message).toContain('English');
+    expect(message).toBe('<b>📚 Health Topics</b>');
   });
 
   it('formats content list message with HTML tags', () => {

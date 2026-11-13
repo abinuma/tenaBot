@@ -8,7 +8,8 @@ import config from '../config.js';
 import { refreshCategoryLocation } from '../utils/categoryNavigation.js';
 import { showTopicList } from './content.js';
 import { getLanguageName } from '../utils/languages.js';
-import { DEFAULT_LANGUAGE, WELCOME_IMAGE_PATH } from '../utils/constants.js';
+import { DEFAULT_LANGUAGE } from '../utils/constants.js';
+import { getRootWelcomeText } from '../data/staticTexts.js';
 import { buildPersistentKeyboard } from '../keyboards/persistent.js';
 
 const CANCEL_PROFILE = 'profile_cancel';
@@ -260,15 +261,8 @@ export function registerDevResetHandler(bot, { showLanguageMenu } = {}) {
       });
       const langCode = DEFAULT_LANGUAGE;
       await ctx.reply(t(langCode, 'profile.reset'));
-      const welcomeText = t(langCode, 'start.welcome');
-      try {
-        await ctx.replyWithPhoto(Input.fromLocalFile(WELCOME_IMAGE_PATH), {
-          caption: welcomeText,
-          ...buildPersistentKeyboard(langCode),
-        });
-      } catch {
-        await ctx.reply(welcomeText, buildPersistentKeyboard(langCode));
-      }
+      const welcomeText = getRootWelcomeText(langCode, ctx.state.user?.profile?.gender);
+      await ctx.reply(welcomeText, buildPersistentKeyboard(langCode));
       return showLanguageMenu?.(ctx, { includeHome: false });
     })
   );

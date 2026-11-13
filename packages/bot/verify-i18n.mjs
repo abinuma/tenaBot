@@ -45,7 +45,6 @@ const { default: userContext } = await import('./src/middleware/userContext.js')
 const { default: config } = await import('./src/config.js');
 const { t } = await import('./src/i18n/index.js');
 
-const DISCLAIMER = config.healthDisclaimer;
 
 const bot = new Telegraf('test-token');
 const sent = [];
@@ -64,7 +63,7 @@ bot.use(userContext);
 registerStartHandler(bot, { showLanguageMenu });
 registerLanguageHandlers(bot);
 registerContentHandlers(bot);
-registerQuestionHandlers(bot, { healthDisclaimer: config.healthDisclaimer });
+registerQuestionHandlers(bot);
 registerProfileHandlers(bot);
 
 let updateId = 0;
@@ -158,7 +157,7 @@ check('home button is English', replies[0].buttons[2][0] === '🏠 Main Menu', r
 
 console.log('\n=== 3. English question / main menu ===');
 replies = await sendText('❓ Ask a Question');
-check('disclaimer is shown and the accept button is English', replies[0].text === DISCLAIMER && JSON.stringify(replies[0].buttons) === JSON.stringify([['I understand — continue'], ['Cancel']]), replies[0]);
+check('question prompt is shown with only a cancel button', replies[0].text === 'Please type your question. Telegram allows up to 4,096 characters per message.' && JSON.stringify(replies[0].buttons) === JSON.stringify([['Cancel']]), replies[0]);
 
 replies = await pressButton('main_menu');
 check('main menu is the original English text', replies[0].text === ['Welcome to TenaLink 👋', '', '📚 Learn — browse health topics', '🌐 Language / ቋንቋ — change your language', '❓ Ask a Question — send a health question', '👤 Update Profile — update optional profile details'].join('\n'), replies[0].text);

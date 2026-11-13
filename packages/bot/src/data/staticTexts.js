@@ -49,21 +49,21 @@ export const staticTexts = {
       buttons: {
         // Reply keyboard. These labels are also the text Telegram sends back when tapped,
         // so they are matched locale-agnostically through `buttonPattern()`.
-        language: "Language",
-        learn: "Learn",
-        question: "Ask a Question",
-        getApp: "Get App",
-        profile: "My Profile",
+        language: "🌐 Language",
+        learn: "📚 Learn",
+        question: "❓ Ask a Question",
+        getApp: "📱 Get App",
+        profile: "👤 My Profile",
         devReset: "Reset Profile / Start Fresh",
         back: "Back",
-        home: "Main Menu",
+        home: "🏠 Main Menu",
         rootTopics: "Go to main topics",
         next: "Next",
         more: "Watch Video",
 
         // Inline keyboard actions.
         accept: "I understand — continue",
-        cancel: "Cancel",
+        cancel: "❌ Cancel",
         skip: "Skip",
       },
 
@@ -110,7 +110,7 @@ export const staticTexts = {
         noContentInLanguage:
           "<b>{topic}</b> has no published content in {language}. It is available in {otherLanguages}; choose a language below.",
         noContentAnywhere:
-          "No published content is available for <b>{topic}</b> in any active language right now.",
+          "No published content is available for \"<b>{topic}</b>\" in any active language right now.",
         unavailable: "This article is no longer available.\n\nPlease open the topic again.",
         topicsMoved: "The topics have moved. Opening the current list…",
         navigationMoved:
@@ -206,9 +206,9 @@ export const staticTexts = {
       wal: "ወላይታ",
     },
     rootWelcome: {
-      generic: "ወደ ጤናሊንክ በደህና መጡ! ለመጀመር ከታች ያለውን ርዕስ ይምረጡ። ተስማሚ መረጃ ለማግኘት እባክዎ ዝርዝሮዎን ከታች ያስገቡ።",
-      male: "ወደ ጤናሊንክ በደህና መጡ! ለመጀመር ከታች ያለውን ርዕስ ይምረጡ። ተስማሚ መረጃ ለማግኘት እባክዎ ዝርዝሮን ከታች ያስገቡ።",
-      female: "ወደ ጤናሊንክ በደህና መጡ! ለመጀመር ከታች ያለውን ርዕስ ይምረጡ። ተስማሚ መረጃ ለማግኘት እባክዎ ዝርዝሮን ከታች ያስገቡ።",
+      generic: "እንኳን ወደ ጤናሊንክ በደህና መጡ! ለመጀመር ከታች ያለውን ርዕስ ይምረጡ። ተስማሚ መረጃ ለማግኘት እባክዎ ዝርዝሮዎን ከታች ያስገቡ።",
+      male: "እንኳን ወደ ጤናሊንክ በደህና መጡ! ለመጀመር ከታች ያለውን ርዕስ ይምረጡ። ተስማሚ መረጃ ለማግኘት እባክዎ ዝርዝሮን ከታች ያስገቡ።",
+      female: "እንኳን ወደ ጤናሊንክ በደህና መጡ! ለመጀመር ከታች ያለውን ርዕስ ይምረጡ። ተስማሚ መረጃ ለማግኘት እባክዎ ዝርዝሮን ከታች ያስገቡ።",
     },
     appDownload: {
       generic: {
@@ -237,19 +237,19 @@ export const staticTexts = {
     },
     messages: {
       buttons: {
-        language: "ቋንቋ",
-        learn: "ተማር",
-        question: "ጥያቄ ይጠይቁ",
-        getApp: "የሞባይል መተግበሪያ ያግኙ",
-        profile: "መገለጫዬ",
+        language: "🌐 ቋንቋ",
+        learn: "📚 ተማር",
+        question: "❓ ጥያቄ ይጠይቁ",
+        getApp: "📱 የሞባይል መተግበሪያ ያግኙ",
+        profile: "👤 መገለጫዬ",
         devReset: "መገለጫን ዳግም አስጀምር",
         back: "ተመለስ",
-        home: "ዋና ማውጫ",
+        home: "🏠 ዋና ማውጫ",
         rootTopics: "ወደ ዋና ርዕሶች ይሂዱ",
         next: "ቀጣይ",
         more: "ቪዲዮ ይመልከቱ",
         accept: "ተረጋግጠሃለሁ — ቀጥል",
-        cancel: "ሰርዝ",
+        cancel: "❌ ሰርዝ",
         skip: "ዝለል",
       },
 
@@ -291,7 +291,7 @@ export const staticTexts = {
           "ርዕሶች አሉ፣ ግን ከአሁኑ መገለጫዎ ({details}) ጋር የሚዛመዱ የሉም። በ“መገለጫዬ” ዝርዝሮችን ይቀይሩ።",
         noContentInLanguage:
           "በ{language} ለ<b>{topic}</b> የታተመ ይዘት የለም። በ{otherLanguages} ይገኛል፤ ከታች ቋንቋ ይምረጡ።",
-        noContentAnywhere: "በማንኛውም ንቁ ቋንቋ ለ<b>{topic}</b> የታተመ ይዘት አሁን የለም።",
+        noContentAnywhere: "በማንኛውም ንቁ ቋንቋ ለ \"<b>{topic}</b>\" የታተመ ይዘት አሁን የለም።",
         unavailable: "ይህ ጽሑፍ አሁን አይገኝም።\n\nእባክዎ ርዕሱን እንደገና ይክፈቱ።",
         topicsMoved: "ይዘቶቹ ተዛውረዋል። አሁን ያለውን ዝርዝር እየከፈትነው ነው…",
         navigationMoved: "ቅንብሮችዎ ተቀይረዋል፤ በዚህ መንገድ ላይ አሁንም የሚገኘውን ቅርብ ርዕስ ከፍተናል።",
@@ -311,7 +311,7 @@ export const staticTexts = {
 
       question: {
         privateChatOnly: "እባክዎ ጥያቄዎን ከጤናሊንክ ጋር በተናጠል ውይይት ውስጥ ይላኩ።",
-        prompt: "ጥያቄዎን ይተይቡ። ቴሌግራም በእያንዳንዱ መልእክት 4,096 ፊደሎች ድረስ ያስቀርቃል።",
+        prompt: "ጥያቄዎን ይጠይቁ። እስከ 4,096 ፊደሎችን መጠቀም ይችላሉ።",
         empty: "እባክዎ ጥያቄ ይተይቡ፣ ወይም ለማቆም /cancel ይጠቀሙ።",
         tooLong: "ጥያቄዎ በጣም ረዥም ነው። እባክዎ ከ4,096 ፊደሎች በታች ያድርጉ።",
         submitted: "ጥያቄዎ ደርሶናል። በተቻለ ፍጥነት ምላሽ እንሰጣለን። 🙏",
@@ -407,20 +407,20 @@ export const staticTexts = {
     },
     messages: {
       buttons: {
-        language: "afoo",
-        learn: "ros",
-        question: "xa'mmuta",
-        getApp: "moobayili appa daqqi",
-        profile: "ii tannee",
+        language: "🌐 afoo",
+        learn: "📚 ros",
+        question: "❓ xa'mmuta",
+        getApp: "📱 moobayili appa daqqi",
+        profile: "👤 ii tannee",
         devReset: "ii tannee marrajja tema iins",
         back: "fanqal",
-        home: "qome fulaanchu",
+        home: "🏠 qome fulaanchu",
         rootTopics: "qome sawwittaakkaba mar",
         next: "awanaanchu",
         more: "viiduta xuudiiha",
 
         accept: "garita brita mar",
-        cancel: "bais",
+        cancel: "❌ bais",
         skip: "agurt hig",
       },
 
@@ -464,7 +464,7 @@ export const staticTexts = {
           "qome swwittaakkat yoou ikkodaa ({details}) marrajiin aguxmmat yooba'a. kii bikki marrajjaakkat door",
         noContentInLanguage:
           "{language} afeen (<b>{topic}</b>) yaano sawwittiiha qixxammeru yooba'a. {otherLanguages} yaano anneen yoou, woroon laagata doo'rr",
-        noContentAnywhere: 'kan  "<b>{topic}</b>" yaano swwittan qixxameeru yooba\'a',
+        noContentAnywhere: 'kan  \"<b>{topic}</b>\" yaano swwittan qixxameeru yooba\'a',
         unavailable: "ku xuufu teesu yooba'a\n\nqomes sawwitta tema fan",
         topicsMoved: "aphphaakkat shiinshshantteeu. teesu yoo fintuta fannayoomm",
         navigationMoved: "marrajjaakkat shiinshineemm ka woqqaan yoo shiin swwitta fannemm",

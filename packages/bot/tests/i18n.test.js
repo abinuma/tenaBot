@@ -108,9 +108,7 @@ describe('i18n: English regression', () => {
   });
 
   it('defaults to English when no language is supplied', () => {
-    expect(formatTopicListMessage('English')).toBe(
-      '<b>📚 Health Topics</b>\n\nChoose a topic to read in English:'
-    );
+    expect(formatTopicListMessage('English')).toBe('<b>📚 Health Topics</b>');
   });
 });
 
@@ -207,9 +205,7 @@ describe('i18n: locale completeness', () => {
 
 describe('i18n: switching language changes the rendered screen', () => {
   it('renders the topic list in Amharic', () => {
-    expect(formatTopicListMessage('አማርኛ', 'am')).toBe(
-      '<b>📚 የጤና ይዘቶች</b>\n\nበአማርኛ ውስጥ የሚያኩቡትን ይዘት ይምረጡ፡'
-    );
+    expect(formatTopicListMessage('አማርኛ', 'am')).toBe('<b>📚 የጤና ይዘቶች</b>');
   });
 
   it('names the fallback language in the reader language on the missing-translation screen', () => {

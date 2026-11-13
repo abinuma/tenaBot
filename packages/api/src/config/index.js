@@ -11,7 +11,6 @@ const REQUIRED_ENV = [
   'BOT_API_KEY',
   'TELEGRAM_BOT_TOKEN',
   'TELEGRAM_API_BASE_URL',
-  'HEALTH_DISCLAIMER',
 ];
 
 const envSchema = z.object({
@@ -29,15 +28,6 @@ const envSchema = z.object({
     .url()
     .transform(value => value.replace(/\/+$/, '')),
   TELEGRAM_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
-  HEALTH_DISCLAIMER: z
-    .string()
-    .trim()
-    .min(1)
-    .refine(
-      value =>
-        /not medical advice/i.test(value) && /urgent/i.test(value) && /emergency/i.test(value),
-      'must include not-medical-advice, urgent-concern, and emergency guidance'
-    ),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
@@ -79,9 +69,6 @@ export function loadConfig(overrides = process.env) {
       botToken: env.TELEGRAM_BOT_TOKEN,
       apiBaseUrl: env.TELEGRAM_API_BASE_URL,
       requestTimeoutMs: env.TELEGRAM_REQUEST_TIMEOUT_MS,
-    }),
-    health: deepFreeze({
-      disclaimer: env.HEALTH_DISCLAIMER,
     }),
     logLevel: env.LOG_LEVEL,
     rateLimit: deepFreeze({

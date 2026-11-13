@@ -86,7 +86,7 @@ export class QuestionService {
    * Admin-facing: respond to a question.
    * - Creates the response record.
    * - Updates question status to ANSWERED.
-   * - Triggers Telegram notification with auto-appended disclaimer.
+   * - Triggers a Telegram notification with the staff response.
    */
   async respond(questionId, responseBody, staff) {
     const question = await this.requireQuestion(questionId);

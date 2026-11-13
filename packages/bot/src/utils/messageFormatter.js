@@ -53,15 +53,8 @@ export function splitForTelegram(text, limit = TELEGRAM_MESSAGE_LIMIT) {
  * labels even when the user chose another one. Values interpolated into HTML are escaped
  * here because the locale strings are sent with `parse_mode: 'HTML'`.
  */
-export function formatTopicListMessage(langName, langCode, rootTopics = []) {
-  const rootQuestions = [...new Set(rootTopics.map(topic => topic.heading?.trim()).filter(Boolean))];
-  return [
-    `<b>${t(langCode, 'content.topicListTitle')}</b>`,
-    '',
-    rootQuestions.length
-      ? rootQuestions.map(escapeHtml).join('\n')
-      : t(langCode, 'content.topicListPrompt', { lang: escapeHtml(langName) }),
-  ].join('\n');
+export function formatTopicListMessage(langName, langCode) {
+  return `<b>${t(langCode, 'content.topicListTitle')}</b>`;
 }
 
 export function formatContentListMessage(topicName, langName, langCode) {

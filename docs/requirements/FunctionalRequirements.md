@@ -232,7 +232,7 @@
 
 **Detailed Behavior:**
 1. User selects a "Ask a Question" option from a menu or command
-2. Bot displays a health disclaimer (FR-018)
+2. Bot prompts the user to type their question
 3. User types their question
 4. Bot sends the question to the API with user context (language, active category)
 5. Bot confirms receipt to the user
@@ -277,7 +277,7 @@
 
 **Acceptance Criteria:**
 - AC-016-1: Bot sends a Telegram message to the user with the response text
-- AC-016-2: Response includes a health disclaimer (SAF-004)
+- AC-016-2: Bot sends the response without an appended disclaimer
 - AC-016-3: If message delivery fails, the failure is logged
 
 ---
@@ -288,22 +288,7 @@
 
 **Priority:** Could Have (future phase)
 
----
-
-### FR-018 — Health Disclaimer
-
-**Description:** A health disclaimer SHALL be shown before question submission.
-
-**Priority:** Must Have
-
-**Acceptance Criteria:**
-- AC-018-1: Disclaimer text is configurable by Super Administrator
-- AC-018-2: Disclaimer is shown once per question flow
-- AC-018-3: Minimum disclaimer content: "This is not medical advice. For urgent health concerns, contact a healthcare professional or your local emergency service."
-
----
-
-## 4. Content Management (FR-019 — FR-025)
+$---\n## 4. Content Management (FR-019 — FR-025)
 
 *These requirements define the admin dashboard content management capabilities. See [SRS.md](./SRS.md) Section 6.4 for the summary table. Detailed acceptance criteria are in [AcceptanceCriteria.md](./AcceptanceCriteria.md).*
 
@@ -470,7 +455,7 @@ Published → Archived
 - AC-032-1: Support agent can type a response and submit it
 - AC-032-2: Response is delivered to the user via the Telegram bot
 - AC-032-3: Question status changes to "Answered"
-- AC-032-4: Health disclaimer is appended to the response
+- AC-032-4: The staff response is sent without an appended disclaimer
 
 ---
 
@@ -507,3 +492,4 @@ Published → Archived
 ## 7. RBAC, Notifications, Audit Logging (FR-036 — FR-049)
 
 *Detailed specifications for these requirements are documented in the [SRS](./SRS.md) Sections 6.7–6.9 and the [Authentication & Authorization](../api/AuthenticationAndAuthorization.md) document. Acceptance criteria are in [AcceptanceCriteria.md](./AcceptanceCriteria.md).*
+

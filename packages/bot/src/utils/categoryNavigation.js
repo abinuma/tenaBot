@@ -123,7 +123,6 @@ export async function refreshCategoryLocation(
   }
 
   clearCategoryNavigation(ctx);
-  await ctx.reply(t(langCode, 'content.navigationReturnedToRoots'));
   if (renderLocation) await renderLocation(ctx, null, langCode, { includeWelcome });
   return true;
 }

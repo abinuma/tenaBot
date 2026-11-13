@@ -24,7 +24,7 @@ registerProfileHandlers(bot);
 registerStartHandler(bot, { showLanguageMenu });
 registerLanguageHandlers(bot, { onboardingLanguageSelected: continueFirstTimeSetup });
 registerContentHandlers(bot);
-registerQuestionHandlers(bot, { healthDisclaimer: config.healthDisclaimer });
+registerQuestionHandlers(bot);
 registerAppDownloadHandler(bot);
 
 bot.catch(friendlyErrorHandler);

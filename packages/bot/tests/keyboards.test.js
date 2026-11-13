@@ -161,14 +161,12 @@ describe('keyboards: persistent reply keyboard', () => {
     const amharic = buildPersistentKeyboard('am').reply_markup.keyboard;
 
     expect(english).toEqual([
-      ['🌐 Language / ቋንቋ', '📚 Learn'],
-      ['❓ Ask a Question'],
-      ['👤 Update Profile'],
+      ['🌐 Language', '📚 Learn'],
+      ['❓ Ask a Question', '📱 Get App', '👤 My Profile'],
     ]);
     expect(amharic).toEqual([
       ['🌐 ቋንቋ', '📚 ተማር'],
-      ['❓ ጥያቄ ይጠይቁ'],
-      ['👤 መገለጫ ያሻሽሉ'],
+      ['❓ ጥያቄ ይጠይቁ', '📱 የሞባይል መተግበሪያ ያግኙ', '👤 መገለጫዬ'],
     ]);
   });
 
@@ -181,6 +179,7 @@ describe('keyboards: persistent reply keyboard', () => {
       buttonPattern('buttons.language'),
       buttonPattern('buttons.learn'),
       buttonPattern('buttons.question'),
+      buttonPattern('buttons.getApp'),
       buttonPattern('buttons.profile'),
     ];
 

@@ -45,12 +45,10 @@ export default function Questions() {
   const [error, setError] = useState('');
   const path = `/questions${status ? `?status=${status}` : ''}`;
   const queue = usePaginatedResource(path, { initialPage: 1, limit: 20 });
-  const disclaimerResource = useApiResource('/questions/disclaimer');
   const languagesResource = useApiResource('/languages');
   const languages = Array.isArray(languagesResource.data) ? languagesResource.data : [];
   const items = queue.data?.items ?? [];
   const pagination = queue.data?.pagination ?? {};
-  const disclaimer = disclaimerResource.data?.disclaimer;
 
   function openQuestion(question) {
     setSelected(question);
@@ -67,7 +65,7 @@ export default function Questions() {
 
   async function submitResponse(event) {
     event.preventDefault();
-    if (!selected || !disclaimer) return;
+    if (!selected) return;
     setBusy(true);
     setError('');
     try {
@@ -161,24 +159,6 @@ export default function Questions() {
         </label>
       </header>
 
-      {disclaimerResource.error && (
-        <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
-          role="alert"
-        >
-          <span>
-            Could not load the configured health disclaimer. Response forms are disabled until it
-            loads.
-          </span>
-          <button
-            className="font-bold text-brand-700"
-            type="button"
-            onClick={() => disclaimerResource.reload().catch(() => {})}
-          >
-            Retry
-          </button>
-        </div>
-      )}
       {(error || (queue.error && items.length > 0)) && (
         <div
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
@@ -293,24 +273,7 @@ export default function Questions() {
                   rows={6}
                   value={response}
                   onChange={event => setResponse(event.target.value)}
-                  hint="The server will append the health disclaimer to the message sent to the user."
                 />
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5">
-                  <p className="mb-1.5 text-[9px] font-extrabold tracking-[1.2px] text-amber-900">
-                    DISCLAIMER THAT WILL BE APPENDED
-                  </p>
-                  {disclaimerResource.loading ? (
-                    <p className="m-0 text-xs text-amber-900/70">Loading configured disclaimer…</p>
-                  ) : disclaimer ? (
-                    <p className="m-0 whitespace-pre-wrap text-xs leading-relaxed text-amber-950">
-                      {disclaimer}
-                    </p>
-                  ) : (
-                    <p className="m-0 text-xs text-rose-800">
-                      Configured disclaimer unavailable. Retry loading it before responding.
-                    </p>
-                  )}
-                </div>
                 {error && (
                   <p className="m-0 text-xs text-rose-700" role="alert">
                     {error}
@@ -328,7 +291,7 @@ export default function Questions() {
                   <button
                     className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                     type="submit"
-                    disabled={busy || !disclaimer}
+                    disabled={busy}
                   >
                     {busy ? 'Sending…' : 'Send response'}
                   </button>

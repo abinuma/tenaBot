@@ -1,6 +1,5 @@
-import { Input } from 'telegraf';
 import { buildPersistentKeyboard } from '../keyboards/persistent.js';
-import { WELCOME_IMAGE_PATH } from '../utils/constants.js';
+import { getRootWelcomeText } from '../data/staticTexts.js';
 import { t } from '../i18n/index.js';
 import { replySafely } from '../middleware/errorHandler.js';
 import { createLogger } from '../utils/logger.js';
@@ -29,17 +28,9 @@ export function registerStartHandler(bot, { showLanguageMenu }) {
     const langCode = resolveChatLanguage(ctx);
     const needsProfileSetup = !ctx.state.user || !profileComplete(ctx.state.user);
     const keyboard = buildPersistentKeyboard(langCode);
-    const welcomeText = t(langCode, 'start.welcome');
+    const welcomeText = getRootWelcomeText(langCode, ctx.state.user?.profile?.gender);
 
-    try {
-      await ctx.replyWithPhoto(Input.fromLocalFile(WELCOME_IMAGE_PATH), {
-        caption: welcomeText,
-        ...keyboard,
-      });
-    } catch (error) {
-      log.warn({ err: error }, 'Could not send the welcome image');
-      await replySafely(ctx, welcomeText, keyboard);
-    }
+    await replySafely(ctx, welcomeText, keyboard);
 
     if (needsProfileSetup) {
       updateChatSession(ctx.chat?.id, { onboardingLanguageSelection: true });

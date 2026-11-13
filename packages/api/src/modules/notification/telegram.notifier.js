@@ -6,8 +6,7 @@ const log = createLogger('telegram-notifier');
  * Sends a message to a Telegram user via the Bot API.
  *
  * This is intentionally a thin transport — it only knows how to POST
- * to the Telegram sendMessage endpoint. Business logic (disclaimer
- * appending, formatting) happens in the calling service.
+ * to the Telegram sendMessage endpoint. Business logic happens in the calling service.
  *
  * In a full deployment the BOT_TOKEN would come from config. For now
  * we read it from env directly to keep the notification package

@@ -3,7 +3,7 @@ import { authenticate, authenticateBot } from '../../middleware/authenticate.js'
 import authorize from '../../middleware/authorize.js';
 import { questionRateLimiter } from '../../middleware/rateLimiter.js';
 import validate from '../../middleware/validate.js';
-import { create, disclaimer, get, list, respond } from './question.controller.js';
+import { create, get, list, respond } from './question.controller.js';
 import {
   createQuestionSchema,
   createResponseSchema,
@@ -61,25 +61,6 @@ questionRouter.post(
 
 // Admin-facing: list questions (filterable by status, sorted oldest-first)
 const manageQuestions = [authenticate, authorize('SUPPORT_AGENT', 'SUPER_ADMIN')];
-
-/**
- * @openapi
- * /api/v1/questions/disclaimer:
- *   get:
- *     tags: [Questions]
- *     summary: Get the configured health disclaimer
- *     description: Returns the exact disclaimer appended to staff responses. Requires SUPPORT_AGENT or SUPER_ADMIN.
- *     security:
- *       - BearerAuth: []
- *     responses:
- *       200:
- *         description: Configured disclaimer text.
- *       401:
- *         $ref: '#/components/responses/AuthenticationError'
- *       403:
- *         $ref: '#/components/responses/AuthorizationError'
- */
-questionRouter.get('/disclaimer', ...manageQuestions, disclaimer);
 
 /**
  * @openapi
@@ -153,8 +134,8 @@ questionRouter.get('/:id', ...manageQuestions, validate(questionIdParamsSchema, 
  *     summary: Answer a question
  *     description: >
  *       Stores the answer, moves the question to ANSWERED, writes a
- *       `QUESTION_RESPONDED` audit entry and sends the answer to the Telegram user
- *       with the configured health disclaimer appended. Questions can only be
+ *       `QUESTION_RESPONDED` audit entry and sends the staff answer to the Telegram user.
+ *       Questions can only be
  *       answered once. Requires SUPPORT_AGENT or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []

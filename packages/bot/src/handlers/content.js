@@ -352,14 +352,13 @@ async function showMissingTranslation(ctx, langCode, { categoryId, topicName } =
 }
 
 /** 📚 Learn → active topics in the requested language. */
-export async function showTopicList(ctx, langOverride, { includeWelcome = true } = {}) {
+export async function showTopicList(ctx, langOverride) {
   const langCode = resolveChatLanguage(ctx, langOverride);
   clearCategoryNavigation(ctx);
   const categories = await apiClient.listCategories(langCode, ctx.state.telegramChatId);
   rememberTopicNames(ctx, langCode, categories);
   const roots = rootCategories(categories);
   const langName = await getLanguageName(langCode);
-  const welcomeText = getRootWelcomeText(langCode, ctx.state.user?.profile?.gender);
   if (roots.length === 0) return showNoMatchingRootTopics(ctx, langCode, categories);
   updateChatSession(ctx.chat?.id, {
     categoryId: null,
@@ -375,16 +374,11 @@ export async function showTopicList(ctx, langOverride, { includeWelcome = true }
     [],
     { showHomeButton: false }
   );
-  const topicListMessage = formatTopicListMessage(langName, langCode, roots);
-  return ctx.reply(
-    [includeWelcome && welcomeText && escapeHtml(welcomeText), topicListMessage]
-      .filter(Boolean)
-      .join('\n\n'),
-    {
-      parse_mode: 'HTML',
-      ...keyboard,
-    }
-  );
+  const topicListMessage = formatTopicListMessage(langName, langCode);
+  return ctx.reply(topicListMessage, {
+    parse_mode: 'HTML',
+    ...keyboard,
+  });
 }
 
 async function showCategoryOrContent(ctx, categoryId, langCode, { staleButton = false, page = 1 } = {}) {
