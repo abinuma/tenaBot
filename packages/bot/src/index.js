@@ -43,13 +43,19 @@ async function continueFirstTimeSetup(ctx) {
 let stopping = false;
 
 const port = process.env.PORT || 10000;
+const webhookPath = '/webhook';
+const webhookCallback = config.webhookDomain ? bot.webhookCallback(webhookPath) : null;
+
 const server = http.createServer((req, res) => {
+  if (webhookCallback && req.method === 'POST' && (req.url === webhookPath || req.url?.startsWith(`${webhookPath}?`))) {
+    return webhookCallback(req, res);
+  }
   res.writeHead(200, { 'Content-Type': 'text/plain' });
   res.end('TenaLink Bot is running\n');
 });
 
 server.listen(port, () => {
-  log.info({ port }, 'Health check server listening');
+  log.info({ port, mode: config.webhookDomain ? 'webhook' : 'polling' }, 'Server listening');
 });
 
 function shutdown(signal) {
@@ -84,8 +90,15 @@ if (apiStatus.healthy) {
 }
 
 try {
-  await bot.launch();
-  log.info('TenaLink Health Education Bot started successfully');
+  bot.botInfo = await bot.telegram.getMe();
+  if (config.webhookDomain) {
+    const webhookUrl = `${config.webhookDomain.replace(/\/$/, '')}${webhookPath}`;
+    await bot.telegram.setWebhook(webhookUrl);
+    log.info({ webhookUrl, bot: bot.botInfo.username }, 'TenaLink Telegram Webhook registered and active');
+  } else {
+    await bot.launch();
+    log.info({ bot: bot.botInfo.username }, 'TenaLink Health Education Bot started successfully (polling mode)');
+  }
 } catch (error) {
   log.fatal({ err: error }, 'Failed to start the bot');
   process.exitCode = 1;

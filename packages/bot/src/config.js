@@ -33,11 +33,23 @@ const playStoreUrl = getStoreUrl(
   'https://play.google.com/store/search?q=TenaLink&c=apps'
 );
 
+const rawWebhookDomain = process.env.WEBHOOK_DOMAIN?.trim() || process.env.RENDER_EXTERNAL_URL?.trim() || '';
+let webhookDomain = null;
+if (rawWebhookDomain) {
+  try {
+    const parsed = new URL(rawWebhookDomain);
+    webhookDomain = parsed.origin;
+  } catch {
+    webhookDomain = null;
+  }
+}
+
 const config = Object.freeze({
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN.trim(),
   apiBaseUrl: apiBaseUrl.toString().replace(/\/$/, ''),
   botApiKey: process.env.BOT_API_KEY.trim(),
   enableDevUserReset: process.env.ENABLE_DEV_USER_RESET?.trim().toLowerCase() === 'true',
+  webhookDomain,
   appStoreUrl,
   playStoreUrl,
   maleAppStoreUrl: getStoreUrl('MALE_APP_STORE_URL', appStoreUrl),

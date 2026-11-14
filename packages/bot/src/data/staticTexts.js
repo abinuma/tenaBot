@@ -254,7 +254,7 @@ export const staticTexts = {
       },
 
       start: {
-        welcome: "ወደ ጤናሊንክ በደህና መጡ። ይህ የጤና ትምህርት ቦት ነው። እባክዎ ቋንቋዎን ይምረጡ።",
+        welcome: "እንኳን ወደ ጤናሊንክ በደህና መጡ። ይህ የጤና ትምህርት ቦት ነው።  ኢትዮጲያዊ ባህልን የጠበቀ የጤና መረጃ እንሰጣለን።",
         languageListUnavailable: "የቋንቋዎች ዝርዝር አሁን አይገኝም። እባክዎ በትንሽ ቆይታ እንደገና ይሞክሩ። 🙏",
       },
 
@@ -302,7 +302,7 @@ export const staticTexts = {
       },
 
       menu: {
-        title: "ወደ ጤናሊንክ በደህና መጡ 👋",
+        title: "እንኳን ወደ ጤናሊንክ በደህና መጡ 👋",
         learn: "{label} — የጤና ይዘቶችን ይመልከቱ",
         language: "{label} — ቋንቋዎን ይቀይሩ",
         question: "{label} — የጤና ጥያቄ ይላኩ",
