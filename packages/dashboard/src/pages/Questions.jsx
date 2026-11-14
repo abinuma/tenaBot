@@ -142,7 +142,6 @@ export default function Questions() {
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">Questions</h1>
         </div>
         <label className="grid gap-1.5 text-[10px] font-bold text-slate-600">
-          Queue status
           <select
             className="min-h-10 min-w-40 rounded-lg border border-slate-200 bg-white px-3 text-xs"
             value={status}
@@ -179,12 +178,6 @@ export default function Questions() {
       )}
 
       <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="m-0 text-xs text-slate-500">
-            {pagination.total ?? 0} question{pagination.total === 1 ? '' : 's'} in this queue
-          </p>
-          <span className="text-[10px] text-slate-400">Sorted oldest first</span>
-        </div>
         <DataTable
           columns={columns}
           rows={items}

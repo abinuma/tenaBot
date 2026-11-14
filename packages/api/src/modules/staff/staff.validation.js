@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { ROLES } from '../../utils/constants.js';
 
-const role = z.enum(ROLES);
-const roles = z.array(role).min(1).max(ROLES.length).refine(values => new Set(values).size === values.length, {
+export const ASSIGNABLE_STAFF_ROLES = Object.freeze(['SUPER_ADMIN', 'TRANSLATOR']);
+const role = z.enum(ASSIGNABLE_STAFF_ROLES);
+const roles = z.array(role).min(1).max(ASSIGNABLE_STAFF_ROLES.length).refine(values => new Set(values).size === values.length, {
   message: 'Roles must not contain duplicates',
 });
 const email = z.string().trim().toLowerCase().email().max(254);

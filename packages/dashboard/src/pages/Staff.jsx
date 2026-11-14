@@ -6,7 +6,7 @@ import { FormField } from '../components/forms/FormField.jsx';
 import { apiRequest } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
-import { ROLE_LABELS } from '../utils/roles.js';
+import { ALL_ROLE_LABELS, ROLE_LABELS } from '../utils/roles.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { formatErrorMessage } from '../utils/formatError.js';
 
@@ -15,7 +15,7 @@ const EMPTY_FORM = {
   email: '',
   name: '',
   password: '',
-  roles: ['CONTENT_MANAGER'],
+  roles: ['TRANSLATOR'],
   translatorLanguages: [],
 };
 
@@ -182,7 +182,7 @@ export default function Staff() {
               className="rounded-md bg-slate-100 px-2 py-1 text-[9px] font-medium text-slate-600"
               key={role}
             >
-              {ROLE_LABELS[role] ?? role}
+              {ALL_ROLE_LABELS[role] ?? ROLE_LABELS[role] ?? role}
             </span>
           ))}
         </div>

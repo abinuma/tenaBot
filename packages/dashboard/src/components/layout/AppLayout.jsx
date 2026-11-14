@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { NAVIGATION } from './navigation.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { hasAnyRole, ROLE_LABELS } from '../../utils/roles.js';
+import { ALL_ROLE_LABELS, hasAnyRole, ROLE_LABELS } from '../../utils/roles.js';
 import { ToastProvider } from '../../context/ToastContext.jsx';
 
 function BrandMark() {
@@ -146,7 +146,7 @@ export default function AppLayout() {
                 aria-label="Profile options"
               >
                 <p className="m-0 text-xs font-bold text-slate-800">
-                  {roles.map(role => ROLE_LABELS[role] ?? role).join(', ') || 'Staff'}
+                  {roles.map(role => ALL_ROLE_LABELS[role] ?? ROLE_LABELS[role] ?? role).join(', ') || 'Staff'}
                 </p>
                 {staff?.name && <p className="mb-0 mt-1 text-xs text-slate-600">{staff.name}</p>}
                 <p className="mb-3 mt-1 break-all text-[11px] text-slate-500">{staff?.email}</p>

@@ -100,7 +100,6 @@ export default function Dashboard() {
           {
             label: 'Content items',
             value: contentTotal,
-            note: 'Across all workflow stages',
             icon: '▤',
             tone: 'mint',
             loading: content.loading,
@@ -113,7 +112,6 @@ export default function Dashboard() {
           {
             label: 'Categories',
             value: categoryTotal,
-            note: 'Available for organization',
             icon: '▦',
             tone: 'peach',
             loading: categories.loading,
@@ -126,7 +124,6 @@ export default function Dashboard() {
           {
             label: 'Pending questions',
             value: questionTotal,
-            note: questionTotal === 1 ? 'Needs a response' : 'Need a response',
             icon: '✳',
             tone: 'blue',
             loading: questions.loading,
@@ -142,55 +139,6 @@ export default function Dashboard() {
 
   return (
     <div>
-      <section className="relative flex min-h-[235px] items-center overflow-hidden rounded-[18px] bg-brand-50 px-6 py-8 sm:min-h-[248px] sm:px-11 sm:py-10">
-        <div>
-          <p className="mb-3 text-[9px] font-extrabold tracking-[1.65px] text-brand-600">
-            TENALINK ADMINISTRATION
-          </p>
-          <h1 className="m-0 font-serif text-[32px] font-medium leading-[1.11] tracking-tight text-ink sm:text-[43px]">
-            Welcome, {greeting}.<br />
-            <span className="text-brand-600">Your work matters.</span>
-          </h1>
-          <p className="mt-3.5 max-w-[430px] text-xs leading-relaxed text-slate-600">
-            A shared space for the people bringing trusted, multilingual health information to more
-            communities.
-          </p>
-        </div>
-        <div
-          className="pointer-events-none absolute -right-40 top-0 h-full w-[340px] opacity-30 sm:right-0 sm:opacity-80"
-          aria-hidden="true"
-        >
-          <div className="absolute left-2.5 top-7 h-[185px] w-[310px] rotate-[-25deg] rounded-[50%] border border-brand-100" />
-          <div className="absolute left-[42px] top-[54px] h-[145px] w-[245px] rotate-[-25deg] rounded-[50%] border border-brand-100" />
-          <div className="absolute left-[118px] top-[50px] h-[139px] w-[111px] rotate-[7deg] rounded-xl bg-white p-4 shadow-xl">
-            <span className="mb-4 block h-1.5 w-8 rounded-full bg-brand-600" />
-            <span className="mb-2 block h-1 w-20 rounded-full bg-slate-100" />
-            <span className="block h-1 w-14 rounded-full bg-slate-100" />
-            <div className="absolute -right-3 bottom-5 grid h-8 w-8 place-items-center rounded-full border-4 border-brand-50 bg-brand-500 text-xs text-white">
-              ✓
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="mb-4 mt-7 flex items-end justify-between gap-3 sm:mb-5 sm:mt-9">
-        <div>
-          <p className="mb-1.5 text-[9px] font-extrabold tracking-[1.65px] text-brand-600">
-            YOUR WORKSPACE
-          </p>
-          <h2 className="m-0 font-serif text-xl font-medium tracking-tight text-slate-700 sm:text-[22px]">
-            Today at TenaLink
-          </h2>
-        </div>
-        <button
-          type="button"
-          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-600 hover:border-brand-100 hover:bg-brand-50/40 hover:text-brand-700 sm:px-3"
-          onClick={refreshAll}
-        >
-          ↻ <span className="hidden sm:inline">Refresh overview</span>
-        </button>
-      </section>
-
       {metrics.length > 0 ? (
         <section
           className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3.5"
@@ -231,7 +179,6 @@ export default function Dashboard() {
                       metric.value.toLocaleString()
                     )}
                   </strong>
-                  <span className="mt-1.5 text-[10px] text-slate-400">{metric.note}</span>
                 </>
               )}
             </article>
@@ -249,9 +196,6 @@ export default function Dashboard() {
           <article className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 pb-1.5 pt-4 sm:px-5 sm:pt-5">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
-                <p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">
-                  CONTENT WORKFLOW
-                </p>
                 <h2 className="m-0 max-w-[210px] font-serif text-[15px] font-medium text-slate-700 sm:max-w-none sm:text-[17px]">
                   Recently updated content
                 </h2>
@@ -278,9 +222,6 @@ export default function Dashboard() {
           <article className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 pb-1.5 pt-4 sm:px-5 sm:pt-5">
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
-                <p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">
-                  SUPPORT QUEUE
-                </p>
                 <h2 className="m-0 max-w-[210px] font-serif text-[15px] font-medium text-slate-700 sm:max-w-none sm:text-[17px]">
                   Questions waiting for a response
                 </h2>
@@ -305,29 +246,6 @@ export default function Dashboard() {
         )}
       </section>
 
-      <section className="relative mt-5 flex min-h-[91px] items-center gap-4 overflow-hidden rounded-xl border border-slate-200 bg-white px-5 py-4">
-        <span
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-xl text-orange-800"
-          aria-hidden="true"
-        >
-          ♡
-        </span>
-        <div>
-          <p className="mb-1.5 text-[8px] font-extrabold tracking-[1.3px] text-amber-900/60">
-            OUR SHARED PRINCIPLE
-          </p>
-          <p className="m-0 max-w-[265px] font-serif text-[13px] leading-relaxed text-slate-700 sm:max-w-none sm:text-[15px]">
-            Clear information. Respectful support.{' '}
-            <span className="text-brand-600">Every language matters.</span>
-          </p>
-        </div>
-        <span
-          className="pointer-events-none absolute right-7 text-6xl text-emerald-50"
-          aria-hidden="true"
-        >
-          ✳
-        </span>
-      </section>
     </div>
   );
 }
