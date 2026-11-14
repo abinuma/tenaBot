@@ -46,7 +46,17 @@ const port = process.env.PORT || 10000;
 const webhookPath = '/webhook';
 const webhookCallback = config.webhookDomain ? bot.webhookCallback(webhookPath) : null;
 
+let lastWakeupPing = 0;
+function triggerWakeupPing() {
+  const now = Date.now();
+  if (now - lastWakeupPing > 60_000) {
+    lastWakeupPing = now;
+    apiClient.pingWakeup();
+  }
+}
+
 const server = http.createServer((req, res) => {
+  triggerWakeupPing();
   if (webhookCallback && req.method === 'POST' && (req.url === webhookPath || req.url?.startsWith(`${webhookPath}?`))) {
     return webhookCallback(req, res);
   }
@@ -55,6 +65,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, () => {
+  triggerWakeupPing();
   log.info({ port, mode: config.webhookDomain ? 'webhook' : 'polling' }, 'Server listening');
 });
 

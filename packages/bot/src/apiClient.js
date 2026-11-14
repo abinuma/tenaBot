@@ -1,4 +1,8 @@
 import config from './config.js';
+import { createLogger } from './utils/logger.js';
+
+const log = createLogger('api-client');
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export class ApiClientError extends Error {
   constructor(message, { status, code, requestId, cause } = {}) {
@@ -26,8 +30,18 @@ function networkErrorCode(cause) {
   return 'NETWORK_CONNECTION_ERROR';
 }
 
-async function requestEnvelope(path, { method = 'GET', body, signal } = {}) {
-  const url = new URL(path.replace(/^\//, ''), `${config.apiBaseUrl}/`);
+function isColdStartError(error) {
+  if (!(error instanceof ApiClientError)) return false;
+  // Render free tier returns 502/503/504 when spinning up
+  if (error.status === 502 || error.status === 503 || error.status === 504) return true;
+  // Render returns HTML (<!DOCTYPE ...) on 5xx during spin-up, which fails JSON parse
+  if (error.code === 'INVALID_API_RESPONSE' && (error.status === undefined || error.status >= 500)) return true;
+  // Network connection or timeout while waiting for spin-up
+  if (error.code === 'NETWORK_TIMEOUT' || error.code === 'NETWORK_CONNECTION_ERROR') return true;
+  return false;
+}
+
+async function executeAttempt(url, { method, body, signal }) {
   let response;
   try {
     response = await fetch(url, {
@@ -66,6 +80,42 @@ async function requestEnvelope(path, { method = 'GET', body, signal } = {}) {
   }
 
   return payload;
+}
+
+async function requestEnvelope(path, {
+  method = 'GET',
+  body,
+  signal,
+  retries = config.apiMaxRetries,
+  retryDelayMs = config.apiRetryDelayMs,
+} = {}) {
+  const url = new URL(path.replace(/^\//, ''), `${config.apiBaseUrl}/`);
+  let lastError;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const payload = await executeAttempt(url, { method, body, signal });
+      if (attempt > 0) {
+        log.info({ path, attempt }, 'TenaLink API is now online and responded successfully');
+      }
+      return payload;
+    } catch (error) {
+      lastError = error;
+
+      if (!isColdStartError(error) || attempt >= retries || signal?.aborted) {
+        throw lastError;
+      }
+
+      log.warn(
+        { path, attempt: attempt + 1, maxRetries: retries, status: error.status, code: error.code },
+        'TenaLink API is waking up from sleep / cold start. Retrying in background...'
+      );
+
+      await sleep(retryDelayMs);
+    }
+  }
+
+  throw lastError;
 }
 
 async function request(path, options) {
@@ -127,9 +177,13 @@ const apiClient = Object.freeze({
     }),
   resetUserProfile: telegramChatId =>
     request(`/api/v1/users/${encodeURIComponent(telegramChatId)}/profile`, { method: 'DELETE' }),
+  pingWakeup: () => {
+    // Fire-and-forget: wakes up Render API service without blocking
+    fetch(`${config.apiBaseUrl}/health`, { signal: AbortSignal.timeout(5000) }).catch(() => {});
+  },
   health: async () => {
     try {
-      const result = await request('/health');
+      const result = await request('/health', { retries: 0 });
       return result?.status === 'healthy';
     } catch {
       return false;
@@ -137,7 +191,7 @@ const apiClient = Object.freeze({
   },
   healthDetails: async () => {
     try {
-      const result = await request('/health');
+      const result = await request('/health', { retries: 0 });
       return { healthy: result?.status === 'healthy' };
     } catch (error) {
       if (error instanceof ApiClientError) {

@@ -57,6 +57,8 @@ const config = Object.freeze({
   femaleAppStoreUrl: getStoreUrl('FEMALE_APP_STORE_URL', appStoreUrl),
   femalePlayStoreUrl: getStoreUrl('FEMALE_PLAY_STORE_URL', playStoreUrl),
   apiTimeoutMs: Number(process.env.API_TIMEOUT_MS || 10_000),
+  apiMaxRetries: process.env.NODE_ENV === 'test' ? 0 : Number(process.env.API_MAX_RETRIES || 12),
+  apiRetryDelayMs: process.env.NODE_ENV === 'test' ? 10 : Number(process.env.API_RETRY_DELAY_MS || 3000),
   logLevel,
 });
 

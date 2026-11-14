@@ -114,6 +114,25 @@ describe('apiClient HTTP behavior', () => {
     });
   });
 
+  it('retries cold-start 502 HTML responses and recovers when the API wakes up', async () => {
+    let callCount = 0;
+    const fetchMock = vi.fn().mockImplementation(async () => {
+      callCount++;
+      if (callCount === 1) {
+        return new Response('<!DOCTYPE html><html>Service starting...</html>', { status: 502 });
+      }
+      return new Response(JSON.stringify({ success: true, data: { id: 'recovered-user' } }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const user = await apiClient.request('/api/v1/users/recovered-user/profile', {
+      retries: 3,
+      retryDelayMs: 5,
+    });
+    expect(user).toEqual({ id: 'recovered-user' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('returns the database diagnosis during the startup health check', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
       new Response(JSON.stringify({
