@@ -46,6 +46,24 @@ export function AuthProvider({ children }) {
     [loadStaff]
   );
 
+  const verifyMagicLink = useCallback(
+    async token => {
+      setStatus('authenticating');
+      setError(null);
+      try {
+        const result = await authApi.verifyMagicLink(token);
+        await loadStaff();
+        return result;
+      } catch (verifyError) {
+        setStaff(null);
+        setStatus('signed-out');
+        setError(verifyError);
+        throw verifyError;
+      }
+    },
+    [loadStaff]
+  );
+
   const logout = useCallback(async () => {
     setStatus('signing-out');
     try {
@@ -64,9 +82,10 @@ export function AuthProvider({ children }) {
       isLoading: status === 'loading' || status === 'authenticating',
       error,
       login,
+      verifyMagicLink,
       logout,
     }),
-    [status, staff, error, login, logout]
+    [status, staff, error, login, verifyMagicLink, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -49,3 +49,21 @@ export async function updatePassword(req, res, next) {
     next(err);
   }
 }
+
+export async function generateMagicLink(req, res, next) {
+  try {
+    const magicLink = await staffService.generateMagicLink(req.validated.params.id, req.staff.id);
+    success(res, magicLink);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function revokeSessions(req, res, next) {
+  try {
+    const result = await staffService.revokeSessions(req.validated.params.id, req.staff.id);
+    success(res, result);
+  } catch (err) {
+    next(err);
+  }
+}

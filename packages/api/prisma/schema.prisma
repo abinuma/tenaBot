@@ -142,6 +142,7 @@ model Staff {
   roles             StaffRole[]
   translatorLanguages StaffLanguageAssignment[]
   sessions          StaffSession[]
+  magicLinks        MagicLink[]
   createdContents   Content[]          @relation("ContentAuthor")
   reviewedContents  Content[]          @relation("ContentReviewer")
   questionResponses QuestionResponse[]
@@ -179,6 +180,19 @@ model StaffSession {
   createdAt        DateTime  @default(now())
 
   staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+}
+
+model MagicLink {
+  id        String    @id @default(uuid())
+  staffId   String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
 }
 
 model Category {

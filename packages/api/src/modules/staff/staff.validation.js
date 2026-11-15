@@ -29,7 +29,7 @@ export const listStaffSchema = z
 export const createStaffSchema = z
   .object({
     email,
-    password,
+    password: password.optional(),
     name: name.optional(),
     roles,
     translatorLanguages: translatorLanguages.default([]),
@@ -37,6 +37,16 @@ export const createStaffSchema = z
   .strict()
   .superRefine((data, context) => {
     const isTranslator = data.roles.includes('TRANSLATOR');
+    const isSuperAdmin = data.roles.includes('SUPER_ADMIN');
+
+    if (isSuperAdmin && !data.password) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['password'],
+        message: 'Password is required for Super Admin accounts.',
+      });
+    }
+
     if (isTranslator && data.translatorLanguages.length === 0) {
       context.addIssue({
         code: z.ZodIssueCode.custom,

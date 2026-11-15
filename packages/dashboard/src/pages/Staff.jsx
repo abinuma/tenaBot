@@ -3,7 +3,7 @@ import DataTable from '../components/common/DataTable.jsx';
 import Pagination from '../components/common/Pagination.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import { FormField } from '../components/forms/FormField.jsx';
-import { apiRequest } from '../api/client.js';
+import { apiRequest, staffApi } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { ALL_ROLE_LABELS, ROLE_LABELS } from '../utils/roles.js';
@@ -26,6 +26,7 @@ export default function Staff() {
   const [editing, setEditing] = useState(null);
   const [passwordTarget, setPasswordTarget] = useState(null);
   const [password, setPassword] = useState('');
+  const [magicLinkModal, setMagicLinkModal] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -41,12 +42,14 @@ export default function Staff() {
     setForm(EMPTY_FORM);
     setError('');
   }
+
   function beginCreate() {
     setEditing(null);
     setForm(EMPTY_FORM);
     setError('');
     setFormOpen(true);
   }
+
   function beginEdit(member) {
     setEditing(member);
     setForm({
@@ -59,6 +62,7 @@ export default function Staff() {
     setError('');
     setFormOpen(true);
   }
+
   function toggleRole(role) {
     setForm(current => ({
       ...current,
@@ -93,22 +97,34 @@ export default function Staff() {
             translatorLanguages: form.roles.includes('TRANSLATOR') ? form.translatorLanguages : [],
           },
         });
+        closeForm();
+        await resource.reload();
+        showSuccess('Staff account updated');
       } else {
         const name = form.name.trim();
-        await apiRequest('/staff', {
+        const res = await apiRequest('/staff', {
           method: 'POST',
           body: {
             email: form.email,
             ...(name ? { name } : {}),
             roles: form.roles,
             translatorLanguages: form.roles.includes('TRANSLATOR') ? form.translatorLanguages : [],
-            password: form.password,
+            ...(form.password ? { password: form.password } : {}),
           },
         });
+        closeForm();
+        await resource.reload();
+
+        if (res?.magicLink) {
+          setMagicLinkModal({
+            email: form.email,
+            ...res.magicLink,
+          });
+          showSuccess('Translator created! Copy their magic login link below.');
+        } else {
+          showSuccess('Staff account created');
+        }
       }
-      closeForm();
-      await resource.reload();
-      showSuccess(wasEditing ? 'Staff account updated' : 'Staff account created');
     } catch (saveError) {
       setError(saveError.message);
     } finally {
@@ -125,9 +141,42 @@ export default function Staff() {
         body: { isActive: !member.isActive },
       });
       await resource.reload();
-      showSuccess(member.isActive ? 'Staff account deactivated' : 'Staff account activated');
+      showSuccess(member.isActive ? 'Staff account deactivated & sessions revoked' : 'Staff account activated');
     } catch (changeError) {
       setError(changeError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleGenerateMagicLink(member) {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await staffApi.generateMagicLink(member.id);
+      setMagicLinkModal({
+        email: member.email,
+        ...res,
+      });
+      showSuccess('Generated fresh 24-hour magic login link');
+    } catch (err) {
+      setError(err.message || 'Could not generate magic link');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRevokeSessions(member) {
+    if (!window.confirm(`Revoke all active sessions for ${member.email}? They will be signed out immediately.`)) {
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await staffApi.revokeSessions(member.id);
+      showSuccess(`Revoked all active sessions for ${member.email}`);
+    } catch (err) {
+      setError(err.message || 'Could not revoke sessions');
     } finally {
       setBusy(false);
     }
@@ -144,7 +193,7 @@ export default function Staff() {
       });
       setPasswordTarget(null);
       setPassword('');
-      showSuccess('Password updated');
+      showSuccess('Password reset successfully');
     } catch (resetError) {
       setError(resetError.message);
     } finally {
@@ -197,36 +246,66 @@ export default function Staff() {
       key: 'actions',
       label: 'Actions',
       align: 'right',
-      render: member => (
-        <div className="flex flex-wrap justify-end gap-2">
-          <button
-            className="text-[10px] font-bold text-brand-700 hover:underline"
-            type="button"
-            onClick={() => beginEdit(member)}
-          >
-            Edit
-          </button>
-          <button
-            className="text-[10px] font-bold text-brand-700 hover:underline"
-            type="button"
-            onClick={() => {
-              setPasswordTarget(member);
-              setPassword('');
-              setError('');
-            }}
-          >
-            Reset password
-          </button>
-          <button
-            className="text-[10px] font-bold text-slate-500 hover:underline disabled:opacity-40"
-            type="button"
-            disabled={busy || (member.id === currentStaff?.id && member.isActive)}
-            onClick={() => toggleActive(member)}
-          >
-            {member.isActive ? 'Deactivate' : 'Activate'}
-          </button>
-        </div>
-      ),
+      render: member => {
+        const isTranslator = member.roles.includes('TRANSLATOR');
+        const isSuperAdmin = member.roles.includes('SUPER_ADMIN');
+
+        return (
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              className="text-[10px] font-bold text-brand-700 hover:underline"
+              type="button"
+              onClick={() => beginEdit(member)}
+            >
+              Edit
+            </button>
+
+            {isTranslator && (
+              <button
+                className="text-[10px] font-bold text-emerald-700 hover:underline"
+                type="button"
+                disabled={busy || !member.isActive}
+                onClick={() => handleGenerateMagicLink(member)}
+              >
+                Magic link
+              </button>
+            )}
+
+            {isSuperAdmin && (
+              <button
+                className="text-[10px] font-bold text-brand-700 hover:underline"
+                type="button"
+                onClick={() => {
+                  setPasswordTarget(member);
+                  setPassword('');
+                  setError('');
+                }}
+              >
+                Reset password
+              </button>
+            )}
+
+            <button
+              className="text-[10px] font-bold text-amber-700 hover:underline disabled:opacity-40"
+              type="button"
+              disabled={busy}
+              onClick={() => handleRevokeSessions(member)}
+              title="Invalidate all active sessions"
+            >
+              Revoke sessions
+            </button>
+
+            <button
+              className="text-[10px] font-bold text-slate-500 hover:underline disabled:opacity-40"
+              type="button"
+              disabled={busy || (member.id === currentStaff?.id && member.isActive)}
+              onClick={() => toggleActive(member)}
+            >
+              {member.isActive ? 'Deactivate' : 'Activate'}
+            </button>
+          </div>
+        );
+      },
     },
   ];
 
@@ -244,74 +323,86 @@ export default function Staff() {
           Add staff member
         </button>
       </header>
+
       {(error || (resource.error && staffItems.length > 0)) && (
         <div
           className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800"
           role="alert"
         >
-          <span>{formatErrorMessage(error || resource.error)}</span>
+          <span>{error || resource.error.message}</span>
           <button
-            className="font-bold text-brand-700"
+            className="text-[10px] font-bold uppercase tracking-wider text-rose-900 hover:underline"
             type="button"
             onClick={() => {
               setError('');
-              resource.reload().catch(() => {});
+              resource.reload();
             }}
           >
             Retry
           </button>
         </div>
       )}
-      <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
-        <p className="mb-3 mt-0 text-xs text-slate-500">
-          {pagination.total ?? 0} staff account{pagination.total === 1 ? '' : 's'}
-        </p>
-        <DataTable
-          columns={columns}
-          rows={staffItems}
-          loading={resource.loading}
-          error={resource.error}
-          onRetry={() => resource.reload().catch(() => {})}
-          emptyTitle="No staff accounts"
-          emptyDescription="Create an account for the first member of your team."
-        />
-        <Pagination
-          page={pagination.page ?? resource.page}
-          limit={pagination.limit ?? 20}
-          total={pagination.total ?? 0}
-          totalPages={pagination.totalPages ?? 0}
-          onPageChange={resource.setPage}
-          label="staff accounts"
-        />
-      </section>
 
+      <DataTable
+        columns={columns}
+        rows={staffItems}
+        loading={resource.loading}
+        error={staffItems.length === 0 ? resource.error : null}
+        onRetry={resource.reload}
+        emptyMessage="No staff members found."
+      />
+
+      <Pagination
+        page={pagination.page}
+        total={pagination.total}
+        limit={pagination.limit}
+        onPageChange={page => resource.setFilter('page', page)}
+      />
+
+      {/* Staff Form Modal */}
       {formOpen && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"
           role="presentation"
           onMouseDown={event => {
             if (event.target === event.currentTarget && !busy) closeForm();
           }}
         >
           <section
-            className="my-6 w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
             role="dialog"
             aria-modal="true"
             aria-labelledby="staff-form-title"
           >
-            <h2
-              id="staff-form-title"
-              className="mb-5 mt-0 font-serif text-2xl font-medium text-slate-700"
-            >
-              {editing ? 'Edit staff member' : 'Create staff account'}
-            </h2>
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 id="staff-form-title" className="m-0 font-serif text-xl font-medium">
+                  {editing ? 'Edit staff member' : 'Add staff member'}
+                </h2>
+                <p className="m-0 mt-0.5 text-xs text-slate-500">
+                  {editing
+                    ? `Updating roles and access for ${editing.email}`
+                    : 'Create a Super Admin or Translator account.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
+                onClick={closeForm}
+                disabled={busy}
+              >
+                ✕
+              </button>
+            </div>
+
             <form className="grid gap-4" onSubmit={saveStaff}>
               <FormField
                 id="staff-name"
                 label="Full name"
+                autoComplete="name"
+                maxLength={100}
                 value={form.name}
                 onChange={event => setForm({ ...form, name: event.target.value })}
-                maxLength={100}
               />
               <FormField
                 id="staff-email"
@@ -323,10 +414,12 @@ export default function Staff() {
                 value={form.email}
                 onChange={event => setForm({ ...form, email: event.target.value })}
               />
-              {!editing && (
+
+              {/* Password field: required for Super Admin, omitted/passwordless for Translators */}
+              {!editing && form.roles.includes('SUPER_ADMIN') && (
                 <FormField
                   id="staff-password"
-                  label="Temporary password"
+                  label="Super Admin Password"
                   type="password"
                   autoComplete="new-password"
                   required
@@ -334,20 +427,27 @@ export default function Staff() {
                   maxLength={128}
                   value={form.password}
                   onChange={event => setForm({ ...form, password: event.target.value })}
-                  hint="Use at least 4 characters. Share this temporary password securely."
+                  hint="Use at least 4 characters. Keep this administrator password secure."
                 />
               )}
+
+              {!editing && form.roles.includes('TRANSLATOR') && !form.roles.includes('SUPER_ADMIN') && (
+                <div className="rounded-lg border border-brand-100 bg-brand-50/60 p-3 text-xs text-brand-900 leading-relaxed">
+                  <strong className="block text-[11px] font-bold text-brand-700 mb-0.5">
+                    Passwordless Translator Authentication
+                  </strong>
+                  Translators log in passwordless using secure one-time magic links (20-day persistent sessions). A magic login link will be generated automatically upon account creation for you to copy and share.
+                </div>
+              )}
+
               <fieldset className="grid gap-2 rounded-lg border border-slate-200 p-4">
                 <legend className="px-1 text-[11px] font-bold text-slate-700">
-                  Assigned roles
+                  Assigned role
                 </legend>
-                <p className="m-0 text-[10px] text-slate-500">
-                  Select one or more roles. API permissions remain authoritative.
-                </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {ROLES.map(role => (
                     <label
-                      className="flex items-center gap-2 text-[11px] text-slate-600"
+                      className="flex items-center gap-2 text-[11px] text-slate-600 font-medium"
                       key={role}
                     >
                       <input
@@ -365,6 +465,7 @@ export default function Staff() {
                   </p>
                 )}
               </fieldset>
+
               {form.roles.includes('TRANSLATOR') && (
                 <fieldset className="grid gap-2 rounded-lg border border-slate-200 p-4">
                   <legend className="px-1 text-[11px] font-bold text-slate-700">
@@ -385,16 +486,20 @@ export default function Staff() {
                         const checked = form.translatorLanguages.includes(language.code);
                         return (
                           <label
-                            className={`flex items-center gap-2 text-[11px] ${language.isActive || checked ? 'text-slate-600' : 'text-slate-400'}`}
+                            className="flex items-center gap-2 text-[11px] text-slate-600"
                             key={language.code}
                           >
                             <input
                               type="checkbox"
                               checked={checked}
-                              disabled={!language.isActive && !checked}
                               onChange={() => toggleTranslatorLanguage(language.code)}
                             />
-                            {language.name}{!language.isActive ? ' — inactive' : ''}
+                            <span>
+                              {language.name}{' '}
+                              <span className="text-[10px] text-slate-400">
+                                ({language.code.toUpperCase()})
+                              </span>
+                            </span>
                           </label>
                         );
                       })}
@@ -405,18 +510,15 @@ export default function Staff() {
                       Select at least one language for this translator.
                     </p>
                   )}
-                  {languagesResource.error && (
-                    <p className="m-0 text-[10px] text-rose-700" role="alert">
-                      Could not load languages: {languagesResource.error.message}
-                    </p>
-                  )}
                 </fieldset>
               )}
+
               {error && (
                 <p className="m-0 text-xs text-rose-700" role="alert">
                   {error}
                 </p>
               )}
+
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   className="rounded-lg border border-slate-200 px-4 py-2 text-xs"
@@ -432,6 +534,7 @@ export default function Staff() {
                   disabled={
                     busy ||
                     form.roles.length === 0 ||
+                    (form.roles.includes('SUPER_ADMIN') && !editing && !form.password) ||
                     (form.roles.includes('TRANSLATOR') && form.translatorLanguages.length === 0)
                   }
                 >
@@ -443,6 +546,88 @@ export default function Staff() {
         </div>
       )}
 
+      {/* Magic Link Share Modal */}
+      {magicLinkModal && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"
+          role="presentation"
+          onMouseDown={event => {
+            if (event.target === event.currentTarget && !busy) setMagicLinkModal(null);
+          }}
+        >
+          <section
+            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="magic-link-modal-title"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h2 id="magic-link-modal-title" className="m-0 font-serif text-xl font-medium text-ink">
+                  Translator Magic Login Link
+                </h2>
+                <p className="m-0 mt-0.5 text-xs text-slate-500">
+                  Ready to share with <strong>{magicLinkModal.email}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
+                onClick={() => setMagicLinkModal(null)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 leading-relaxed">
+                <span className="font-bold">⏱ 24-Hour One-Time Link:</span> This link expires in 24 hours and is invalidated immediately once used to log in. It creates a persistent <strong>20-day session</strong> for the translator.
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Magic Login Link
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    readOnly
+                    value={magicLinkModal.url}
+                    className="h-10 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-mono text-slate-700 select-all outline-none"
+                    onClick={e => e.target.select()}
+                  />
+                  <button
+                    type="button"
+                    className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 shrink-0"
+                    onClick={() => {
+                      navigator.clipboard.writeText(magicLinkModal.url);
+                      showSuccess('Link copied! Share it via Telegram, WhatsApp, or email.');
+                    }}
+                  >
+                    Copy Link
+                  </button>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-slate-500 m-0">
+                You can copy and send this link through any communication channel (Telegram, WhatsApp, email, SMS, etc.). The translator will be authenticated automatically without a password.
+              </p>
+            </div>
+
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                onClick={() => setMagicLinkModal(null)}
+              >
+                Done
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Password Reset Modal (for Super Admin) */}
       {passwordTarget && (
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"
@@ -461,7 +646,7 @@ export default function Staff() {
             aria-labelledby="password-reset-title"
           >
             <h2 id="password-reset-title" className="mb-2 mt-0 font-serif text-xl font-medium">
-              Reset password
+              Reset admin password
             </h2>
             <p className="mb-4 text-xs text-slate-500">
               Reset the password for {passwordTarget.email}. This revokes their active sessions.
@@ -478,9 +663,6 @@ export default function Staff() {
                 value={password}
                 onChange={event => setPassword(event.target.value)}
               />
-              <p className="m-0 text-[10px] text-slate-500">
-                At least 4 characters. The staff member will need to sign in again.
-              </p>
               {error && (
                 <p className="m-0 text-xs text-rose-700" role="alert">
                   {error}

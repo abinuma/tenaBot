@@ -32,6 +32,45 @@ export class AuthRepository {
       data: { revokedAt: new Date() },
     });
   }
+
+  async createMagicLink(data) {
+    return db.magicLink.create({ data });
+  }
+
+  async findMagicLinkByHash(tokenHash) {
+    return db.magicLink.findUnique({
+      where: { tokenHash },
+      include: {
+        staff: {
+          include: {
+            roles: true,
+            translatorLanguages: { select: { langCode: true } },
+          },
+        },
+      },
+    });
+  }
+
+  async markMagicLinkUsed(id) {
+    return db.magicLink.update({
+      where: { id },
+      data: { usedAt: new Date() },
+    });
+  }
+
+  async invalidateUnusedMagicLinks(staffId) {
+    return db.magicLink.updateMany({
+      where: { staffId, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+  }
+
+  async findLatestMagicLink(staffId) {
+    return db.magicLink.findFirst({
+      where: { staffId },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
 }
 
 export default new AuthRepository();

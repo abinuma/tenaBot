@@ -13,9 +13,16 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 function extractBearerToken(req) {
   const header = req.headers?.authorization;
-  if (typeof header !== 'string') return null;
-  const match = BEARER_PATTERN.exec(header.trim());
-  return match ? match[1] : null;
+  if (typeof header === 'string') {
+    const match = BEARER_PATTERN.exec(header.trim());
+    if (match) return match[1];
+  }
+  const cookieHeader = req.headers?.cookie;
+  if (typeof cookieHeader === 'string') {
+    const match = cookieHeader.match(/accessToken=([^;]+)/);
+    if (match) return decodeURIComponent(match[1]);
+  }
+  return null;
 }
 
 function isTimingSafeEqual(a, b) {

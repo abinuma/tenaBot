@@ -1,13 +1,41 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import config from '../../config/index.js';
-import { AuthenticationError } from '../../utils/apiError.js';
+import { AuthenticationError, NotFoundError, ValidationError } from '../../utils/apiError.js';
+import auditService from '../audit/audit.service.js';
 import authRepository from './auth.repository.js';
 
 const BCRYPT_COST = 12;
 const ACCESS_TOKEN_TYPE = 'access';
 const REFRESH_TOKEN_TYPE = 'refresh';
+const TWENTY_DAYS_MS = 20 * 24 * 60 * 60 * 1000;
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+export function setAuthCookies(res, { accessToken, refreshToken, maxAge = TWENTY_DAYS_MS } = {}) {
+  const isProd = config.nodeEnv === 'production';
+  const cookieOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/',
+    maxAge,
+  };
+  if (accessToken) res.cookie('accessToken', accessToken, cookieOptions);
+  if (refreshToken) res.cookie('refreshToken', refreshToken, cookieOptions);
+}
+
+export function clearAuthCookies(res) {
+  const isProd = config.nodeEnv === 'production';
+  const cookieOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/',
+  };
+  res.clearCookie('accessToken', cookieOptions);
+  res.clearCookie('refreshToken', cookieOptions);
+}
 
 function staffClaims(staff) {
   return {
@@ -17,17 +45,17 @@ function staffClaims(staff) {
   };
 }
 
-function signAccessToken(staff) {
+function signAccessToken(staff, expiresIn = config.jwt.expiry) {
   return jwt.sign(staffClaims(staff), config.jwt.secret, {
     algorithm: 'HS256',
-    expiresIn: config.jwt.expiry,
+    expiresIn,
   });
 }
 
-function signRefreshToken(staffId, sessionId) {
+function signRefreshToken(staffId, sessionId, expiresIn = config.jwt.refreshExpiry) {
   return jwt.sign({ sub: staffId, type: REFRESH_TOKEN_TYPE }, config.jwt.secret, {
     algorithm: 'HS256',
-    expiresIn: config.jwt.refreshExpiry,
+    expiresIn,
     jwtid: sessionId,
   });
 }
@@ -123,6 +151,122 @@ export class AuthService {
       refreshToken,
       tokenType: 'Bearer',
       expiresIn: config.jwt.expiry,
+    };
+  }
+
+  async generateMagicLink(staffId, actorId) {
+    const staff = await authRepository.findStaffById(staffId);
+    if (!staff) {
+      throw new NotFoundError('Staff account not found.');
+    }
+    if (!staff.isActive) {
+      throw new ValidationError('Cannot generate a login link for a deactivated account.');
+    }
+    if (!staff.roles.some(({ role }) => role === 'TRANSLATOR')) {
+      throw new ValidationError('Magic login links can only be generated for translator accounts.');
+    }
+
+    // Invalidate previous unused links so each translator has one active link
+    await authRepository.invalidateUnusedMagicLinks(staff.id);
+
+    const rawToken = randomBytes(32).toString('hex');
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+    const expiresAt = new Date(Date.now() + TWENTY_FOUR_HOURS_MS);
+
+    await authRepository.createMagicLink({
+      staffId: staff.id,
+      tokenHash,
+      expiresAt,
+    });
+
+    if (actorId) {
+      await auditService.log(actorId, 'MAGIC_LINK_GENERATED', 'Staff', staff.id, {
+        expiresAt,
+      });
+    }
+
+    const dashboardBaseUrl = (config.dashboardUrl || config.corsOrigin || 'http://localhost:5173').replace(/\/+$/, '');
+    const magicLinkUrl = `${dashboardBaseUrl}/magic-login?token=${rawToken}`;
+
+    return {
+      token: rawToken,
+      url: magicLinkUrl,
+      expiresAt,
+    };
+  }
+
+  async verifyAndRedeemMagicLink(rawToken) {
+    if (!rawToken || typeof rawToken !== 'string') {
+      throw new AuthenticationError('A valid magic login token is required.');
+    }
+
+    const tokenHash = createHash('sha256').update(rawToken.trim()).digest('hex');
+    const record = await authRepository.findMagicLinkByHash(tokenHash);
+
+    if (!record) {
+      throw new AuthenticationError('This login link is invalid.');
+    }
+    if (record.usedAt !== null) {
+      throw new AuthenticationError('This login link has already been used.');
+    }
+    if (record.expiresAt < new Date()) {
+      throw new AuthenticationError('This login link has expired. Please request a new link.');
+    }
+    if (!record.staff || !record.staff.isActive) {
+      throw new AuthenticationError('This translator account has been deactivated. Contact a Super Admin for access.');
+    }
+    if (!record.staff.roles.some(({ role }) => role === 'TRANSLATOR')) {
+      throw new AuthenticationError('Magic login links are only valid for translator accounts.');
+    }
+
+    // Invalidate immediately upon successful verification so it cannot be reused
+    await authRepository.markMagicLinkUsed(record.id);
+
+    // Create a 20-day persistent session
+    const sessionId = randomUUID();
+    const sessionExpiresAt = new Date(Date.now() + TWENTY_DAYS_MS);
+    const refreshToken = signRefreshToken(record.staff.id, sessionId, '20d');
+    const refreshTokenHash = await bcrypt.hash(refreshToken, BCRYPT_COST);
+
+    await authRepository.createSession({
+      id: sessionId,
+      staffId: record.staff.id,
+      refreshTokenHash,
+      expiresAt: sessionExpiresAt,
+    });
+
+    const accessToken = signAccessToken(record.staff, '20d');
+
+    await auditService.log(record.staff.id, 'MAGIC_LINK_REDEEMED', 'Staff', record.staff.id);
+
+    return {
+      accessToken,
+      refreshToken,
+      tokenType: 'Bearer',
+      expiresIn: '20d',
+      staff: {
+        id: record.staff.id,
+        email: record.staff.email,
+        name: record.staff.name,
+        roles: record.staff.roles.map(({ role }) => role),
+        translatorLanguages: record.staff.translatorLanguages.map(({ langCode }) => langCode),
+      },
+    };
+  }
+
+  async requestMagicLink(email) {
+    if (!email || typeof email !== 'string') {
+      return { message: 'If an active translator account matches this email, a login link request has been registered.' };
+    }
+
+    const staff = await authRepository.findStaffByEmail(email.trim().toLowerCase());
+    if (staff && staff.isActive && staff.roles.some(({ role }) => role === 'TRANSLATOR')) {
+      await this.generateMagicLink(staff.id, null);
+      await auditService.log(staff.id, 'MAGIC_LINK_REQUESTED', 'Staff', staff.id);
+    }
+
+    return {
+      message: 'If an active translator account matches this email, a login link request has been registered. Your Super Admin can generate and share your link.',
     };
   }
 }

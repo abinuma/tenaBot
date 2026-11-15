@@ -9,6 +9,10 @@ export const loginSchema = z
   })
   .strict();
 
-export const refreshSchema = z.object({ refreshToken: z.string().min(1) }).strict();
+export const refreshSchema = z.object({ refreshToken: z.string().min(1).optional() }).strict();
 
 export const logoutSchema = refreshSchema;
+
+export const verifyMagicLinkSchema = z.object({ token: z.string().trim().min(10).max(256) }).strict();
+
+export const requestMagicLinkSchema = z.object({ email }).strict();

@@ -4,7 +4,9 @@ import authorize from '../../middleware/authorize.js';
 import validate from '../../middleware/validate.js';
 import {
   create,
+  generateMagicLink,
   list,
+  revokeSessions,
   setActive,
   update,
   updatePassword,
@@ -203,6 +205,48 @@ staffRouter.put(
   validate(staffIdParamsSchema, 'params'),
   validate(updateStaffPasswordSchema),
   updatePassword
+);
+
+/**
+ * @openapi
+ * /api/v1/staff/{id}/magic-link:
+ *   post:
+ *     tags: [Staff]
+ *     summary: Generate a one-time magic login link for a translator
+ *     description: Generates a 24-hour one-time login link for an active translator. Requires SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     responses:
+ *       200:
+ *         description: Magic link details including URL and expiration.
+ */
+staffRouter.post(
+  '/:id/magic-link',
+  validate(staffIdParamsSchema, 'params'),
+  generateMagicLink
+);
+
+/**
+ * @openapi
+ * /api/v1/staff/{id}/revoke-sessions:
+ *   post:
+ *     tags: [Staff]
+ *     summary: Revoke all active sessions for a staff member
+ *     description: Invalidates all refresh tokens and sessions for the specified staff member. Requires SUPER_ADMIN.
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - $ref: '#/components/parameters/IdParam'
+ *     responses:
+ *       200:
+ *         description: Sessions successfully revoked.
+ */
+staffRouter.post(
+  '/:id/revoke-sessions',
+  validate(staffIdParamsSchema, 'params'),
+  revokeSessions
 );
 
 export default staffRouter;

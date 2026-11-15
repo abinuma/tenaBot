@@ -34,7 +34,7 @@ const storedTokens = typeof window === 'undefined' ? null : readStoredTokens();
 accessToken = storedTokens?.accessToken ?? null;
 refreshToken = storedTokens?.refreshToken ?? null;
 
-function persistTokens(tokens) {
+export function persistTokens(tokens) {
   accessToken = tokens?.accessToken ?? null;
   refreshToken = tokens?.refreshToken ?? null;
   if (typeof window === 'undefined') return;
@@ -78,7 +78,6 @@ async function parseResponse(response) {
       apiError?.message || `Request failed (${response.status})`
     );
 
-
     throw new ApiError(message, {
       status: response.status,
       code,
@@ -100,6 +99,7 @@ async function rawRequest(path, { body, headers = {}, token = accessToken, ...op
   try {
     response = await fetch(`${API_BASE_URL}${API_PREFIX}${path}`, {
       ...options,
+      credentials: 'include',
       headers: requestHeaders,
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
@@ -146,6 +146,24 @@ export const authApi = {
     persistTokens(tokens);
     return tokens;
   },
+  async verifyMagicLink(token) {
+    const result = await rawRequest('/auth/magic-login/verify', {
+      method: 'POST',
+      body: { token },
+      token: null,
+    });
+    if (result?.accessToken && result?.refreshToken) {
+      persistTokens(result);
+    }
+    return result;
+  },
+  async requestMagicLink(email) {
+    return rawRequest('/auth/magic-link/request', {
+      method: 'POST',
+      body: { email },
+      token: null,
+    });
+  },
   async refresh() {
     return renewSession();
   },
@@ -161,6 +179,15 @@ export const authApi = {
     } catch (error) {
       if (error.status !== 401) throw error;
     }
+  },
+};
+
+export const staffApi = {
+  async generateMagicLink(staffId) {
+    return apiRequest(`/staff/${staffId}/magic-link`, { method: 'POST' });
+  },
+  async revokeSessions(staffId) {
+    return apiRequest(`/staff/${staffId}/revoke-sessions`, { method: 'POST' });
   },
 };
 
