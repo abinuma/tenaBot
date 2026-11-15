@@ -17,13 +17,13 @@ export default function MagicLogin() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/content', { replace: true });
+      navigate('/categories', { replace: true });
       return;
     }
 
     if (!token) {
       setStatus('error');
-      setErrorMessage('No magic login token was provided. Please open the full link shared with you.');
+      setErrorMessage('No login token was provided. Please open the full link shared with you.');
       return;
     }
 
@@ -33,7 +33,7 @@ export default function MagicLogin() {
         if (!isMounted) return;
         setStatus('success');
         setTimeout(() => {
-          navigate('/content', { replace: true });
+          navigate('/categories', { replace: true });
         }, 1200);
       })
       .catch(err => {
@@ -80,7 +80,7 @@ export default function MagicLogin() {
             <div className="mx-auto mb-4 h-9 w-9 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
             <h1 className="m-0 font-serif text-2xl font-medium text-ink">Signing you in…</h1>
             <p className="mt-2 text-xs leading-relaxed text-slate-500">
-              Validating your one-time magic link and preparing your 20-day translator session.
+              Validating your one-time login link and preparing your 20-day translator session.
             </p>
           </div>
         )}
@@ -129,7 +129,7 @@ export default function MagicLogin() {
                   disabled={requestBusy}
                   className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-60"
                 >
-                  {requestBusy ? 'Submitting…' : 'Request New Magic Link'}
+                  {requestBusy ? 'Submitting…' : 'Request New Login Link'}
                 </button>
               </form>
             )}

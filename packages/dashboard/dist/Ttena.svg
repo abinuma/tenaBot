@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="427" height="212" viewBox="0 0 427 212">
-  <circle cx="213.5" cy="106" r="106" fill="#fff"/>
-  <g transform="translate(-20 0) scale(1.1 1)">
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <circle cx="128" cy="128" r="128" fill="#fff"/>
+  <g transform="translate(128 128) scale(0.935 0.85) translate(-206 -111)">
     <path fill="#090908" d="M125 25h189c-2 17-11 28-28 28H187v115h94v29h-94c-19 0-33-14-33-33V53h-56c2-17 11-28 27-28z"/>
     <path fill="#b52f75" d="M213 147c2-18 13-30 30-30h36c-2 18-13 30-30 30h-36z"/>
     <path fill="#b52f75" d="M281 117c19 0 33 14 33 33v14c0 19-14 33-33 33v-80z"/>

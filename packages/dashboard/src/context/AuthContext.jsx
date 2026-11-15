@@ -25,7 +25,15 @@ export function AuthProvider({ children }) {
     setUnauthorizedHandler(clearStaff);
     if (!getSessionTokens()) return () => setUnauthorizedHandler(null);
     loadStaff().catch(() => clearStaff());
-    return () => setUnauthorizedHandler(null);
+
+    const heartbeat = setInterval(() => {
+      authApi.me().catch(() => clearStaff());
+    }, 15_000);
+
+    return () => {
+      clearInterval(heartbeat);
+      setUnauthorizedHandler(null);
+    };
   }, [clearStaff, loadStaff]);
 
   const login = useCallback(

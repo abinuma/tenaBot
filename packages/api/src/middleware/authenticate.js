@@ -65,6 +65,27 @@ export async function authenticate(req, res, next) {
       throw new AuthenticationError('Account is disabled');
     }
 
+    if (payload.sid) {
+      const session = await db.staffSession.findUnique({
+        where: { id: payload.sid },
+      });
+      if (!session || session.revokedAt !== null || session.expiresAt < new Date()) {
+        throw new AuthenticationError('Session has been revoked');
+      }
+    } else {
+      // For tokens without sid: check if the staff member has any active, unrevoked session
+      const activeSession = await db.staffSession.findFirst({
+        where: {
+          staffId: staff.id,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+      });
+      if (!activeSession) {
+        throw new AuthenticationError('Session has been revoked');
+      }
+    }
+
     req.staff = {
       id: staff.id,
       email: staff.email,

@@ -308,12 +308,12 @@ export default function Categories() {
     activeLanguages[0]?.code ||
     '';
   const targetSourceLangObj = languages.find(l => l.code === targetSourceLangCode);
-  const targetSourceLangName = targetSourceLangObj?.name ?? targetSourceLangCode;
+  const targetSourceLangName = targetSourceLangObj?.name ?? 'Unknown language';
   const targetSourceTranslation =
     translationTarget?.translations?.find(t => t.langCode === targetSourceLangCode) ??
     translationTarget?.translations?.[0];
   const targetLangObj = languages.find(l => l.code === translation.langCode);
-  const targetLangName = targetLangObj?.name ?? translation.langCode;
+  const targetLangName = targetLangObj?.name ?? 'Unknown language';
   const translationAvailableLanguages = (
     isScopedTranslator ? translatorTargetLanguages : activeLanguages
   ).filter(language => language.code !== targetSourceLangCode);
@@ -989,7 +989,7 @@ export default function Categories() {
 
   async function deleteLeafArticleTranslation(item, translation) {
     const langName =
-      languages.find(l => l.code === translation.langCode)?.name || translation.langCode;
+      languages.find(l => l.code === translation.langCode)?.name || 'selected language';
     const title = translation.title || 'Untitled article';
     if (
       !window.confirm(
@@ -1403,7 +1403,7 @@ export default function Categories() {
       translationItem.status !== 'UNPUBLISHED' ||
       translationItem.langCode !== effectiveTargetLanguageCode ||
       !window.confirm(
-        `Delete this unpublished ${translationItem.langCode.toUpperCase()} translation?`
+        `Delete this unpublished translation?`
       )
     )
       return;
@@ -2043,7 +2043,7 @@ export default function Categories() {
             articleCreationForm.langCode === effectiveSourceLanguageCode ? (
               <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
                 {languages.find(language => language.code === articleCreationForm.langCode)?.name ??
-                  articleCreationForm.langCode}
+                  'Unknown language'}
               </span>
             ) : (
               <div className="flex items-center gap-2">
@@ -2195,7 +2195,7 @@ export default function Categories() {
                       const language = languages.find(entry => entry.code === item.langCode);
                       return (
                         <option key={item.langCode} value={item.langCode}>
-                          {language?.name ?? item.langCode}
+                          {language?.name ?? 'Unknown language'}
                         </option>
                       );
                     })}

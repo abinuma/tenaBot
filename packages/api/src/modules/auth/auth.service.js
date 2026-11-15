@@ -37,16 +37,17 @@ export function clearAuthCookies(res) {
   res.clearCookie('refreshToken', cookieOptions);
 }
 
-function staffClaims(staff) {
+function staffClaims(staff, sessionId) {
   return {
     sub: staff.id,
     type: ACCESS_TOKEN_TYPE,
     roles: staff.roles.map(({ role }) => role),
+    ...(sessionId ? { sid: sessionId } : {}),
   };
 }
 
-function signAccessToken(staff, expiresIn = config.jwt.expiry) {
-  return jwt.sign(staffClaims(staff), config.jwt.secret, {
+function signAccessToken(staff, sessionId, expiresIn = config.jwt.expiry) {
+  return jwt.sign(staffClaims(staff, sessionId), config.jwt.secret, {
     algorithm: 'HS256',
     expiresIn,
   });
@@ -147,7 +148,7 @@ export class AuthService {
     });
 
     return {
-      accessToken: signAccessToken(staff),
+      accessToken: signAccessToken(staff, sessionId, config.jwt.expiry),
       refreshToken,
       tokenType: 'Bearer',
       expiresIn: config.jwt.expiry,
@@ -163,7 +164,7 @@ export class AuthService {
       throw new ValidationError('Cannot generate a login link for a deactivated account.');
     }
     if (!staff.roles.some(({ role }) => role === 'TRANSLATOR')) {
-      throw new ValidationError('Magic login links can only be generated for translator accounts.');
+      throw new ValidationError('Login links can only be generated for translator accounts.');
     }
 
     // Invalidate previous unused links so each translator has one active link
@@ -197,7 +198,7 @@ export class AuthService {
 
   async verifyAndRedeemMagicLink(rawToken) {
     if (!rawToken || typeof rawToken !== 'string') {
-      throw new AuthenticationError('A valid magic login token is required.');
+      throw new AuthenticationError('A valid login token is required.');
     }
 
     const tokenHash = createHash('sha256').update(rawToken.trim()).digest('hex');
@@ -216,7 +217,7 @@ export class AuthService {
       throw new AuthenticationError('This translator account has been deactivated. Contact a Super Admin for access.');
     }
     if (!record.staff.roles.some(({ role }) => role === 'TRANSLATOR')) {
-      throw new AuthenticationError('Magic login links are only valid for translator accounts.');
+      throw new AuthenticationError('Login links are only valid for translator accounts.');
     }
 
     // Invalidate immediately upon successful verification so it cannot be reused
@@ -235,7 +236,7 @@ export class AuthService {
       expiresAt: sessionExpiresAt,
     });
 
-    const accessToken = signAccessToken(record.staff, '20d');
+    const accessToken = signAccessToken(record.staff, sessionId, '20d');
 
     await auditService.log(record.staff.id, 'MAGIC_LINK_REDEEMED', 'Staff', record.staff.id);
 

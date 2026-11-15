@@ -143,7 +143,7 @@ export default function ProfileOptions() {
           {option.translations.map(translation => (
             <span key={translation.langCode}>
               <b className="mr-1 font-semibold text-slate-500">
-                {(languages.find(l => l.code === translation.langCode)?.name ?? translation.langCode)}:
+                {(languages.find(l => l.code === translation.langCode)?.name ?? 'Unknown language')}:
               </b>
               {translation.label}
             </span>

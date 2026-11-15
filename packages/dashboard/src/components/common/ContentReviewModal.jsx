@@ -38,7 +38,7 @@ export default function ContentReviewModal({ content, languages = [], busy = fal
             <article className="rounded-xl border border-slate-200 p-4" key={translation.langCode}>
               <div className="mb-3 flex flex-wrap items-center gap-2">
                 <h3 className="m-0 text-xs font-bold text-slate-700">
-                  {languages.find(l => l.code === translation.langCode)?.name ?? translation.langCode}
+                  {languages.find(l => l.code === translation.langCode)?.name ?? 'Unknown language'}
                 </h3>
                 {translation.langCode === (content.sourceLangCode ?? translations[0]?.langCode) && (
                   <span className="rounded-full bg-brand-50 px-2 py-1 text-[9px] font-bold text-brand-700">Original</span>

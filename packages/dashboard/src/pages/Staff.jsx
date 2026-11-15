@@ -26,7 +26,7 @@ export default function Staff() {
   const [editing, setEditing] = useState(null);
   const [passwordTarget, setPasswordTarget] = useState(null);
   const [password, setPassword] = useState('');
-  const [magicLinkModal, setMagicLinkModal] = useState(null);
+  const [loginLinkModal, setLoginLinkModal] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -99,7 +99,7 @@ export default function Staff() {
         });
         closeForm();
         await resource.reload();
-        showSuccess('Staff account updated');
+        showSuccess('Staff updated');
       } else {
         const name = form.name.trim();
         const res = await apiRequest('/staff', {
@@ -116,13 +116,13 @@ export default function Staff() {
         await resource.reload();
 
         if (res?.magicLink) {
-          setMagicLinkModal({
+          setLoginLinkModal({
             email: form.email,
             ...res.magicLink,
           });
-          showSuccess('Translator created! Copy their magic login link below.');
+          showSuccess('Translator created');
         } else {
-          showSuccess('Staff account created');
+          showSuccess('Staff created');
         }
       }
     } catch (saveError) {
@@ -141,7 +141,7 @@ export default function Staff() {
         body: { isActive: !member.isActive },
       });
       await resource.reload();
-      showSuccess(member.isActive ? 'Staff account deactivated & sessions revoked' : 'Staff account activated');
+      showSuccess(member.isActive ? 'Staff deactivated' : 'Staff activated');
     } catch (changeError) {
       setError(changeError.message);
     } finally {
@@ -149,18 +149,18 @@ export default function Staff() {
     }
   }
 
-  async function handleGenerateMagicLink(member) {
+  async function handleGenerateLoginLink(member) {
     setBusy(true);
     setError('');
     try {
       const res = await staffApi.generateMagicLink(member.id);
-      setMagicLinkModal({
+      setLoginLinkModal({
         email: member.email,
         ...res,
       });
-      showSuccess('Generated fresh 24-hour magic login link');
+      showSuccess('Link generated');
     } catch (err) {
-      setError(err.message || 'Could not generate magic link');
+      setError(err.message || 'Could not generate login link');
     } finally {
       setBusy(false);
     }
@@ -174,7 +174,7 @@ export default function Staff() {
     setError('');
     try {
       await staffApi.revokeSessions(member.id);
-      showSuccess(`Revoked all active sessions for ${member.email}`);
+      showSuccess('Sessions revoked');
     } catch (err) {
       setError(err.message || 'Could not revoke sessions');
     } finally {
@@ -193,7 +193,7 @@ export default function Staff() {
       });
       setPasswordTarget(null);
       setPassword('');
-      showSuccess('Password reset successfully');
+      showSuccess('Password reset');
     } catch (resetError) {
       setError(resetError.message);
     } finally {
@@ -260,49 +260,39 @@ export default function Staff() {
               Edit
             </button>
 
-            {isTranslator && (
+            {!isSuperAdmin && isTranslator && (
               <button
                 className="text-[10px] font-bold text-emerald-700 hover:underline"
                 type="button"
                 disabled={busy || !member.isActive}
-                onClick={() => handleGenerateMagicLink(member)}
+                onClick={() => handleGenerateLoginLink(member)}
               >
-                Magic link
+                Login link
               </button>
             )}
 
-            {isSuperAdmin && (
-              <button
-                className="text-[10px] font-bold text-brand-700 hover:underline"
-                type="button"
-                onClick={() => {
-                  setPasswordTarget(member);
-                  setPassword('');
-                  setError('');
-                }}
-              >
-                Reset password
-              </button>
+            {!isSuperAdmin && (
+              <>
+                <button
+                  className="text-[10px] font-bold text-amber-700 hover:underline disabled:opacity-40"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleRevokeSessions(member)}
+                  title="Invalidate all active sessions"
+                >
+                  Revoke sessions
+                </button>
+
+                <button
+                  className="text-[10px] font-bold text-slate-500 hover:underline disabled:opacity-40"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => toggleActive(member)}
+                >
+                  {member.isActive ? 'Deactivate' : 'Activate'}
+                </button>
+              </>
             )}
-
-            <button
-              className="text-[10px] font-bold text-amber-700 hover:underline disabled:opacity-40"
-              type="button"
-              disabled={busy}
-              onClick={() => handleRevokeSessions(member)}
-              title="Invalidate all active sessions"
-            >
-              Revoke sessions
-            </button>
-
-            <button
-              className="text-[10px] font-bold text-slate-500 hover:underline disabled:opacity-40"
-              type="button"
-              disabled={busy || (member.id === currentStaff?.id && member.isActive)}
-              onClick={() => toggleActive(member)}
-            >
-              {member.isActive ? 'Deactivate' : 'Activate'}
-            </button>
           </div>
         );
       },
@@ -379,11 +369,6 @@ export default function Staff() {
                 <h2 id="staff-form-title" className="m-0 font-serif text-xl font-medium">
                   {editing ? 'Edit staff member' : 'Add staff member'}
                 </h2>
-                <p className="m-0 mt-0.5 text-xs text-slate-500">
-                  {editing
-                    ? `Updating roles and access for ${editing.email}`
-                    : 'Create a Super Admin or Translator account.'}
-                </p>
               </div>
               <button
                 type="button"
@@ -431,15 +416,6 @@ export default function Staff() {
                 />
               )}
 
-              {!editing && form.roles.includes('TRANSLATOR') && !form.roles.includes('SUPER_ADMIN') && (
-                <div className="rounded-lg border border-brand-100 bg-brand-50/60 p-3 text-xs text-brand-900 leading-relaxed">
-                  <strong className="block text-[11px] font-bold text-brand-700 mb-0.5">
-                    Passwordless Translator Authentication
-                  </strong>
-                  Translators log in passwordless using secure one-time magic links (20-day persistent sessions). A magic login link will be generated automatically upon account creation for you to copy and share.
-                </div>
-              )}
-
               <fieldset className="grid gap-2 rounded-lg border border-slate-200 p-4">
                 <legend className="px-1 text-[11px] font-bold text-slate-700">
                   Assigned role
@@ -471,9 +447,6 @@ export default function Staff() {
                   <legend className="px-1 text-[11px] font-bold text-slate-700">
                     Translator languages
                   </legend>
-                  <p className="m-0 text-[10px] text-slate-500">
-                    The translator can create, edit, and submit translations only in the selected active languages.
-                  </p>
                   {languagesResource.loading ? (
                     <p className="m-0 text-[10px] text-slate-500">Loading languages…</p>
                   ) : languages.length === 0 ? (
@@ -494,12 +467,7 @@ export default function Staff() {
                               checked={checked}
                               onChange={() => toggleTranslatorLanguage(language.code)}
                             />
-                            <span>
-                              {language.name}{' '}
-                              <span className="text-[10px] text-slate-400">
-                                ({language.code.toUpperCase()})
-                              </span>
-                            </span>
+                            <span>{language.name}</span>
                           </label>
                         );
                       })}
@@ -546,34 +514,34 @@ export default function Staff() {
         </div>
       )}
 
-      {/* Magic Link Share Modal */}
-      {magicLinkModal && (
+      {/* Login Link Share Modal */}
+      {loginLinkModal && (
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"
           role="presentation"
           onMouseDown={event => {
-            if (event.target === event.currentTarget && !busy) setMagicLinkModal(null);
+            if (event.target === event.currentTarget && !busy) setLoginLinkModal(null);
           }}
         >
           <section
             className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="magic-link-modal-title"
+            aria-labelledby="login-link-modal-title"
           >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
-                <h2 id="magic-link-modal-title" className="m-0 font-serif text-xl font-medium text-ink">
-                  Translator Magic Login Link
+                <h2 id="login-link-modal-title" className="m-0 font-serif text-xl font-medium text-ink">
+                  Translator Login Link
                 </h2>
                 <p className="m-0 mt-0.5 text-xs text-slate-500">
-                  Ready to share with <strong>{magicLinkModal.email}</strong>
+                  Ready to share with <strong>{loginLinkModal.email}</strong>
                 </p>
               </div>
               <button
                 type="button"
                 className="text-slate-400 hover:text-slate-600 text-lg font-bold"
-                onClick={() => setMagicLinkModal(null)}
+                onClick={() => setLoginLinkModal(null)}
               >
                 ✕
               </button>
@@ -586,13 +554,13 @@ export default function Staff() {
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  Magic Login Link
+                  One-Time Login Link
                 </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     readOnly
-                    value={magicLinkModal.url}
+                    value={loginLinkModal.url}
                     className="h-10 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-mono text-slate-700 select-all outline-none"
                     onClick={e => e.target.select()}
                   />
@@ -600,8 +568,8 @@ export default function Staff() {
                     type="button"
                     className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 shrink-0"
                     onClick={() => {
-                      navigator.clipboard.writeText(magicLinkModal.url);
-                      showSuccess('Link copied! Share it via Telegram, WhatsApp, or email.');
+                      navigator.clipboard.writeText(loginLinkModal.url);
+                      showSuccess('Link copied');
                     }}
                   >
                     Copy Link
@@ -618,7 +586,7 @@ export default function Staff() {
               <button
                 type="button"
                 className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                onClick={() => setMagicLinkModal(null)}
+                onClick={() => setLoginLinkModal(null)}
               >
                 Done
               </button>

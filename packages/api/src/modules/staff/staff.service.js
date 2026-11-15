@@ -50,12 +50,21 @@ export class StaffService {
       translatorLanguages: data.translatorLanguages,
     };
 
+    let staff;
     try {
-      const staff = await staffRepository.create({ ...staffData, passwordHash });
+      staff = await staffRepository.create({ ...staffData, passwordHash });
+    } catch (err) {
+      if (err?.code === 'P2002') {
+        throw new ConflictError('A staff account with this email already exists.');
+      }
+      throw err;
+    }
+
+    try {
       await auditService.log(actorId, 'STAFF_CREATED', 'Staff', staff.id, {
         email: staff.email,
-        roles: staff.roles.map(({ role }) => role),
-        translatorLanguages: staff.translatorLanguages.map(({ langCode }) => langCode),
+        roles: (staff.roles || []).map(({ role }) => role),
+        translatorLanguages: (staff.translatorLanguages || []).map(({ langCode }) => langCode),
       });
 
       const staffDto = toStaffDto(staff);
@@ -64,11 +73,13 @@ export class StaffService {
         return { ...staffDto, magicLink };
       }
       return staffDto;
-    } catch (err) {
-      if (err?.code === 'P2002') {
-        throw new ConflictError('A staff account with this email already exists.');
+    } catch (postCreateErr) {
+      try {
+        await staffRepository.delete(staff.id);
+      } catch {
+        // preserve original error
       }
-      throw err;
+      throw postCreateErr;
     }
   }
 
@@ -79,7 +90,7 @@ export class StaffService {
     const existingRoles = existing.roles.map(({ role }) => role);
     const nextRoles = data.roles ?? existingRoles;
     const isTranslator = nextRoles.includes('TRANSLATOR');
-    const assignedLanguages = existing.translatorLanguages.map(({ langCode }) => langCode);
+    const assignedLanguages = (existing.translatorLanguages || []).map(({ langCode }) => langCode);
     const nextLanguages = isTranslator ? data.translatorLanguages ?? assignedLanguages : [];
 
     if (isTranslator && nextLanguages.length === 0) {

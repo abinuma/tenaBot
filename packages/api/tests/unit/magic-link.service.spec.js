@@ -86,7 +86,7 @@ describe('AuthService - Magic Links', () => {
       repo.findStaffById.mockResolvedValue(adminStaff);
 
       await expect(service.generateMagicLink('admin-1', 'admin-1')).rejects.toThrow(
-        'Magic login links can only be generated for translator accounts.'
+        'Login links can only be generated for translator accounts.'
       );
     });
 

@@ -178,8 +178,8 @@ const apiClient = Object.freeze({
   resetUserProfile: telegramChatId =>
     request(`/api/v1/users/${encodeURIComponent(telegramChatId)}/profile`, { method: 'DELETE' }),
   pingWakeup: () => {
-    // Fire-and-forget: wakes up Render API service without blocking
-    fetch(`${config.apiBaseUrl}/health`, { signal: AbortSignal.timeout(5000) }).catch(() => {});
+    // Fire-and-forget: wakes up Render API service without blocking (90s timeout to allow full cold start)
+    fetch(`${config.apiBaseUrl}/health`, { signal: AbortSignal.timeout(90_000) }).catch(() => {});
   },
   health: async () => {
     try {

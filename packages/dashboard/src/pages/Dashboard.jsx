@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import DataTable from '../components/common/DataTable.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -31,6 +31,10 @@ function ResourceError({ error, retry }) {
 
 export default function Dashboard() {
   const { roles, staff } = useAuth();
+  if (roles.includes('TRANSLATOR') && !roles.includes('SUPER_ADMIN')) {
+    return <Navigate to="/categories" replace />;
+  }
+
   const canManageContent = roles.includes('CONTENT_MANAGER') || roles.includes('SUPER_ADMIN');
   const canSupportUsers = roles.includes('SUPPORT_AGENT') || roles.includes('SUPER_ADMIN');
   const content = useApiResource('/content?page=1&limit=5', { enabled: canManageContent });
@@ -85,7 +89,7 @@ export default function Dashboard() {
         label: 'Language',
         render: item => (
           <span className="text-[10px] font-bold tracking-wide text-slate-600">
-            {languages.find(l => l.code === item.langCode)?.name ?? item.langCode ?? '—'}
+            {languages.find(l => l.code === item.langCode)?.name ?? '—'}
           </span>
         ),
       },

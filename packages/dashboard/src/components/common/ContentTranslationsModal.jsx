@@ -77,7 +77,7 @@ export default function ContentTranslationsModal({
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="m-0 text-xs font-bold text-slate-700">
-                      {language?.name ?? translation.langCode}
+                      {language?.name ?? 'Unknown language'}
                     </h3>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">

@@ -80,6 +80,10 @@ export class StaffRepository {
       select: { code: true },
     });
   }
+
+  async delete(id) {
+    return db.staff.delete({ where: { id } });
+  }
 }
 
 export default new StaffRepository();

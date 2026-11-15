@@ -11,6 +11,7 @@ export default function DataTable({
   emptyDescription,
   onRetry,
   rowDrag,
+  rowHover = true,
 }) {
   if (loading && rows.length === 0)
     return (
@@ -60,7 +61,7 @@ export default function DataTable({
             const dragEnabled = rowDrag?.canDrag?.(row) ?? false;
             return (
             <tr
-              className={`hover:bg-slate-50/70 ${rowDrag?.draggedId === row.id ? 'opacity-50' : ''} ${rowDrag?.overId === row.id ? 'bg-brand-50' : ''}`}
+              className={`${rowHover ? 'hover:bg-slate-50/70' : ''} ${rowDrag?.draggedId != null && rowDrag.draggedId === row.id ? 'opacity-50' : ''} ${rowDrag?.overId === row.id ? 'bg-brand-50' : ''}`}
               key={getRowKey ? getRowKey(row) : (row.id ?? index)}
               onDragOver={event => {
                 if (!rowDrag || rowDrag.draggedId == null || rowDrag.draggedId === row.id) return;

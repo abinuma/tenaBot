@@ -347,7 +347,7 @@ export default function Content() {
       return;
     if (
       !window.confirm(
-        `Delete the unpublished ${(languages.find(l => l.code === translation.langCode)?.name ?? translation.langCode)} translation for “${titleOf(item, effectiveSourceLanguageCode)}”?`
+        `Delete the unpublished ${(languages.find(l => l.code === translation.langCode)?.name ?? 'selected language')} translation for “${titleOf(item, effectiveSourceLanguageCode)}”?`
       )
     )
       return;
@@ -492,7 +492,7 @@ export default function Content() {
                 const language = languages.find(item => item.code === code);
                 return (
                   <option key={code} value={code}>
-                    {language?.name ?? code} ({code})
+                    {language?.name ?? 'Unknown language'}
                   </option>
                 );
               })}
@@ -632,7 +632,7 @@ export default function Content() {
               className="mb-5 mt-0 font-serif text-2xl font-medium text-slate-700"
             >
               {formMode === 'translation'
-                ? `${editing?.translations?.some(item => item.langCode === form.langCode) ? 'Edit' : 'Add'} ${(languages.find(l => l.code === form.langCode)?.name ?? form.langCode)} translation`
+                ? `${editing?.translations?.some(item => item.langCode === form.langCode) ? 'Edit' : 'Add'} ${(languages.find(l => l.code === form.langCode)?.name ?? 'selected language')} translation`
                 : editing
                   ? 'Edit content'
                   : form.contentType === 'INTRODUCTION'
@@ -741,7 +741,7 @@ export default function Content() {
                   {formMode === 'translation' ? (
                     <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-700">
                       {languages.find(language => language.code === form.langCode)?.name ??
-                        form.langCode}
+                        'Unknown language'}
 
                     </span>
                   ) : (

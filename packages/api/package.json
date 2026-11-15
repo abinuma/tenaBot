@@ -13,7 +13,9 @@
     "lint": "eslint src/",
     "test": "vitest run --config vitest.config.js",
     "test:integration": "vitest run --config vitest.config.js tests/integration",
-    "test:coverage": "vitest run --config vitest.config.js --coverage"
+    "test:coverage": "vitest run --config vitest.config.js --coverage",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",

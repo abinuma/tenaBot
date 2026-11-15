@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { repo, audit, authRepo, hash } = vi.hoisted(() => ({
-  repo: { findMany: vi.fn(), count: vi.fn(), create: vi.fn(), findById: vi.fn(), update: vi.fn(), updatePassword: vi.fn() },
-  audit: { log: vi.fn() }, authRepo: { revokeAllStaffSessions: vi.fn() }, hash: vi.fn(),
+  repo: { findMany: vi.fn(), count: vi.fn(), create: vi.fn(), findById: vi.fn(), update: vi.fn(), updatePassword: vi.fn(), delete: vi.fn() },
+  audit: { log: vi.fn() }, authRepo: { revokeAllStaffSessions: vi.fn(), invalidateUnusedMagicLinks: vi.fn() }, hash: vi.fn(),
 }));
 vi.mock('bcrypt', () => ({ default: { hash } }));
 vi.mock('../../src/modules/staff/staff.repository.js', () => ({ default: repo }));
@@ -19,17 +19,17 @@ describe('StaffService', () => {
   it('lists staff as DTOs with role names and pagination', async () => {
     repo.findMany.mockResolvedValue([{ id: 'staff-1', roles: [{ role: 'ANALYST' }] }]); repo.count.mockResolvedValue(1);
     await expect(service.list({ page: '2', limit: '10' })).resolves.toEqual({
-      staff: [{ id: 'staff-1', roles: ['ANALYST'] }], pagination: { page: 2, limit: 10, total: 1 },
+      staff: [{ id: 'staff-1', roles: ['ANALYST'], translatorLanguages: [] }], pagination: { page: 2, limit: 10, total: 1 },
     });
   });
   it('hashes new staff passwords and audits created roles', async () => {
     repo.create.mockResolvedValue({ id: 'staff-2', email: 'new@example.test', roles: [{ role: 'ANALYST' }] });
     await expect(service.create({ email: 'new@example.test', password: 'password', name: 'New', roles: ['ANALYST'] }, 'admin-1')).resolves.toEqual({
-      id: 'staff-2', email: 'new@example.test', roles: ['ANALYST'],
+      id: 'staff-2', email: 'new@example.test', roles: ['ANALYST'], translatorLanguages: [],
     });
     expect(hash).toHaveBeenCalledWith('password', 12);
     expect(repo.create.mock.calls[0][0]).toMatchObject({ email: 'new@example.test', passwordHash: 'hashed-password' });
-    expect(audit.log).toHaveBeenCalledWith('admin-1', 'STAFF_CREATED', 'Staff', 'staff-2', { email: 'new@example.test', roles: ['ANALYST'] });
+    expect(audit.log).toHaveBeenCalledWith('admin-1', 'STAFF_CREATED', 'Staff', 'staff-2', { email: 'new@example.test', roles: ['ANALYST'], translatorLanguages: [] });
   });
   it('maps duplicate email errors on create and update', async () => {
     repo.create.mockRejectedValue({ code: 'P2002' });
@@ -51,7 +51,7 @@ describe('StaffService', () => {
   });
   it('activates or deactivates staff and audits the selected state', async () => {
     repo.findById.mockResolvedValue({ id: 'staff-1', roles: [] }); repo.update.mockResolvedValue({ id: 'staff-1', isActive: false, roles: [] });
-    await expect(service.setActive('staff-1', false, 'admin-1')).resolves.toEqual({ id: 'staff-1', isActive: false, roles: [] });
+    await expect(service.setActive('staff-1', false, 'admin-1')).resolves.toEqual({ id: 'staff-1', isActive: false, roles: [], translatorLanguages: [] });
     expect(audit.log).toHaveBeenCalledWith('admin-1', 'STAFF_DEACTIVATED', 'Staff', 'staff-1', { isActive: false });
     repo.update.mockResolvedValue({ id: 'staff-1', isActive: true, roles: [] });
     await service.setActive('staff-1', true, 'admin-1');

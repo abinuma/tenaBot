@@ -95,7 +95,7 @@ export default function Questions() {
               {question.body}
             </span>
             <span className="mt-1 block text-[10px] text-slate-400">
-              {(languages.find(l => l.code === question.langCode)?.name ?? question.langCode)} · {questionAge(question.createdAt)}
+              {(languages.find(l => l.code === question.langCode)?.name ?? 'Unknown language')} · {questionAge(question.createdAt)}
             </span>
           </>
         ),
@@ -218,7 +218,7 @@ export default function Questions() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">
-                  {(languages.find(l => l.code === selected.langCode)?.name ?? selected.langCode)} · {questionAge(selected.createdAt)}
+                  {(languages.find(l => l.code === selected.langCode)?.name ?? 'Unknown language')} · {questionAge(selected.createdAt)}
                 </p>
                 <h2
                   id="question-dialog-title"
