@@ -8,11 +8,11 @@ import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js
 import { useToast } from '../context/ToastContext.jsx';
 import { formatErrorMessage } from '../utils/formatError.js';
 
+// TODO: The Escalated tab was removed from this UI only; escalation data and backend logic remain.
+// See `docs/README.md` (section 2.4) and `docs/plan.md`.
 const STATUS_TABS = Object.freeze([
   { value: 'PENDING', label: 'Pending' },
   { value: 'ANSWERED', label: 'Answered' },
-  { value: 'ESCALATED', label: 'Escalated' },
-  { value: '', label: 'All' },
 ]);
 
 function receivedAt(value) {
@@ -20,11 +20,6 @@ function receivedAt(value) {
   return Number.isNaN(date.getTime())
     ? '—'
     : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
-}
-
-function latestResponse(question) {
-  const responses = question?.responses ?? [];
-  return responses.length > 0 ? responses[responses.length - 1] : null;
 }
 
 function fullName(user) {
@@ -38,21 +33,6 @@ function telegramHandle(user) {
 
 function phoneNumber(user) {
   return user?.phoneNumber || 'Not provided';
-}
-
-function telegramUserId(question) {
-  return question?.user?.telegramUserId ?? question?.user?.telegramChatId ?? 'Not provided';
-}
-
-function UserDetails({ question }) {
-  return (
-    <div className="space-y-0.5 text-xs">
-      <span className="block font-medium text-slate-700">{fullName(question.user)}</span>
-      <span className="block text-[10px] text-slate-500">{telegramHandle(question.user)}</span>
-      <span className="block text-[10px] text-slate-500">ID: {telegramUserId(question)}</span>
-      <span className="block text-[10px] text-slate-500">Phone: {phoneNumber(question.user)}</span>
-    </div>
-  );
 }
 
 function questionAge(value) {
@@ -85,8 +65,6 @@ export default function Questions() {
   const [error, setError] = useState('');
   const path = `/questions${status ? `?status=${status}` : ''}`;
   const queue = usePaginatedResource(path, { initialPage: 1, limit: 20 });
-  const languagesResource = useApiResource('/languages');
-  const languages = Array.isArray(languagesResource.data) ? languagesResource.data : [];
   const items = queue.data?.items ?? [];
   const pagination = queue.data?.pagination ?? {};
 
@@ -133,21 +111,9 @@ export default function Questions() {
           <span className="block max-w-xl overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium text-slate-700">
             {question.body}
           </span>
-          <span className="mt-1 block text-[10px] text-slate-400">
-            {(languages.find(l => l.code === question.langCode)?.name ?? 'Unknown language')} · {questionAge(question.createdAt)}
-          </span>
+          <span className="mt-1 block text-[10px] text-slate-400">{questionAge(question.createdAt)}</span>
         </>
       ),
-    };
-    const userColumn = {
-      key: 'user',
-      label: 'User',
-      render: question => <UserDetails question={question} />,
-    };
-    const topicColumn = {
-      key: 'topic',
-      label: 'Topic context',
-      render: question => <span className="text-xs text-slate-600">{topicContext(question)}</span>,
     };
     const actionColumn = {
       key: 'actions',
@@ -164,51 +130,8 @@ export default function Questions() {
       ),
     };
 
-    if (status === 'ANSWERED') {
-      return [
-        questionColumn,
-        userColumn,
-        topicColumn,
-        {
-          key: 'createdAt',
-          label: 'Submitted',
-          render: question => (
-            <span title={receivedAt(question.createdAt)}>{receivedAt(question.createdAt)}</span>
-          ),
-        },
-        {
-          key: 'response',
-          label: 'Admin response',
-          render: question => {
-            const response = latestResponse(question);
-            return response ? (
-              <span
-                className="block max-w-xl overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-700"
-                title={response.body}
-              >
-                {response.body}
-              </span>
-            ) : (
-              <span className="text-xs text-slate-500">Not provided</span>
-            );
-          },
-        },
-        {
-          key: 'responseDate',
-          label: 'Response date',
-          render: question => {
-            const response = latestResponse(question);
-            return response ? receivedAt(response.createdAt) : 'Not provided';
-          },
-        },
-        actionColumn,
-      ];
-    }
-
     return [
       questionColumn,
-      userColumn,
-      topicColumn,
       {
         key: 'status',
         label: 'Status',
@@ -223,7 +146,7 @@ export default function Questions() {
       },
       actionColumn,
     ];
-  }, [languages, status]);
+  }, []);
 
   return (
     <div className="space-y-5">
@@ -328,7 +251,7 @@ export default function Questions() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">
-                  {(languages.find(l => l.code === selected.langCode)?.name ?? 'Unknown language')} · {questionAge(selected.createdAt)}
+                  {questionAge(selected.createdAt)}
                 </p>
                 <h2
                   id="question-dialog-title"
@@ -358,10 +281,6 @@ export default function Questions() {
               <div>
                 <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Phone number</p>
                 <p className="m-0 mt-0.5 text-slate-700">{phoneNumber(selected.user)}</p>
-              </div>
-              <div>
-                <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Telegram user ID</p>
-                <p className="m-0 mt-0.5 text-slate-700">{telegramUserId(selected)}</p>
               </div>
               <div>
                 <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Submitted</p>

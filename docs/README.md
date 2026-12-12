@@ -120,6 +120,40 @@ The project repository (`abinuma/tenaBot`) is in an **early prototype stage**. T
 5. The project will continue using JavaScript (not TypeScript) with ES modules.
 6. The deployment target is Linux-based servers; Docker support will be added in a later phase.
 
+### 2.4 Deferred Dashboard Changes (TODO)
+
+These items are intentionally deferred. **Nothing was deleted.** Every page component, route, API endpoint, and database field mentioned below still exists and still works; only the dashboard UI visibility was reduced.
+
+#### TODO-1 — Audit Log page is temporarily hidden
+
+- The "Audit logs" navigation entry was removed from `packages/dashboard/src/components/layout/navigation.js`, so the page is no longer reachable from the dashboard sidebar for any role.
+- Preserved: `packages/dashboard/src/pages/AuditLogs.jsx`, its `/audit-logs` route in `packages/dashboard/src/App.jsx` (roles `SUPER_ADMIN`, `ANALYST`), the `audit-logs` API module and endpoints, and the `AuditLog` table and stored data.
+- To restore: uncomment the `Audit logs` entry in `navigation.js`.
+- Reason: temporarily withheld from the admin UI; may be enabled again in the future.
+
+#### TODO-2 — Profile Options page is temporarily hidden
+
+- The "Profile options" navigation entry was removed from the same `navigation.js` file, so the page is no longer reachable from the dashboard sidebar for any role.
+- Preserved: `packages/dashboard/src/pages/ProfileOptions.jsx`, its `/profile-options` route in `App.jsx` (roles `SUPER_ADMIN`, `CONTENT_MANAGER`), the `/profile-options/*` API endpoints, the profile-option tables and stored data, and the existing Categories-page dependency on `/profile-options/age-groups/admin` and `/profile-options/religions/admin` (untouched).
+- To restore: uncomment the `Profile options` entry in `navigation.js`.
+- Reason: temporarily withheld from the admin UI; may be restored later.
+
+#### TODO-3 — Escalated section removed from the Questions tab
+
+- The `ESCALATED` entry was removed from `STATUS_TABS` in `packages/dashboard/src/pages/Questions.jsx`; the Questions page now shows **Pending**, **Answered**, and **All**, with no Escalated option.
+- Preserved: the `ESCALATED` status value, all existing escalated question records, the question list API's `status` filter (which still accepts `ESCALATED`), and all backend escalation logic. Answering a question is unchanged: it creates a `QuestionResponse` and sets the status to `ANSWERED`.
+- To restore: re-add `{ value: 'ESCALATED', label: 'Escalated' }` to `STATUS_TABS` and re-check the empty-state copy for that status.
+- Reason: the escalated queue is not part of the current support workflow; it may need to be reconsidered or restored later.
+
+#### TODO-4 — Provide category/topic context to administrators reviewing questions
+
+- Not implemented; documentation only. No question-context code was changed.
+- Need: when a support agent or super administrator opens a submitted question, they should see the category/topic the user was browsing or asking about, so the answer is grounded in the right health topic. Today the API stores `categoryId` on questions and the dashboard shows a thin read-only "Topic context" label; it does not show the category path, the user's language-specific category name, or the content the user was viewing.
+- Suggested scope: expose the full category path (parent plus leaf, translated into the question's `langCode`) and, where a question originated from a content screen, that content item. Keep it read-only reviewer context and do not change how questions are submitted.
+- Likely files: `packages/api/src/modules/question/question.repository.js` (selection), `packages/dashboard/src/pages/Questions.jsx` (modal context block), and `docs/api/openapi.yaml` (response schema) if new fields are added.
+
+> The same four items are tracked in detail in the local implementation plan (`docs/plan.md`, section "Deferred Dashboard Changes (TODO)"), which is git-ignored in this repository.
+
 ---
 
 ## 3. Documentation Structure

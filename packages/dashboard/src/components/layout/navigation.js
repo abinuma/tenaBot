@@ -26,6 +26,10 @@ export const NAVIGATION = Object.freeze([
     icon: '/language.svg',
     roles: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR'],
   },
-  { label: 'Profile options', to: '/profile-options', icon: '☷', roles: ['SUPER_ADMIN', 'CONTENT_MANAGER'] },
-  { label: 'Audit logs', to: '/audit-logs', icon: '/audit.svg', roles: ['SUPER_ADMIN', 'ANALYST'] },
+  // TODO: Temporarily hidden from the dashboard navigation. Implementation is preserved in
+  // `src/pages/ProfileOptions.jsx` and its route in `src/App.jsx`. See `docs/plan.md`.
+  // { label: 'Profile options', to: '/profile-options', icon: '☷', roles: ['SUPER_ADMIN', 'CONTENT_MANAGER'] },
+  // TODO: Temporarily hidden from the dashboard navigation. Implementation is preserved in
+  // `src/pages/AuditLogs.jsx` and its route in `src/App.jsx`. See `docs/plan.md`.
+  // { label: 'Audit logs', to: '/audit-logs', icon: '/audit.svg', roles: ['SUPER_ADMIN', 'ANALYST'] },
 ]);
