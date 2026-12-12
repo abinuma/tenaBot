@@ -276,7 +276,18 @@ export default function Questions() {
               </div>
               <div>
                 <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Telegram username</p>
-                <p className="m-0 mt-0.5 text-slate-700">{telegramHandle(selected.user)}</p>
+                {selected.user?.telegramUsername ? (
+                  <a
+                    className="mt-0.5 inline-block text-brand-700 hover:underline"
+                    href={`https://t.me/${selected.user.telegramUsername.replace(/^@/, '')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {telegramHandle(selected.user)}
+                  </a>
+                ) : (
+                  <p className="m-0 mt-0.5 text-slate-700">Not provided</p>
+                )}
               </div>
               <div>
                 <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Phone number</p>
