@@ -92,7 +92,6 @@ export default function SystemTexts() {
   // Search and narrowed two-way filter (default is 'buttons')
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('buttons');
-  const [statusFilter, setStatusFilter] = useState('ALL');
 
   // Edit modal state
   const [editingItem, setEditingItem] = useState(null);
@@ -293,18 +292,13 @@ export default function SystemTexts() {
     return [...multiRows, ...regularItems];
   }, [keysData.keys, keysData.englishReference, translations]);
 
-  // Filtered rows (by Button / System message type, status, and search)
+  // Filtered rows (by Button / System message type and search)
   const filteredRows = useMemo(() => {
     return rows.filter(row => {
       // 1. Two-option Type Filter ('buttons' or 'system')
       if (row.type !== typeFilter) return false;
 
-      // 2. Status filter
-      if (statusFilter !== 'ALL' && row.status !== statusFilter) {
-        return false;
-      }
-
-      // 3. Search
+      // 2. Search
       if (search.trim()) {
         const query = search.toLowerCase();
         const matchesEn = (row.english || '').toLowerCase().includes(query);
@@ -314,7 +308,7 @@ export default function SystemTexts() {
 
       return true;
     });
-  }, [rows, typeFilter, statusFilter, search]);
+  }, [rows, typeFilter, search]);
 
   // Statistics for selected language
   const stats = useMemo(() => {
@@ -474,17 +468,6 @@ export default function SystemTexts() {
             <option value="system">System messages</option>
           </select>
 
-          {/* Status filter */}
-          <select
-            className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none focus:border-brand-500"
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-          >
-            <option value="ALL">All statuses</option>
-            <option value="PUBLISHED">Published</option>
-            <option value="UNPUBLISHED">Drafts / Unpublished</option>
-            <option value="MISSING">Missing translations</option>
-          </select>
         </div>
       </section>
 
@@ -499,7 +482,7 @@ export default function SystemTexts() {
           loadTranslations(selectedLang);
         }}
         emptyTitle={`No ${typeFilter === 'buttons' ? 'buttons' : 'system messages'} match filter`}
-        emptyDescription="Try clearing the search or changing the status filter."
+        emptyDescription="Try clearing the search or changing the type filter."
         getRowKey={row => row.id}
       />
 

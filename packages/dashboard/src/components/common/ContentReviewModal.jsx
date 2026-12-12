@@ -26,9 +26,6 @@ export default function ContentReviewModal({ content, languages = [], busy = fal
             <h2 id="content-review-title" className="m-0 font-serif text-2xl font-medium text-slate-800">
               {content.contentType === 'INTRODUCTION' ? 'Review introductory content' : 'Review article'}
             </h2>
-            <p className="mb-0 mt-2 text-xs text-slate-500">
-              {content.category?.slug ?? (content.contentType === 'INTRODUCTION' ? 'Root level' : 'Category unavailable')}
-            </p>
           </div>
           <StatusBadge status={content.status} />
         </header>

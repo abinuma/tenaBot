@@ -52,7 +52,11 @@ export default function ContentTranslationsModal({
       >
         <header className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <p className="mb-1 text-[9px] font-extrabold tracking-[1.5px] text-brand-600">ARTICLE LANGUAGES</p>
+            <p className="mb-2 mt-0 text-xs font-bold leading-5 tracking-wide text-brand-600">
+              {languages.find(item => item.code === sourceTranslation?.langCode)?.name
+                ?? sourceTranslation?.langCode
+                ?? 'Unknown language'}
+            </p>
             <h2 id="content-translations-title" className="m-0 font-serif text-2xl font-medium text-slate-800">
               {sourceTranslation?.title ?? 'Article translations'}
             </h2>
@@ -75,11 +79,6 @@ export default function ContentTranslationsModal({
             return (
               <article className="rounded-xl border border-slate-200 p-4" key={translation.langCode}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="m-0 text-xs font-bold text-slate-700">
-                      {language?.name ?? 'Unknown language'}
-                    </h3>
-                  </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {renderTranslationStatus?.(translation) ?? <StatusBadge status={translation.status} />}
                     <span className="text-[10px] text-slate-500">Updated {formatUpdatedAt(translation.updatedAt)}</span>
