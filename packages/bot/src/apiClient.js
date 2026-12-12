@@ -127,6 +127,10 @@ const apiClient = Object.freeze({
   request,
   requestEnvelope,
   listLanguages: () => request('/api/v1/languages'),
+  listSystemTexts: langCode => {
+    const query = langCode ? `?lang=${encodeURIComponent(langCode)}` : '';
+    return request(`/api/v1/system-texts${query}`);
+  },
   listProfileOptions: (type, langCode) =>
     request(`/api/v1/profile-options/${type}?lang=${encodeURIComponent(langCode)}`),
   getAppDownloadSettings: (langCode, gender) =>

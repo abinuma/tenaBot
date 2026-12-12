@@ -20,6 +20,12 @@ export const NAVIGATION = Object.freeze([
     icon: '/language.svg',
     roles: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'HEALTH_REVIEWER', 'ANALYST'],
   },
+  {
+    label: 'Bot texts',
+    to: '/system-texts',
+    icon: '/language.svg',
+    roles: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR'],
+  },
   { label: 'Profile options', to: '/profile-options', icon: '☷', roles: ['SUPER_ADMIN', 'CONTENT_MANAGER'] },
   { label: 'Audit logs', to: '/audit-logs', icon: '/audit.svg', roles: ['SUPER_ADMIN', 'ANALYST'] },
 ]);

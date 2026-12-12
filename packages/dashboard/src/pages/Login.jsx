@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { authApi } from '../api/client.js';
-import BackIcon from '../components/common/BackIcon.jsx';
 
 export default function Login() {
   const { isAuthenticated, login } = useAuth();
@@ -133,15 +132,6 @@ export default function Login() {
           </p>
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-slate-500">
-          <Link
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full hover:bg-slate-100"
-            to="/"
-            aria-label="Back to overview"
-          >
-            <BackIcon />
-          </Link>
-        </p>
       </section>
 
       {/* Request Login Link Modal */}

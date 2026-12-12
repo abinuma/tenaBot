@@ -75,6 +75,7 @@ model Language {
   sourceContents           Content[]                @relation("ContentSourceLanguage")
   questions                 Question[]
   profileOptionTranslations ProfileOptionTranslation[]
+  systemTextTranslations    SystemTextTranslation[]
 }
 
 model ProfileOption {
@@ -341,3 +342,20 @@ model AuditLog {
   metadata     Json?
   timestamp    DateTime @default(now())
 }
+
+model SystemTextTranslation {
+  id        String            @id @default(uuid())
+  langCode  String
+  key       String
+  value     String            @db.Text
+  status    TranslationStatus @default(PUBLISHED)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  language  Language          @relation(fields: [langCode], references: [code], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([langCode, key])
+  @@index([langCode, status])
+  @@index([key])
+}
+

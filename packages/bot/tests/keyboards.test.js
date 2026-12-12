@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { buildPersistentKeyboard } from '../src/keyboards/persistent.js';
 import { buildLanguageKeyboard } from '../src/keyboards/language.js';
 import {
@@ -7,7 +7,12 @@ import {
   buildContentListKeyboard,
   buildMissingTranslationKeyboard,
 } from '../src/keyboards/navigation.js';
-import { buttonPattern, SUPPORTED_LOCALES, t } from '../src/i18n/index.js';
+import { buttonPattern, loadSystemTexts, SUPPORTED_LOCALES, t } from '../src/i18n/index.js';
+import testTranslations from './fixtures/testTranslations.js';
+
+beforeAll(() => {
+  loadSystemTexts(testTranslations);
+});
 
 const CATEGORY = { id: '123e4567-e89b-12d3-a456-426614174000', name: 'Nutrition', langCode: 'en' };
 const CONTENT = [{ id: '223e4567-e89b-12d3-a456-426614174000', title: 'Balanced Diet' }];
@@ -92,15 +97,15 @@ describe('keyboards: action identifiers are language independent', () => {
           hasNextPage: true,
         })
       )
-    ).toEqual([`item_${CONTENT[0].id}`, `catpage_${id}_am_3`, `cat_${id}_am`, 'main_menu']);
+    ).toEqual([`item_${CONTENT[0].id}`, `catpage_${id}_am_3`, 'cats_am', 'main_menu']);
   });
 
   it('points the fallback button at English no matter which language the user reads', () => {
     // Switching the UI language must not change where "read in English" navigates to.
     expect(
       actionData(buildMissingTranslationKeyboard({ categoryId: CATEGORY.id, langCode: 'am' }))[0]
-    ).toBe(`cat_${CATEGORY.id}_en`);
-    expect(actionData(buildMissingTranslationKeyboard({ langCode: 'am' }))[0]).toBe('cats_en');
+    ).toBe(`catfb_${CATEGORY.id}_en`);
+    expect(actionData(buildMissingTranslationKeyboard({ langCode: 'am' }))[0]).toBe('catsfb_en');
   });
 
   it('encodes the browsing language in the payload, not the label', () => {
@@ -128,8 +133,8 @@ describe('keyboards: labels follow the requested language', () => {
 
   it('names the fallback language on the missing-translation button', () => {
     const keyboard = buildMissingTranslationKeyboard({ langCode: 'am' });
-    expect(labels(keyboard)[0]).toBe('✅ እንግሊዝኛ');
-    expect(labels(buildMissingTranslationKeyboard({ langCode: 'en' }))[0]).toBe('✅ English');
+    expect(labels(keyboard)[0]).toBe('እንግሊዝኛ');
+    expect(labels(buildMissingTranslationKeyboard({ langCode: 'en' }))[0]).toBe('English');
   });
 
   it('keeps the language list from the database and translates only the home button', () => {
@@ -139,7 +144,7 @@ describe('keyboards: labels follow the requested language', () => {
     ];
     const keyboard = buildLanguageKeyboard(languages, 'am');
 
-    expect(labels(keyboard)).toEqual(['Amharic', 'English', '🏠 ዋና ማውጫ']);
+    expect(labels(keyboard)).toEqual(['አማርኛ', 'እንግሊዝኛ', '🏠 ዋና ማውጫ']);
     expect(actionData(keyboard)).toEqual(['set_lang_am', 'set_lang_en', 'main_menu']);
   });
 

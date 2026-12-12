@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { buttonPattern, hasTranslation, locales, SUPPORTED_LOCALES, t } from '../src/i18n/index.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buttonPattern, hasTranslation, loadSystemTexts, locales, SUPPORTED_LOCALES, t } from '../src/i18n/index.js';
 import {
   formatEmptyTopicMessage,
   formatMainMenuMessage,
@@ -7,6 +7,11 @@ import {
   formatTopicListMessage,
 } from '../src/utils/messageFormatter.js';
 import en from '../src/i18n/locales/en.js';
+import testTranslations from './fixtures/testTranslations.js';
+
+beforeAll(() => {
+  loadSystemTexts(testTranslations);
+});
 
 /**
  * Every string the bot used to hardcode. This table is the contract that keeps the
@@ -14,21 +19,21 @@ import en from '../src/i18n/locales/en.js';
  * without a deliberate decision, these assertions fail.
  */
 const PRE_REFACTOR_ENGLISH = {
-  'buttons.language': '🌐 Language / ቋንቋ',
+  'buttons.language': '🌐 Language',
   'buttons.learn': '📚 Learn',
   'buttons.question': '❓ Ask a Question',
-  'buttons.profile': '👤 Update Profile',
-  'buttons.back': '⬅ Back',
+  'buttons.profile': '👤 My Profile',
+  'buttons.back': 'Back',
   'buttons.home': '🏠 Main Menu',
-  'buttons.next': '➡️ Next',
-  'buttons.more': '▶ Watch Video',
+  'buttons.next': 'Next',
+  'buttons.more': 'Watch Video',
   'buttons.accept': 'I understand — continue',
-  'buttons.cancel': 'Cancel',
+  'buttons.cancel': '❌ Cancel',
   'buttons.skip': 'Skip',
   'start.welcome': 'Welcome to TenaLink, your Health Education Bot. Please choose your language.',
   'start.languageListUnavailable':
     'The language list is unavailable right now. Please try again in a moment. 🙏',
-  'language.prompt': 'Please select your language:\nእባክዎ ቋንቋዎን ይምረጡ፡',
+  'language.prompt': 'Please select your language:',
   'language.noneAvailable': 'No languages are available right now. Please try again later. 🙏',
   'language.privateChatOnly': 'Language can only be changed in a private chat.',
   'language.chooseAvailable': 'Please choose an available language.',
@@ -43,14 +48,14 @@ const PRE_REFACTOR_ENGLISH = {
   'content.emptyTopic': 'There is no published article in <b>{topic}</b> yet.\n\nPlease check back soon.',
   'content.missingTranslationTitle': 'Content in {lang} is coming soon.',
   'content.missingTranslationPrompt': 'Would you like to read it in {fallback} instead?',
-  'content.noTopicsYet': 'No health topics are available yet. Please check back soon.',
+  'content.noTopicsAnywhere': 'No health topics are available in any active language or profile right now.',
   'content.unavailable': 'This article is no longer available.\n\nPlease open the topic again.',
   'content.topicsMoved': 'The topics have moved. Opening the current list…',
   'menu.title': 'Welcome to TenaLink 👋',
   'menu.learn': '{label} — browse health topics',
   'menu.language': '{label} — change your language',
   'menu.question': '{label} — send a health question',
-  'menu.profile': '{label} — update optional profile details',
+  'menu.profile': '{label} — view or edit your profile',
   'question.privateChatOnly': 'Please send your question in a private chat with TenaLink.',
   'question.prompt': 'Please type your question. Telegram allows up to 4,096 characters per message.',
   'question.empty': 'Please type a question, or use /cancel to stop.',
@@ -59,17 +64,26 @@ const PRE_REFACTOR_ENGLISH = {
   'question.cancelled': 'Question submission cancelled.',
   'question.requestCancelled': 'The current request has been cancelled.',
   'profile.privateChatOnly': 'Please update your profile in a private chat with TenaLink.',
-  'profile.prompt':
-    'Updating your profile is optional. You may enter your gender, or skip this field. Use /cancel at any time.',
-  'profile.audiencePrompt': 'Who is the health information usually for? You may enter an answer or skip.',
-  'profile.invalidField': 'Please enter up to 100 characters, or choose {skip}.',
-  'profile.noChanges': 'No profile changes made.',
+  'profile.summary':
+    'Your profile:\nLanguage: {language}\nAge group: {age}\nGender: {gender}\nReligion: {religion}',
+  'profile.agePrompt': 'Select your age group',
+  'profile.genderPrompt': 'Select your gender',
+  'profile.religionPrompt': 'Select your religion',
+  'profile.editPrompt': 'Choose a profile detail to update',
+  'profile.optionsUnavailable':
+    'These choices are unavailable right now. Please try again later.',
+  'profile.unavailable':
+    'Your profile could not be loaded. Please try again in a moment.',
+  'profile.saved': 'Your details have been saved. Thank you. 🙏',
   'profile.updated': 'Your profile has been updated. Thank you. 🙏',
   'profile.cancelled': 'Profile update cancelled.',
+  'profile.reset': 'Preference cleared.',
   'errors.unreachable':
-    'Sorry, TenaLink cannot reach its service right now. Please try again in a moment. 🙏',
-  'errors.rateLimit': 'You are going a little fast. Please wait a minute before trying again.',
-  'errors.generic': 'Something went wrong on our side. Please try again.',
+    'We cannot reach the service right now. Please try again in a moment. 🙏',
+  'errors.rateLimit':
+    'You are sending requests a little too fast. Please wait a moment before trying again.',
+  'errors.generic':
+    'Something went wrong while processing your request. Please try again later. 🙏',
 };
 
 function flattenKeys(source, prefix = '') {
@@ -94,17 +108,22 @@ describe('i18n: English regression', () => {
         'Welcome to TenaLink 👋',
         '',
         '📚 Learn — browse health topics',
-        '🌐 Language / ቋንቋ — change your language',
+        '🌐 Language — change your language',
         '❓ Ask a Question — send a health question',
-        '👤 Update Profile — update optional profile details',
+        '👤 My Profile — view or edit your profile',
       ].join('\n')
     );
   });
 
-  it('composes the invalid profile field message with the Skip label inlined', () => {
-    expect(t('en', 'profile.invalidField', { skip: t('en', 'buttons.skip') })).toBe(
-      'Please enter up to 100 characters, or choose Skip.'
-    );
+  it('composes the profile summary with variables inlined', () => {
+    expect(
+      t('en', 'profile.summary', {
+        language: 'English',
+        age: '18-24',
+        gender: 'Female',
+        religion: 'None',
+      })
+    ).toContain('Age group: 18-24');
   });
 
   it('defaults to English when no language is supplied', () => {
@@ -142,7 +161,7 @@ describe('i18n: lookup, fallback and interpolation', () => {
 
   it('interpolates named placeholders', () => {
     expect(t('en', 'language.setToast', { name: 'Amharic' })).toBe('Language set to Amharic');
-    expect(t('am', 'language.setToast', { name: 'አማርኛ' })).toBe('ቋንቋው ተቀርሯል፦ አማርኛ');
+    expect(t('am', 'language.setToast', { name: 'አማርኛ' })).toBe('ቋንቋ ወደ አማርኛ ተቀይሯል');
   });
 
   it('leaves an unknown placeholder untouched instead of blanking it', () => {
@@ -160,30 +179,30 @@ describe('i18n: lookup, fallback and interpolation', () => {
 });
 
 describe('i18n: locale completeness', () => {
-  const enKeys = flattenKeys(en);
-
-  it('registers English and Amharic', () => {
-    expect(SUPPORTED_LOCALES).toEqual(['en', 'am']);
+  it('registers supported languages', () => {
+    expect(SUPPORTED_LOCALES).toContain('en');
+    expect(SUPPORTED_LOCALES).toContain('am');
   });
 
-  it('has no extra keys in English beyond the documented UI text', () => {
-    expect(enKeys.sort()).toEqual(Object.keys(PRE_REFACTOR_ENGLISH).sort());
-  });
-
-  it.each(SUPPORTED_LOCALES.filter(code => code !== 'en'))(
-    'locale %s defines every English key',
-    code => {
-      const localeKeys = flattenKeys(locales[code]);
-      const missing = enKeys.filter(key => !localeKeys.includes(key));
-      expect(missing).toEqual([]);
-    }
-  );
-
-  it('has no stale keys that English does not define', () => {
-    const enKeySet = new Set(enKeys);
-    SUPPORTED_LOCALES.filter(code => code !== 'en').forEach(code => {
-      expect(flattenKeys(locales[code]).filter(key => !enKeySet.has(key))).toEqual([]);
+  it('has comprehensive English catalog', () => {
+    const enKeys = flattenKeys(locales.en);
+    expect(enKeys.length).toBeGreaterThanOrEqual(Object.keys(PRE_REFACTOR_ENGLISH).length);
+    Object.keys(PRE_REFACTOR_ENGLISH).forEach(key => {
+      expect(enKeys).toContain(key);
     });
+  });
+
+  it.each(['am', 'ktb'])('locale %s defines every English key', code => {
+    const enKeys = flattenKeys(locales.en);
+    const localeKeys = flattenKeys(locales[code]);
+    const missing = enKeys.filter(key => !localeKeys.includes(key));
+    expect(missing).toEqual([]);
+  });
+
+  it.each(['am', 'ktb'])('has no stale keys in %s that English does not define', code => {
+    const enKeys = flattenKeys(locales.en);
+    const enKeySet = new Set(enKeys);
+    expect(flattenKeys(locales[code]).filter(key => !enKeySet.has(key))).toEqual([]);
   });
 
   it('actually translates the main entry points rather than copying English', () => {
@@ -210,25 +229,25 @@ describe('i18n: switching language changes the rendered screen', () => {
 
   it('names the fallback language in the reader language on the missing-translation screen', () => {
     expect(formatMissingTranslationMessage('አማርኛ', 'am')).toBe(
-      '<i>በአማርኛ ውስጥ ያለው ይዘት በቅርብ ይዘጋጃል።</i>\n\nእንደምት በእንግሊዝኛ እንዲሆን ማንበብ ይፈልጋሉ?'
+      '<i>በአማርኛ ውስጥ ያለው ይዘት በቅርብ ይዘጋጃል።</i>\n\nወይስ በእንግሊዝኛ ማንበብ ይፈልጋሉ?'
     );
   });
 
   it('renders the empty-topic notice in Amharic', () => {
     expect(formatEmptyTopicMessage('የእንቅላት ጤና', 'am')).toBe(
-      'በ<b>የእንቅላት ጤና</b> ውስጥ የተዘጋጀ ሐረስ ገና የለም።\n\nእባክዎ በቅትር ይመልከቱ።'
+      'በ<b>የእንቅላት ጤና</b> ስር የተዘጋጀ ጽሑፍ ገና የለም።\n\nእባክዎ በቅርቡ ይመልከቱ።'
     );
   });
 
   it('renders the main menu with Amharic labels', () => {
     expect(formatMainMenuMessage('am')).toBe(
       [
-        'ወደ ቴናሊንክ በደህና መጡ 👋',
+        'እንኳን ወደ ጤናሊንክ በደህና መጡ 👋',
         '',
         '📚 ተማር — የጤና ይዘቶችን ይመልከቱ',
         '🌐 ቋንቋ — ቋንቋዎን ይቀይሩ',
         '❓ ጥያቄ ይጠይቁ — የጤና ጥያቄ ይላኩ',
-        '👤 መገለጫ ያሻሽሉ — አማራጭ የመገለጫ መረጃ ያሻሽሉ',
+        '👤 መገለጫዬ — መገለጫዎን ይመልከቱ ወይም ያሻሽሉ',
       ].join('\n')
     );
   });

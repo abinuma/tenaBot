@@ -13,6 +13,7 @@ import { registerDevResetHandler, registerProfileHandlers, startProfileSetup } f
 import { createLogger } from './utils/logger.js';
 import { buildPersistentKeyboard } from './keyboards/persistent.js';
 import { getRootWelcomeText } from './data/staticTexts.js';
+import { initI18n } from './i18n/index.js';
 import { DEFAULT_LANGUAGE } from './utils/constants.js';
 
 const log = createLogger('runtime');
@@ -87,6 +88,8 @@ function shutdown(signal) {
 
 process.once('SIGINT', () => shutdown('SIGINT'));
 process.once('SIGTERM', () => shutdown('SIGTERM'));
+
+await initI18n(apiClient);
 
 const apiStatus = await apiClient.healthDetails();
 if (apiStatus.healthy) {

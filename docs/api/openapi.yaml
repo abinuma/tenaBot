@@ -69,6 +69,8 @@ tags:
     description: User questions, staff answers and answer delivery notifications.
   - name: Audit Logs
     description: Read-only audit trail of every auditable action.
+  - name: System texts
+    description: Database-driven UI text translations for Telegram bot.
 components:
   securitySchemes:
     BearerAuth:

@@ -11,12 +11,14 @@ import questionRouter from './modules/question/question.routes.js';
 import staffRouter from './modules/staff/staff.routes.js';
 import translationRouter from './modules/translation/translation.routes.js';
 import userRouter from './modules/user/user.routes.js';
+import systemTextRouter from './modules/system-text/system-text.routes.js';
 
 const apiRouter = Router();
 
 // API modules register here under `/api/v1`, with language and profile options available
 // before user, category, content, and translation operations.
 apiRouter.use('/languages', languageRouter);
+apiRouter.use('/system-texts', systemTextRouter);
 apiRouter.use('/profile-options', profileOptionRouter);
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/staff', staffRouter);

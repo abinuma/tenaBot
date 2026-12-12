@@ -282,3 +282,32 @@ Use a monorepo with a `packages/` directory containing `api/`, `bot/`, and `dash
 - ✅ Single PR for changes that span API + bot
 - ⚠️ Larger repository size
 - ⚠️ Build scripts need to handle per-package builds
+
+---
+
+## ADR-015: Database-Driven System Text Translations
+
+**Status:** Accepted
+
+**Context:**  
+Telegram bot UI texts, buttons, prompts, and system messages were previously hardcoded in static files (`staticTexts.js`). Adding a new language or updating a message required source-code edits, code review, and bot redeployment. Translators could not manage or review UI strings through the dashboard.
+
+**Decision:**  
+1. Store all static UI translations in PostgreSQL via a dedicated `SystemTextTranslation` model associated with the `Language` model (`langCode`, `key`, `value`, `status`).
+2. Provide REST API endpoints (`/api/v1/system-texts`) with role-based access for Super Admins, Content Managers, and assigned Translators.
+3. Expose a full dashboard UI at `/system-texts` for browsing, searching, editing, and publishing system strings.
+4. The bot fetches published system texts via API on startup, caches them in memory, and refreshes them periodically in the background.
+5. Implement a 3-tier fallback strategy:
+   - User's selected language (from cached DB translations).
+   - English translation (from cached DB translations).
+   - Essential hardcoded emergency English messages (in source code) for critical errors and entry points if API/DB is unreachable.
+6. Support dynamic button matching using `DynamicButtonPattern` (extending `RegExp`) so new languages and edited labels match without redeployment.
+
+**Consequences:**
+- ✅ Translating bot UI texts or adding new languages requires zero code changes or deployments.
+- ✅ Translators can work entirely through the web dashboard with language-scoped permissions.
+- ✅ Bot updates stay fast with sub-millisecond in-memory cached lookups.
+- ✅ Bot remains operational even during full API or DB outages using essential emergency English fallback.
+- ✅ All user-facing error messages are localized without extra network or database round-trips.
+- ⚠️ Bot requires initial API synchronization at startup or uses emergency English until reachable.
+

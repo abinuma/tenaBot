@@ -1,78 +1,73 @@
 import { FALLBACK_LANGUAGE } from '../utils/constants.js';
 import { createLogger } from '../utils/logger.js';
-import { locales as staticLocales } from '../data/staticTexts.js';
+import { EMERGENCY_FALLBACK_TEXTS } from './emergencyFallback.js';
 
 const log = createLogger('i18n');
 
-function deepFreeze(value) {
-  Object.values(value).forEach(child => {
-    if (child && typeof child === 'object') deepFreeze(child);
-  });
-  return Object.freeze(value);
-}
-
 /**
- * Locale messages are defined in data/staticTexts.js. Add new language messages and its
- * language-name labels there; the bot reads the catalog from that single file.
- *
- * Languages seeded in the database but not listed here are still selectable by the user
- * — they simply fall back to English for every string.
+ * In-memory translation store populated from the database via the API.
+ * Structure: { [langCode]: { [key]: value } }
+ * Initialized with emergency English fallback catalog so it's ready synchronously.
  */
-const locales = deepFreeze({ ...staticLocales });
-
-/** The frozen catalogs, exposed so tooling can audit coverage. */
-export { locales };
-
-/** Configured fallback locale is used last, with English as a final safety net. */
-const FALLBACK = locales[FALLBACK_LANGUAGE] ?? locales.en;
-
-export const SUPPORTED_LOCALES = Object.freeze(Object.keys(locales));
+let loadedTranslations = {
+  [FALLBACK_LANGUAGE]: { ...EMERGENCY_FALLBACK_TEXTS },
+};
+let lastFetchTime = 0;
+let refreshTimer = null;
 
 const PLACEHOLDER = /\{(\w+)\}/g;
 
-/** Keeps `buttons.learn` from reaching `Object.prototype` or an inherited property. */
-function readPath(source, key) {
-  if (!source || typeof key !== 'string') return undefined;
-
-  let current = source;
-  for (const segment of key.split('.')) {
-    if (typeof current !== 'object' || !Object.hasOwn(current, segment)) return undefined;
-    current = current[segment];
-  }
-  return current;
-}
-
 function interpolate(template, params) {
   if (!params) return template;
-  // An unknown placeholder is left untouched on purpose: a visible `{name}` in a chat is
-  // a far better bug report than a silently blank gap.
   return template.replaceAll(PLACEHOLDER, (match, name) =>
     Object.hasOwn(params, name) ? String(params[name] ?? '') : match
   );
 }
 
-// A missing key is a programming error, not a user-facing condition, so each one is
-// reported once instead of once per render.
+function resolveRawString(langCode, key) {
+  // Check exact key in requested language
+  const langCatalog = loadedTranslations[langCode];
+  if (langCatalog) {
+    if (typeof langCatalog[key] === 'string') return langCatalog[key];
+    if (typeof langCatalog[`messages.${key}`] === 'string') return langCatalog[`messages.${key}`];
+  }
+
+  // Check English fallback from loaded translations
+  const enCatalog = loadedTranslations[FALLBACK_LANGUAGE];
+  if (enCatalog) {
+    if (typeof enCatalog[key] === 'string') return enCatalog[key];
+    if (typeof enCatalog[`messages.${key}`] === 'string') return enCatalog[`messages.${key}`];
+  }
+
+  // Check emergency hardcoded English fallback
+  if (typeof EMERGENCY_FALLBACK_TEXTS[key] === 'string') {
+    return EMERGENCY_FALLBACK_TEXTS[key];
+  }
+  if (typeof EMERGENCY_FALLBACK_TEXTS[`messages.${key}`] === 'string') {
+    return EMERGENCY_FALLBACK_TEXTS[`messages.${key}`];
+  }
+
+  return undefined;
+}
+
 const reported = new Set();
 
 /**
- * Resolves a message for a language.
+ * Translates a message key into the user's language.
  *
- * Lookup order: the requested locale, then English, then the key itself. Placeholders
- * are written `{name}` and supplied through `params`.
- *
- * @param {string} langCode ISO code of the user's language, e.g. 'am'.
- * @param {string} key       Dot path into the locale file, e.g. 'buttons.learn'.
- * @param {object} [params]  Placeholder values for the key.
- * @returns {string} The translated text.
+ * Fallback order:
+ * 1. Selected user language from database cache
+ * 2. English translation from database cache
+ * 3. Essential hardcoded emergency English fallback
+ * 4. The key itself
  */
 export function t(langCode, key, params) {
-  const template = readPath(locales[langCode], key) ?? readPath(FALLBACK, key);
+  const template = resolveRawString(langCode, key);
 
   if (typeof template !== 'string') {
     if (!reported.has(key)) {
       reported.add(key);
-      log.warn({ key, langCode }, 'Missing translation; falling back to the key name');
+      log.warn({ key, langCode }, 'Missing translation; falling back to key name');
     }
     return key;
   }
@@ -80,9 +75,62 @@ export function t(langCode, key, params) {
   return interpolate(template, params);
 }
 
-/** Whether a locale defines a key itself, ignoring the English fallback. */
+/** Whether a locale defines a key itself in the database cache. */
 export function hasTranslation(langCode, key) {
-  return typeof readPath(locales[langCode], key) === 'string';
+  const langCatalog = loadedTranslations[langCode];
+  if (!langCatalog) return false;
+  return (
+    typeof langCatalog[key] === 'string' ||
+    typeof langCatalog[`messages.${key}`] === 'string'
+  );
+}
+
+/**
+ * Loads system texts into the in-memory cache.
+ * Accepts { [langCode]: { [key]: value } }
+ */
+export function loadSystemTexts(catalog) {
+  if (!catalog || typeof catalog !== 'object') return;
+  loadedTranslations = { ...loadedTranslations, ...catalog };
+  lastFetchTime = Date.now();
+  buttonPatterns.clear();
+}
+
+/**
+ * Fetches system text translations from the API and populates the cache.
+ */
+export async function refreshSystemTexts(apiClient) {
+  if (!apiClient) return false;
+  try {
+    const data = await apiClient.listSystemTexts();
+    if (data && typeof data === 'object') {
+      loadSystemTexts(data);
+      log.info(
+        { languages: Object.keys(loadedTranslations), count: Object.keys(data).length },
+        'Loaded system text translations from database'
+      );
+      return true;
+    }
+  } catch (error) {
+    log.warn({ err: error.message }, 'Failed to refresh system texts from API; using current cache or emergency fallback');
+  }
+  return false;
+}
+
+/**
+ * Initializes i18n with an API client and sets up background polling.
+ */
+export async function initI18n(apiClient, { refreshIntervalMs = 5 * 60 * 1000 } = {}) {
+  await refreshSystemTexts(apiClient);
+
+  if (refreshTimer) clearInterval(refreshTimer);
+  if (refreshIntervalMs > 0) {
+    refreshTimer = setInterval(() => {
+      refreshSystemTexts(apiClient).catch(() => {});
+    }, refreshIntervalMs);
+    // Allow process to exit cleanly if needed
+    if (refreshTimer.unref) refreshTimer.unref();
+  }
 }
 
 // Telegraf builds `^…$` string triggers with this same character class.
@@ -90,35 +138,169 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+/**
+ * Dynamically matching RegExp class for button labels across all active languages.
+ */
+class DynamicButtonPattern extends RegExp {
+  constructor(getKeyLabels) {
+    super('^$');
+    this.getKeyLabels = getKeyLabels;
+  }
+
+  exec(str) {
+    if (typeof str !== 'string') return null;
+    const labels = this.getKeyLabels();
+    return labels.includes(str) ? Object.assign([str], { index: 0, input: str }) : null;
+  }
+
+  test(str) {
+    if (typeof str !== 'string') return false;
+    return this.getKeyLabels().includes(str);
+  }
+}
+
 const buttonPatterns = new Map();
 
 /**
  * A locale-agnostic matcher for a reply-keyboard button.
- *
- * Telegram echoes back the exact label a user taps, so a listener for "Learn" has to
- * match that label in every shipped language. The alternation is anchored, mirroring how
- * Telegraf treats a plain string trigger, so unrelated text cannot trigger the flow.
- *
- * @param {string} key Locale key of the button, e.g. 'buttons.learn'.
- * @returns {RegExp} Matcher for every shipped spelling of that button.
+ * Matches the button label across all loaded languages in the database.
  */
 export function buttonPattern(key) {
   const cached = buttonPatterns.get(key);
   if (cached) return cached;
 
-  // Include English fallback labels too: a partially translated future locale can
-  // display English for one key while the rest of its keyboard is localized.
-  const labels = [
-    ...new Set([...SUPPORTED_LOCALES, FALLBACK_LANGUAGE].map(code => t(code, key))),
-  ].filter(label => typeof label === 'string' && label.length > 0);
+  const getLabels = () => {
+    const langs = new Set([
+      ...Object.keys(loadedTranslations),
+      FALLBACK_LANGUAGE,
+      'en',
+      'am',
+      'ktb',
+    ]);
+    const labels = [];
+    for (const code of langs) {
+      const label = t(code, key);
+      if (typeof label === 'string' && label.length > 0 && label !== key) {
+        labels.push(label);
+      }
+    }
+    // Also include emergency fallback label directly
+    const emergency =
+      EMERGENCY_FALLBACK_TEXTS[key] ?? EMERGENCY_FALLBACK_TEXTS[`messages.${key}`];
+    if (emergency) labels.push(emergency);
 
-  if (labels.length === 0 || labels.includes(key)) {
+    return [...new Set(labels)];
+  };
+
+  const initialLabels = getLabels();
+  if (initialLabels.length === 0) {
     throw new Error(`No button label is defined for "${key}"`);
   }
 
-  const pattern = new RegExp(`^(?:${labels.map(escapeRegExp).join('|')})$`);
+  const pattern = new DynamicButtonPattern(getLabels);
   buttonPatterns.set(key, pattern);
   return pattern;
 }
 
-export default { t, hasTranslation, buttonPattern, SUPPORTED_LOCALES };
+// ── Backward-compatible helper functions ─────────────────────────────────
+
+export function getLanguageOptionLabel(langCode, languageCode, fallbackName) {
+  const label = t(langCode, `languageNames.${languageCode}`);
+  if (label && label !== `languageNames.${languageCode}`) return label;
+  return fallbackName ?? languageCode;
+}
+
+export function getRootWelcomeText(langCode, gender) {
+  const audience = gender === 'male' || gender === 'female' ? gender : 'generic';
+  const specific = t(langCode, `rootWelcome.${audience}`);
+  if (specific && specific !== `rootWelcome.${audience}`) return specific;
+  return t(langCode, 'rootWelcome.generic');
+}
+
+export function getAppDownloadText(langCode, gender) {
+  const audience = gender === 'male' || gender === 'female' ? gender : 'generic';
+  return {
+    buttonLabel: t(langCode, `appDownload.${audience}.buttonLabel`),
+    prompt: t(langCode, `appDownload.${audience}.prompt`),
+    appStoreLabel: t(langCode, `appDownload.${audience}.appStoreLabel`),
+    playStoreLabel: t(langCode, `appDownload.${audience}.playStoreLabel`),
+  };
+}
+
+export function getQuestionSubmissionText(langCode, gender) {
+  const audience = gender === 'male' || gender === 'female' ? gender : 'generic';
+  return {
+    buttonLabel: t(langCode, `questionSubmission.${audience}.buttonLabel`),
+  };
+}
+
+/**
+ * Builds nested message tree for backward compatibility with `locales[langCode]` access.
+ */
+function getMessagesTree(langCode) {
+  const result = {};
+  const catalog = {
+    ...EMERGENCY_FALLBACK_TEXTS,
+    ...(loadedTranslations[FALLBACK_LANGUAGE] || {}),
+    ...(loadedTranslations[langCode] || {}),
+  };
+
+  for (const [key, val] of Object.entries(catalog)) {
+    if (typeof val !== 'string') continue;
+    const cleanKey = key.startsWith('messages.') ? key.slice('messages.'.length) : key;
+    const parts = cleanKey.split('.');
+    let curr = result;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!curr[parts[i]] || typeof curr[parts[i]] !== 'object') {
+        curr[parts[i]] = {};
+      }
+      curr = curr[parts[i]];
+    }
+    curr[parts[parts.length - 1]] = val;
+  }
+  return result;
+}
+
+export const locales = new Proxy(
+  {},
+  {
+    get(_target, prop) {
+      if (typeof prop === 'string') {
+        return getMessagesTree(prop);
+      }
+      return undefined;
+    },
+  }
+);
+
+export const SUPPORTED_LOCALES = new Proxy([], {
+  get(_target, prop) {
+    const list = [
+      ...new Set([
+        FALLBACK_LANGUAGE,
+        ...Object.keys(loadedTranslations),
+        'en',
+        'am',
+        'ktb',
+      ]),
+    ];
+    if (prop === 'length') return list.length;
+    if (prop === Symbol.iterator) return list[Symbol.iterator].bind(list);
+    return list[prop];
+  },
+});
+
+export default {
+  t,
+  hasTranslation,
+  buttonPattern,
+  loadSystemTexts,
+  refreshSystemTexts,
+  initI18n,
+  getLanguageOptionLabel,
+  getRootWelcomeText,
+  getAppDownloadText,
+  getQuestionSubmissionText,
+  locales,
+  SUPPORTED_LOCALES,
+};

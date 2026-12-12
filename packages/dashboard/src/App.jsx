@@ -7,6 +7,7 @@ import Content from './pages/Content.jsx';
 import Questions from './pages/Questions.jsx';
 import Staff from './pages/Staff.jsx';
 import Languages from './pages/Languages.jsx';
+import SystemTexts from './pages/SystemTexts.jsx';
 import ProfileOptions from './pages/ProfileOptions.jsx';
 import AuditLogs from './pages/AuditLogs.jsx';
 import Forbidden from './pages/Forbidden.jsx';
@@ -20,6 +21,7 @@ const workspaceRoles = {
   categories: ['CONTENT_MANAGER', 'TRANSLATOR', 'SUPER_ADMIN'],
   staff: ['SUPER_ADMIN'],
   languages: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'HEALTH_REVIEWER', 'ANALYST'],
+  'system-texts': ['CONTENT_MANAGER', 'TRANSLATOR', 'SUPER_ADMIN'],
   'profile-options': ['SUPER_ADMIN', 'CONTENT_MANAGER'],
   'audit-logs': ['SUPER_ADMIN', 'ANALYST'],
 };
@@ -52,6 +54,8 @@ export const router = createBrowserRouter([
                     <Staff />
                   ) : path === 'languages' ? (
                     <Languages />
+                  ) : path === 'system-texts' ? (
+                    <SystemTexts />
                   ) : path === 'profile-options' ? (
                     <ProfileOptions />
                   ) : path === 'audit-logs' ? (

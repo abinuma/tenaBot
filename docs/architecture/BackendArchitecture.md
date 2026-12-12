@@ -385,9 +385,10 @@ Bot Startup:
 2. Validate required environment variables (bot token, API URL)
 3. Initialize API client
 4. Health check: call API /health endpoint
-5. Initialize Telegraf bot instance
-6. Register middleware (user context loader, error handler)
-7. Register command and action handlers
-8. Start long polling
-9. Log "TenaLink bot started successfully"
+5. Initialize i18n subsystem (fetch published system texts from API into in-memory store)
+6. Initialize Telegraf bot instance
+7. Register middleware (user context loader, error handler)
+8. Register command and action handlers (with dynamic button patterns)
+9. Start long polling
+10. Log "TenaLink bot started successfully"
 ```

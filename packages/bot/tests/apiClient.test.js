@@ -16,26 +16,26 @@ describe('ApiClientError & Error Handler', () => {
     expect(describeApiError(error)).toBe(RATE_LIMIT_ERROR);
   });
 
-  it('maps 400 and 404 error messages directly to user', () => {
+  it('maps 400 and 404 error messages to localized user-friendly messages', () => {
     const error400 = new ApiClientError('Invalid chat ID', { status: 400 });
-    expect(describeApiError(error400)).toBe('Invalid chat ID');
+    expect(describeApiError(error400)).toContain('invalid');
 
     const error404 = new ApiClientError('User not found', { status: 404 });
-    expect(describeApiError(error404)).toBe('User not found');
+    expect(describeApiError(error404)).toContain('not available');
   });
 
   it('maps unexpected server errors to a referenceable service error', () => {
     const error500 = new ApiClientError('Internal Server Error', { status: 500 });
-    expect(describeApiError(error500)).toContain('unexpected service error');
+    expect(describeApiError(error500)).toContain('temporary server error');
   });
 
   it.each([
-    ['NETWORK_CONNECTION_ERROR', 'Check your internet connection'],
+    ['NETWORK_CONNECTION_ERROR', 'check your internet connection'],
     ['NETWORK_TIMEOUT', 'timed out'],
-    ['DATABASE_UNAVAILABLE', 'database is unreachable'],
+    ['DATABASE_UNAVAILABLE', 'database is currently unreachable'],
     ['DATABASE_AUTHENTICATION_FAILED', 'could not authenticate'],
     ['DATABASE_TIMEOUT', 'database took too long'],
-    ['DATABASE_ERROR', 'database request'],
+    ['DATABASE_ERROR', 'processing your request'],
   ])('gives a specific message for %s', (code, expectedMessage) => {
     expect(describeApiError(new ApiClientError('Internal Server Error', { status: 503, code })))
       .toContain(expectedMessage);

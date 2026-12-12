@@ -48,6 +48,7 @@ export class LanguageRepository {
       db.appDownloadTranslation.count({ where: { langCode: code } }),
       db.questionSubmissionTranslation.count({ where: { langCode: code } }),
       db.staffLanguageAssignment.count({ where: { langCode: code } }),
+      db.systemTextTranslation.count({ where: { langCode: code } }),
     ]);
     return counts.reduce((sum, count) => sum + count, 0);
   }
