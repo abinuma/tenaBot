@@ -3,6 +3,11 @@ import db from '../../config/database.js';
 const USER_SELECTION = Object.freeze({
   id: true,
   telegramChatId: true,
+  telegramUserId: true,
+  telegramUsername: true,
+  firstName: true,
+  lastName: true,
+  phoneNumber: true,
   langCode: true,
   createdAt: true,
   updatedAt: true,
@@ -23,11 +28,25 @@ export class UserRepository {
     return db.user.findUnique({ where: { telegramChatId }, select: USER_SELECTION });
   }
 
-  async upsertByTelegramChatId({ telegramChatId, langCode }) {
+  async upsertByTelegramChatId({
+    telegramChatId,
+    langCode,
+    telegramUserId,
+    telegramUsername,
+    firstName,
+    lastName,
+  }) {
+    // Only touch Telegram profile columns that were actually supplied. This keeps
+    // language-only registration calls from clearing previously collected data.
+    const telegramProfile = Object.fromEntries(
+      Object.entries({ telegramUserId, telegramUsername, firstName, lastName })
+        .filter(([, value]) => value !== undefined)
+    );
+
     return db.user.upsert({
       where: { telegramChatId },
-      update: { langCode },
-      create: { telegramChatId, langCode },
+      update: { langCode, ...telegramProfile },
+      create: { telegramChatId, langCode, ...telegramProfile },
       select: USER_SELECTION,
     });
   }

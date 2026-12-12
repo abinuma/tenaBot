@@ -107,11 +107,16 @@ model ProfileOptionTranslation {
 }
 
 model User {
-  id             String   @id @default(uuid())
-  telegramChatId String   @unique
-  langCode       String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id               String   @id @default(uuid())
+  telegramChatId   String   @unique
+  telegramUserId   String?
+  telegramUsername String?
+  firstName        String?
+  lastName         String?
+  phoneNumber      String?
+  langCode         String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   language  Language     @relation(fields: [langCode], references: [code])
   profile   UserProfile?

@@ -69,8 +69,10 @@ const manageQuestions = [authenticate, authorize('SUPPORT_AGENT', 'SUPER_ADMIN')
  *     tags: [Questions]
  *     summary: List questions
  *     description: >
- *       Paginated support queue, oldest question first, optionally filtered by
- *       status. Requires SUPPORT_AGENT or SUPER_ADMIN.
+ *       Paginated support queue, oldest question first. Omitting `status` returns
+ *       both pending and answered questions so historical records stay available;
+ *       pass `PENDING` or `ANSWERED` for a dedicated view. Requires SUPPORT_AGENT
+ *       or SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     parameters:

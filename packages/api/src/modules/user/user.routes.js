@@ -19,7 +19,9 @@ const userRouter = Router();
  *     summary: Register or update a Telegram user
  *     description: >
  *       Upserts the user for the given chat ID, creating the profile as `null` on
- *       first contact and updating `langCode` on later calls. `langCode` must
+ *       first contact and updating `langCode` on later calls. Optional Telegram
+ *       profile fields (`telegramUserId`, `telegramUsername`, `firstName`,
+ *       `lastName`) are persisted when supplied by the bot. `langCode` must
  *       reference an active language. Rate limited to 30 requests per minute per IP.
  *     security:
  *       - BotApiKey: []

@@ -8,11 +8,51 @@ import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js
 import { useToast } from '../context/ToastContext.jsx';
 import { formatErrorMessage } from '../utils/formatError.js';
 
+const STATUS_TABS = Object.freeze([
+  { value: 'PENDING', label: 'Pending' },
+  { value: 'ANSWERED', label: 'Answered' },
+  { value: 'ESCALATED', label: 'Escalated' },
+  { value: '', label: 'All' },
+]);
+
 function receivedAt(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? '—'
     : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
+
+function latestResponse(question) {
+  const responses = question?.responses ?? [];
+  return responses.length > 0 ? responses[responses.length - 1] : null;
+}
+
+function fullName(user) {
+  const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim();
+  return name || 'Not provided';
+}
+
+function telegramHandle(user) {
+  return user?.telegramUsername ? `@${user.telegramUsername}` : 'Not provided';
+}
+
+function phoneNumber(user) {
+  return user?.phoneNumber || 'Not provided';
+}
+
+function telegramUserId(question) {
+  return question?.user?.telegramUserId ?? question?.user?.telegramChatId ?? 'Not provided';
+}
+
+function UserDetails({ question }) {
+  return (
+    <div className="space-y-0.5 text-xs">
+      <span className="block font-medium text-slate-700">{fullName(question.user)}</span>
+      <span className="block text-[10px] text-slate-500">{telegramHandle(question.user)}</span>
+      <span className="block text-[10px] text-slate-500">ID: {telegramUserId(question)}</span>
+      <span className="block text-[10px] text-slate-500">Phone: {phoneNumber(question.user)}</span>
+    </div>
+  );
 }
 
 function questionAge(value) {
@@ -84,27 +124,91 @@ export default function Questions() {
     }
   }
 
-  const columns = useMemo(
-    () => [
-      {
-        key: 'question',
-        label: 'User question',
-        render: question => (
-          <>
-            <span className="block max-w-xl overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium text-slate-700">
-              {question.body}
-            </span>
-            <span className="mt-1 block text-[10px] text-slate-400">
-              {(languages.find(l => l.code === question.langCode)?.name ?? 'Unknown language')} · {questionAge(question.createdAt)}
-            </span>
-          </>
-        ),
-      },
-      {
-        key: 'topic',
-        label: 'Topic context',
-        render: question => <span className="text-xs text-slate-600">{topicContext(question)}</span>,
-      },
+  const columns = useMemo(() => {
+    const questionColumn = {
+      key: 'question',
+      label: 'User question',
+      render: question => (
+        <>
+          <span className="block max-w-xl overflow-hidden text-ellipsis whitespace-nowrap text-xs font-medium text-slate-700">
+            {question.body}
+          </span>
+          <span className="mt-1 block text-[10px] text-slate-400">
+            {(languages.find(l => l.code === question.langCode)?.name ?? 'Unknown language')} · {questionAge(question.createdAt)}
+          </span>
+        </>
+      ),
+    };
+    const userColumn = {
+      key: 'user',
+      label: 'User',
+      render: question => <UserDetails question={question} />,
+    };
+    const topicColumn = {
+      key: 'topic',
+      label: 'Topic context',
+      render: question => <span className="text-xs text-slate-600">{topicContext(question)}</span>,
+    };
+    const actionColumn = {
+      key: 'actions',
+      label: 'Actions',
+      align: 'right',
+      render: question => (
+        <button
+          className="text-[10px] font-bold text-brand-700 hover:underline"
+          type="button"
+          onClick={() => openQuestion(question)}
+        >
+          {question.status === 'ANSWERED' ? 'View answer' : 'Review & respond'}
+        </button>
+      ),
+    };
+
+    if (status === 'ANSWERED') {
+      return [
+        questionColumn,
+        userColumn,
+        topicColumn,
+        {
+          key: 'createdAt',
+          label: 'Submitted',
+          render: question => (
+            <span title={receivedAt(question.createdAt)}>{receivedAt(question.createdAt)}</span>
+          ),
+        },
+        {
+          key: 'response',
+          label: 'Admin response',
+          render: question => {
+            const response = latestResponse(question);
+            return response ? (
+              <span
+                className="block max-w-xl overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-700"
+                title={response.body}
+              >
+                {response.body}
+              </span>
+            ) : (
+              <span className="text-xs text-slate-500">Not provided</span>
+            );
+          },
+        },
+        {
+          key: 'responseDate',
+          label: 'Response date',
+          render: question => {
+            const response = latestResponse(question);
+            return response ? receivedAt(response.createdAt) : 'Not provided';
+          },
+        },
+        actionColumn,
+      ];
+    }
+
+    return [
+      questionColumn,
+      userColumn,
+      topicColumn,
       {
         key: 'status',
         label: 'Status',
@@ -117,45 +221,43 @@ export default function Questions() {
           <span title={receivedAt(question.createdAt)}>{receivedAt(question.createdAt)}</span>
         ),
       },
-      {
-        key: 'actions',
-        label: 'Actions',
-        align: 'right',
-        render: question => (
-          <button
-            className="text-[10px] font-bold text-brand-700 hover:underline"
-            type="button"
-            onClick={() => openQuestion(question)}
-          >
-            {question.status === 'ANSWERED' ? 'View answer' : 'Review & respond'}
-          </button>
-        ),
-      },
-    ],
-    []
-  );
+      actionColumn,
+    ];
+  }, [languages, status]);
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="m-0 font-serif text-3xl font-medium text-ink">Questions</h1>
+      <header className="space-y-3">
+        <h1 className="m-0 font-serif text-3xl font-medium text-ink">Questions</h1>
+        <div
+          className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1"
+          role="tablist"
+          aria-label="Question status"
+        >
+          {STATUS_TABS.map(tab => {
+            const isActive = status === tab.value;
+            return (
+              <button
+                key={tab.value || 'all'}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`rounded-lg px-3 py-2 text-xs font-bold transition-colors ${
+                  isActive
+                    ? 'bg-brand-50 text-brand-700'
+                    : 'text-slate-500 hover:bg-slate-50 hover:text-brand-700'
+                }`}
+                onClick={() => {
+                  setSelected(null);
+                  setStatus(tab.value);
+                  queue.setPage(1);
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
-        <label className="grid gap-1.5 text-[10px] font-bold text-slate-600">
-          <select
-            className="min-h-10 min-w-40 rounded-lg border border-slate-200 bg-white px-3 text-xs"
-            value={status}
-            onChange={event => {
-              setStatus(event.target.value);
-              queue.setPage(1);
-            }}
-          >
-            <option value="PENDING">Pending</option>
-            <option value="ESCALATED">Escalated</option>
-            <option value="ANSWERED">Answered</option>
-            <option value="">All statuses</option>
-          </select>
-        </label>
       </header>
 
       {(error || (queue.error && items.length > 0)) && (
@@ -184,11 +286,19 @@ export default function Questions() {
           loading={queue.loading}
           error={queue.error}
           onRetry={() => queue.reload().catch(() => {})}
-          emptyTitle={status === 'PENDING' ? 'You’re all caught up' : 'No questions found'}
+          emptyTitle={
+            status === 'PENDING'
+              ? 'You’re all caught up'
+              : status === 'ANSWERED'
+                ? 'No answered questions yet'
+                : 'No questions found'
+          }
           emptyDescription={
             status === 'PENDING'
               ? 'New pending questions will appear here.'
-              : 'There are no questions with this status.'
+              : status === 'ANSWERED'
+                ? 'Answered questions and their responses will remain available here.'
+                : 'There are no questions with this status.'
           }
         />
         <Pagination
@@ -224,7 +334,7 @@ export default function Questions() {
                   id="question-dialog-title"
                   className="m-0 font-serif text-xl font-medium text-slate-700"
                 >
-                  User question
+                  {selected.status === 'ANSWERED' ? 'Answered question' : 'User question'}
                 </h2>
               </div>
               <button
@@ -236,13 +346,37 @@ export default function Questions() {
                 ✕
               </button>
             </div>
+            <div className="mt-5 grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-2">
+              <div>
+                <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Full name</p>
+                <p className="m-0 mt-0.5 text-slate-700">{fullName(selected.user)}</p>
+              </div>
+              <div>
+                <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Telegram username</p>
+                <p className="m-0 mt-0.5 text-slate-700">{telegramHandle(selected.user)}</p>
+              </div>
+              <div>
+                <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Phone number</p>
+                <p className="m-0 mt-0.5 text-slate-700">{phoneNumber(selected.user)}</p>
+              </div>
+              <div>
+                <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Telegram user ID</p>
+                <p className="m-0 mt-0.5 text-slate-700">{telegramUserId(selected)}</p>
+              </div>
+              <div>
+                <p className="m-0 text-[9px] font-bold uppercase tracking-wider text-slate-400">Submitted</p>
+                <p className="m-0 mt-0.5 text-slate-700">{receivedAt(selected.createdAt)}</p>
+              </div>
+            </div>
             <blockquote className="my-5 whitespace-pre-wrap rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
               {selected.body}
             </blockquote>
             {selected.category && <p className="-mt-2 mb-5 text-xs text-slate-500">Topic: {topicContext(selected)}</p>}
             {selected.responses?.length > 0 && (
               <div className="mb-5 space-y-3">
-                <h3 className="m-0 text-xs font-bold text-slate-600">Previous responses</h3>
+                <h3 className="m-0 text-xs font-bold text-slate-600">
+                  {selected.status === 'ANSWERED' ? 'Admin response' : 'Previous responses'}
+                </h3>
                 {selected.responses.map(item => (
                   <article className="rounded-lg border border-slate-200 p-3" key={item.id}>
                     <p className="m-0 whitespace-pre-wrap text-xs leading-relaxed text-slate-700">

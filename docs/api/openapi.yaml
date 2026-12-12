@@ -829,6 +829,33 @@ components:
           type: string
           pattern: ^[1-9]\d{0,19}$
           example: "123456789"
+        telegramUserId:
+          type: string
+          nullable: true
+          pattern: ^[1-9]\d{0,19}$
+          description: Telegram user ID captured automatically from the bot update.
+          example: "123456789"
+        telegramUsername:
+          type: string
+          nullable: true
+          maxLength: 32
+          description: Telegram username without the leading @, when available.
+          example: tena_user
+        firstName:
+          type: string
+          nullable: true
+          maxLength: 64
+          example: Abebe
+        lastName:
+          type: string
+          nullable: true
+          maxLength: 64
+          example: Bekele
+        phoneNumber:
+          type: string
+          nullable: true
+          description: Only present when supplied by a legitimate existing data source; Telegram does not expose phone numbers automatically.
+          example: "+251911234567"
         langCode:
           type: string
           example: en
@@ -877,6 +904,28 @@ components:
           maxLength: 3
           description: Preferred language; must reference an active language.
           example: en
+        telegramUserId:
+          type: string
+          nullable: true
+          pattern: ^[1-9]\d{0,19}$
+          description: Telegram user ID from ctx.from.id, when supplied by the bot.
+          example: "123456789"
+        telegramUsername:
+          type: string
+          nullable: true
+          pattern: ^[A-Za-z0-9_]{5,32}$
+          description: Telegram username without the leading @, when available.
+          example: tena_user
+        firstName:
+          type: string
+          nullable: true
+          maxLength: 64
+          example: Abebe
+        lastName:
+          type: string
+          nullable: true
+          maxLength: 64
+          example: Bekele
     UserProfileUpdateRequest:
       type: object
       additionalProperties: false
@@ -1711,6 +1760,31 @@ components:
           type: string
           pattern: ^[1-9]\d{0,19}$
           example: "123456789"
+        telegramUserId:
+          type: string
+          nullable: true
+          pattern: ^[1-9]\d{0,19}$
+          example: "123456789"
+        telegramUsername:
+          type: string
+          nullable: true
+          maxLength: 32
+          example: tena_user
+        firstName:
+          type: string
+          nullable: true
+          maxLength: 64
+          example: Abebe
+        lastName:
+          type: string
+          nullable: true
+          maxLength: 64
+          example: Bekele
+        phoneNumber:
+          type: string
+          nullable: true
+          description: Null unless supplied by a legitimate existing data source.
+          example: "+251911234567"
         langCode:
           type: string
           example: en

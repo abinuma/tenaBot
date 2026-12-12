@@ -11,6 +11,11 @@ const QUESTION_SELECTION = Object.freeze({
   user: {
     select: {
       telegramChatId: true,
+      telegramUserId: true,
+      telegramUsername: true,
+      firstName: true,
+      lastName: true,
+      phoneNumber: true,
       langCode: true,
     },
   },

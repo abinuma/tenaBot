@@ -159,10 +159,10 @@ const apiClient = Object.freeze({
     };
   },
   getUser: telegramChatId => request(`/api/v1/users/${encodeURIComponent(telegramChatId)}/profile`),
-  registerUser: (telegramChatId, langCode) =>
+  registerUser: (telegramChatId, langCode, telegramProfile = {}) =>
     request('/api/v1/users/register', {
       method: 'POST',
-      body: { telegramChatId: String(telegramChatId), langCode },
+      body: { telegramChatId: String(telegramChatId), langCode, ...telegramProfile },
     }),
   createQuestion: ({ telegramChatId, langCode, body, categoryId }) =>
     request('/api/v1/questions', {

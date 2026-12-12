@@ -35,17 +35,51 @@ function isApiBackedOff() {
   return Date.now() < retryAfter;
 }
 
+// Telegram exposes these profile fields on every update. The Telegram user ID is
+// kept separately from the chat ID so the admin dashboard can display it directly;
+// phone numbers are not exposed by Telegram and are never requested from users.
+const TELEGRAM_PROFILE_KEYS = ['telegramUserId', 'telegramUsername', 'firstName', 'lastName'];
+
+function telegramProfile(ctx) {
+  const profile = {
+    telegramUsername: ctx.from?.username ?? null,
+    firstName: ctx.from?.first_name ?? null,
+    lastName: ctx.from?.last_name ?? null,
+  };
+  if (ctx.from?.id != null) profile.telegramUserId = String(ctx.from.id);
+  return profile;
+}
+
+function telegramProfileChanged(user, profile) {
+  return TELEGRAM_PROFILE_KEYS.some(
+    key => (user?.[key] ?? null) !== (profile[key] ?? null)
+  );
+}
+
 export async function userContext(ctx, next) {
   // The user API accepts positive Telegram user IDs; group chat IDs are negative.
   if (ctx.chat?.type !== 'private' || !ctx.chat.id) return next();
 
   const telegramChatId = String(ctx.chat.id);
   ctx.state.telegramChatId = telegramChatId;
+  const profile = ctx.from ? telegramProfile(ctx) : null;
 
   const cached = usersByChatId.get(telegramChatId);
   if (cached) {
-    remember(telegramChatId, cached);
     ctx.state.user = cached;
+    if (profile && telegramProfileChanged(cached, profile)) {
+      try {
+        const updated = await apiClient.registerUser(telegramChatId, cached.langCode, profile);
+        noteSuccess();
+        remember(telegramChatId, updated);
+        ctx.state.user = updated;
+      } catch (error) {
+        // A failed profile refresh must never block the user's current interaction.
+        log.warn({ err: error }, 'Could not refresh Telegram profile information');
+      }
+    } else {
+      remember(telegramChatId, cached);
+    }
     return next();
   }
 
@@ -62,7 +96,16 @@ export async function userContext(ctx, next) {
       const languages = await getLanguages({ force: true });
       const defaultLanguage = languages.find(language => language.code === DEFAULT_LANGUAGE) ?? languages[0];
       if (!defaultLanguage) throw new Error('No active language is available for new users.');
-      user = await apiClient.registerUser(telegramChatId, defaultLanguage.code);
+      user = await apiClient.registerUser(telegramChatId, defaultLanguage.code, profile ?? {});
+    }
+
+    if (profile && telegramProfileChanged(user, profile)) {
+      try {
+        user = await apiClient.registerUser(telegramChatId, user.langCode, profile);
+      } catch (error) {
+        // Keep the stored user context; the refresh is retried on the next update.
+        log.warn({ err: error }, 'Could not store Telegram profile information');
+      }
     }
     noteSuccess();
     remember(telegramChatId, user);
