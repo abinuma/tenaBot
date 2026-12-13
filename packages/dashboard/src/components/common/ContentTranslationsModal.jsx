@@ -57,9 +57,6 @@ export default function ContentTranslationsModal({
                 ?? sourceTranslation?.langCode
                 ?? 'Unknown language'}
             </p>
-            <h2 id="content-translations-title" className="m-0 font-serif text-2xl font-medium text-slate-800">
-              {sourceTranslation?.title ?? 'Article translations'}
-            </h2>
             <p className="mb-0 mt-2 text-xs text-slate-500">
               {content.category?.slug ?? (content.contentType === 'INTRODUCTION' ? 'Root level' : 'Category unavailable')}
             </p>
@@ -83,8 +80,7 @@ export default function ContentTranslationsModal({
                     {renderTranslationStatus?.(translation) ?? <StatusBadge status={translation.status} />}
                     <span className="text-[10px] text-slate-500">Updated {formatUpdatedAt(translation.updatedAt)}</span>
                   </div>
-                </div>
-                <h4 className="mb-2 mt-0 text-sm font-semibold text-slate-800">{translation.title}</h4>
+                </div>                
                 <p className="m-0 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">{translation.body}</p>
                 {renderTranslationVisibility?.(translation)}
                 {translation.mediaUrl && (

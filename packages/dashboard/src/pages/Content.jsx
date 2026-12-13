@@ -453,15 +453,6 @@ export default function Content() {
         <div>
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">Content library</h1>
         </div>
-        {canEdit && (
-          <button
-            className="inline-flex min-h-10 items-center rounded-lg bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
-            type="button"
-            onClick={beginCreate}
-          >
-            Create content
-          </button>
-        )}
       </header>
       {isScopedTranslator && (
         <section className="grid gap-3 rounded-xl border border-indigo-100 bg-white p-4 sm:grid-cols-2">
