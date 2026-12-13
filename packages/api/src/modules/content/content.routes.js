@@ -114,7 +114,7 @@ contentRouter.get(
  *         required: false
  *         schema:
  *           type: string
- *           enum: [DRAFT, PUBLISHED, UNPUBLISHED]
+ *           enum: [DRAFT, PUBLISHED]
  *       - name: translationStatus
  *         in: query
  *         required: false
@@ -263,8 +263,7 @@ contentRouter.put(
  *       | From | To | Role |
  *       | --- | --- | --- |
  *       | DRAFT | PUBLISHED | SUPER_ADMIN |
- *       | UNPUBLISHED | PUBLISHED | SUPER_ADMIN |
- *       | PUBLISHED | UNPUBLISHED | SUPER_ADMIN |
+ *       | PUBLISHED | DRAFT | SUPER_ADMIN |
  *
  *       Publishing records `publishedAt` and publishes the original-language
  *       version. Other language versions are published independently. Editing

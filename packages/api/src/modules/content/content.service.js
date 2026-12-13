@@ -5,8 +5,7 @@ import contentRepository from './content.repository.js';
 
 const TRANSITIONS = Object.freeze({
   DRAFT: { PUBLISHED: { roles: ['SUPER_ADMIN'], published: true } },
-  PUBLISHED: { UNPUBLISHED: { roles: ['SUPER_ADMIN'] } },
-  UNPUBLISHED: { PUBLISHED: { roles: ['SUPER_ADMIN'], published: true } },
+  PUBLISHED: { DRAFT: { roles: ['SUPER_ADMIN'] } },
 });
 
 function toPublishedContent(content) {

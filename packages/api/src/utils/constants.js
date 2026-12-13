@@ -1,7 +1,6 @@
 export const CONTENT_STATUSES = Object.freeze([
   'DRAFT',
   'PUBLISHED',
-  'UNPUBLISHED',
 ]);
 
 export const TRANSLATION_STATUSES = Object.freeze([

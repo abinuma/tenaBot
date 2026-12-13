@@ -109,7 +109,7 @@ export class TranslationRepository {
           await transaction.content.update({
             where: { id: updated.contentId },
             data: {
-              status: 'UNPUBLISHED',
+              status: 'DRAFT',
             },
           });
         }

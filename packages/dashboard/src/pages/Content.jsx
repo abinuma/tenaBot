@@ -280,8 +280,8 @@ export default function Content() {
   async function changeStatus(item, status) {
     const allowed =
       roles.includes('SUPER_ADMIN') &&
-      ((status === 'PUBLISHED' && ['DRAFT', 'UNPUBLISHED'].includes(item.status)) ||
-        (status === 'UNPUBLISHED' && item.status === 'PUBLISHED'));
+      ((status === 'PUBLISHED' && item.status === 'DRAFT') ||
+        (status === 'DRAFT' && item.status === 'PUBLISHED'));
     if (!allowed) return;
     setBusy(true);
     setError('');
@@ -295,7 +295,7 @@ export default function Content() {
       );
       setError('');
       await list.reload();
-      showSuccess(status === 'PUBLISHED' ? 'Content published' : 'Content unpublished');
+      showSuccess(status === 'PUBLISHED' ? 'Content published' : 'Content moved to draft');
     } catch (statusError) {
       setError(statusError.message);
     } finally {
@@ -549,7 +549,7 @@ export default function Content() {
             aria-label="Filter by original article status"
           >
             <option value="">All original articles</option>
-            {['DRAFT', 'PUBLISHED', 'UNPUBLISHED'].map(status => (
+            {['DRAFT', 'PUBLISHED'].map(status => (
               <option key={status} value={status}>
                 {status.replaceAll('_', ' ')}
               </option>

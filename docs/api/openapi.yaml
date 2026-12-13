@@ -437,12 +437,7 @@ components:
       type: string
       enum:
         - DRAFT
-        - UNDER_REVIEW
-        - APPROVED
-        - REJECTED
         - PUBLISHED
-        - UNPUBLISHED
-        - ARCHIVED
       example: DRAFT
     TranslationStatus:
       type: string

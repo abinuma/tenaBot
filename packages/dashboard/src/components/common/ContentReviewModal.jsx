@@ -76,7 +76,7 @@ export default function ContentReviewModal({ content, languages = [], busy = fal
             className={`rounded-lg px-4 py-2 text-xs font-bold text-white disabled:opacity-50 ${isPublished ? 'bg-amber-600 hover:bg-amber-700' : 'bg-brand-600 hover:bg-brand-700'}`}
             type="button"
             disabled={busy || !translations.length}
-            onClick={() => onStatusChange(content, isPublished ? 'UNPUBLISHED' : 'PUBLISHED')}
+            onClick={() => onStatusChange(content, isPublished ? 'DRAFT' : 'PUBLISHED')}
           >
             {busy ? 'Saving…' : isPublished ? 'Unpublish' : 'Publish'}
           </button>

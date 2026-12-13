@@ -159,6 +159,7 @@ export class ContentRepository {
         sourceLangCode: data.translations[0]?.langCode ?? null,
         contentType: data.contentType,
         authorId: data.authorId,
+        status: 'DRAFT',
         translations: { create: data.translations.map(translation => ({ ...translation, status: 'UNPUBLISHED' })) },
       },
       select: CONTENT_SELECTION,
