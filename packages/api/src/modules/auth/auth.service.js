@@ -1,10 +1,13 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { OAuth2Client } from 'google-auth-library';
 import config from '../../config/index.js';
-import { AuthenticationError, NotFoundError, ValidationError } from '../../utils/apiError.js';
+import { AuthenticationError, InternalError } from '../../utils/apiError.js';
 import auditService from '../audit/audit.service.js';
 import authRepository from './auth.repository.js';
+import { ACCOUNT_SETUP_TOKEN_PREFIX, PASSWORD_SETUP_REQUIRED } from './auth.constants.js';
+import { sendAccountSetupEmail } from './auth.mailer.js';
 
 const BCRYPT_COST = 12;
 const ACCESS_TOKEN_TYPE = 'access';
@@ -88,7 +91,7 @@ function tokenExpiryDate(token) {
 export class AuthService {
   async login({ email, password }) {
     const staff = await authRepository.findStaffByEmail(email);
-    if (!staff || !(await bcrypt.compare(password, staff.passwordHash))) {
+    if (!staff || staff.passwordHash === PASSWORD_SETUP_REQUIRED || !(await bcrypt.compare(password, staff.passwordHash))) {
       throw new AuthenticationError('Invalid email or password');
     }
     if (!staff.isActive) {
@@ -155,120 +158,81 @@ export class AuthService {
     };
   }
 
-  async generateMagicLink(staffId, actorId) {
-    const staff = await authRepository.findStaffById(staffId);
-    if (!staff) {
-      throw new NotFoundError('Staff account not found.');
-    }
-    if (!staff.isActive) {
-      throw new ValidationError('Cannot generate a login link for a deactivated account.');
-    }
-    if (!staff.roles.some(({ role }) => role === 'TRANSLATOR')) {
-      throw new ValidationError('Login links can only be generated for translator accounts.');
-    }
-
-    // Invalidate previous unused links so each translator has one active link
-    await authRepository.invalidateUnusedMagicLinks(staff.id);
-
-    const rawToken = randomBytes(32).toString('hex');
-    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
-    const expiresAt = new Date(Date.now() + TWENTY_FOUR_HOURS_MS);
-
-    await authRepository.createMagicLink({
-      staffId: staff.id,
-      tokenHash,
-      expiresAt,
-    });
-
-    if (actorId) {
-      await auditService.log(actorId, 'MAGIC_LINK_GENERATED', 'Staff', staff.id, {
-        expiresAt,
-      });
-    }
-
-    const dashboardBaseUrl = (config.dashboardUrl || config.corsOrigin || 'http://localhost:5173').replace(/\/+$/, '');
-    const magicLinkUrl = `${dashboardBaseUrl}/magic-login?token=${rawToken}`;
-
-    return {
-      token: rawToken,
-      url: magicLinkUrl,
-      expiresAt,
-    };
-  }
-
-  async verifyAndRedeemMagicLink(rawToken) {
-    if (!rawToken || typeof rawToken !== 'string') {
-      throw new AuthenticationError('A valid login token is required.');
-    }
-
-    const tokenHash = createHash('sha256').update(rawToken.trim()).digest('hex');
-    const record = await authRepository.findMagicLinkByHash(tokenHash);
-
-    if (!record) {
-      throw new AuthenticationError('This login link is invalid.');
-    }
-    if (record.usedAt !== null) {
-      throw new AuthenticationError('This login link has already been used.');
-    }
-    if (record.expiresAt < new Date()) {
-      throw new AuthenticationError('This login link has expired. Please request a new link.');
-    }
-    if (!record.staff || !record.staff.isActive) {
-      throw new AuthenticationError('This translator account has been deactivated. Contact a Super Admin for access.');
-    }
-    if (!record.staff.roles.some(({ role }) => role === 'TRANSLATOR')) {
-      throw new AuthenticationError('Login links are only valid for translator accounts.');
-    }
-
-    // Invalidate immediately upon successful verification so it cannot be reused
-    await authRepository.markMagicLinkUsed(record.id);
-
-    // Create a 20-day persistent session
-    const sessionId = randomUUID();
-    const sessionExpiresAt = new Date(Date.now() + TWENTY_DAYS_MS);
-    const refreshToken = signRefreshToken(record.staff.id, sessionId, '20d');
-    const refreshTokenHash = await bcrypt.hash(refreshToken, BCRYPT_COST);
-
-    await authRepository.createSession({
-      id: sessionId,
-      staffId: record.staff.id,
-      refreshTokenHash,
-      expiresAt: sessionExpiresAt,
-    });
-
-    const accessToken = signAccessToken(record.staff, sessionId, '20d');
-
-    await auditService.log(record.staff.id, 'MAGIC_LINK_REDEEMED', 'Staff', record.staff.id);
-
-    return {
-      accessToken,
-      refreshToken,
-      tokenType: 'Bearer',
-      expiresIn: '20d',
-      staff: {
-        id: record.staff.id,
-        email: record.staff.email,
-        name: record.staff.name,
-        roles: record.staff.roles.map(({ role }) => role),
-        translatorLanguages: record.staff.translatorLanguages.map(({ langCode }) => langCode),
-      },
-    };
-  }
-
-  async requestMagicLink(email) {
-    if (!email || typeof email !== 'string') {
-      return { message: 'If an active translator account matches this email, a login link request has been registered.' };
-    }
-
+  async beginLogin(email) {
     const staff = await authRepository.findStaffByEmail(email.trim().toLowerCase());
-    if (staff && staff.isActive && staff.roles.some(({ role }) => role === 'TRANSLATOR')) {
-      await this.generateMagicLink(staff.id, null);
-      await auditService.log(staff.id, 'MAGIC_LINK_REQUESTED', 'Staff', staff.id);
+    if (staff?.isActive && staff.passwordHash === PASSWORD_SETUP_REQUIRED) {
+      await authRepository.invalidateUnusedSetupLinks(staff.id);
+      const rawToken = `${ACCOUNT_SETUP_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;
+      const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+      await authRepository.createSetupLink({
+        staffId: staff.id,
+        tokenHash,
+        expiresAt: new Date(Date.now() + TWENTY_FOUR_HOURS_MS),
+      });
+      const setupUrl = `${config.dashboardUrl}/account-setup?token=${encodeURIComponent(rawToken)}`;
+      try {
+        await sendAccountSetupEmail(staff.email, setupUrl);
+      } catch (error) {
+        await authRepository.invalidateUnusedSetupLinks(staff.id);
+        throw error;
+      }
+      await auditService.log(staff.id, 'STAFF_ACCOUNT_SETUP_EMAIL_SENT', 'Staff', staff.id);
     }
+    return { message: 'If this staff account needs setup, instructions have been sent to its registered email.' };
+  }
 
-    return {
-      message: 'If an active translator account matches this email, a login link request has been registered. Your Super Admin can generate and share your link.',
-    };
+  async completeAccountSetup({ token, password }) {
+    if (!token.startsWith(ACCOUNT_SETUP_TOKEN_PREFIX)) {
+      throw new AuthenticationError('This account setup link is invalid or has expired.');
+    }
+    const tokenHash = createHash('sha256').update(token).digest('hex');
+    const record = await authRepository.findSetupLinkByHash(tokenHash);
+    if (!record || record.usedAt || record.expiresAt <= new Date() || !record.staff?.isActive ||
+        record.staff.passwordHash !== PASSWORD_SETUP_REQUIRED) {
+      throw new AuthenticationError('This account setup link is invalid or has expired.');
+    }
+    const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+    const completed = await authRepository.completeAccountSetup({ linkId: record.id, staffId: record.staffId, passwordHash });
+    if (!completed) throw new AuthenticationError('This account setup link is invalid or has expired.');
+    await auditService.log(record.staffId, 'STAFF_ACCOUNT_ACTIVATED', 'Staff', record.staffId);
+    return this.issueTokenPair(record.staff);
+  }
+
+  googleClient() {
+    const { clientId, clientSecret, redirectUri } = config.google;
+    if (!clientId || !clientSecret || !redirectUri) {
+      throw new InternalError('Google sign-in is not configured.');
+    }
+    return new OAuth2Client(clientId, clientSecret, redirectUri);
+  }
+
+  async createGoogleAuthorization() {
+    const state = randomBytes(32).toString('base64url');
+    const url = this.googleClient().generateAuthUrl({
+      access_type: 'online',
+      prompt: 'select_account',
+      scope: ['openid', 'email', 'profile'],
+      state,
+    });
+    return { state, url };
+  }
+
+  async completeGoogleLogin({ code, state, expectedState }) {
+    if (!state || !expectedState || state !== expectedState) {
+      throw new AuthenticationError('Google sign-in could not be verified. Please try again.');
+    }
+    const client = this.googleClient();
+    const { tokens } = await client.getToken(code);
+    if (!tokens.id_token) throw new AuthenticationError('Google did not return a verified account.');
+    const ticket = await client.verifyIdToken({ idToken: tokens.id_token, audience: config.google.clientId });
+    const profile = ticket.getPayload();
+    if (!profile?.email || profile.email_verified !== true) {
+      throw new AuthenticationError('A verified Google email is required.');
+    }
+    const staff = await authRepository.findStaffByEmail(profile.email.trim().toLowerCase());
+    if (!staff || !staff.isActive) throw new AuthenticationError('This Google account is not linked to an active staff account.');
+    await auditService.log(staff.id, 'STAFF_GOOGLE_LOGIN', 'Staff', staff.id);
+    return this.issueTokenPair(staff);
   }
 }
 

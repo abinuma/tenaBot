@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { repo, audit, authRepo, hash } = vi.hoisted(() => ({
   repo: { findMany: vi.fn(), count: vi.fn(), create: vi.fn(), findById: vi.fn(), update: vi.fn(), updatePassword: vi.fn(), delete: vi.fn() },
-  audit: { log: vi.fn() }, authRepo: { revokeAllStaffSessions: vi.fn(), invalidateUnusedMagicLinks: vi.fn() }, hash: vi.fn(),
+  audit: { log: vi.fn() }, authRepo: { revokeAllStaffSessions: vi.fn(), invalidateUnusedSetupLinks: vi.fn() }, hash: vi.fn(),
 }));
 vi.mock('bcrypt', () => ({ default: { hash } }));
 vi.mock('../../src/modules/staff/staff.repository.js', () => ({ default: repo }));
@@ -22,18 +22,18 @@ describe('StaffService', () => {
       staff: [{ id: 'staff-1', roles: ['ANALYST'], translatorLanguages: [] }], pagination: { page: 2, limit: 10, total: 1 },
     });
   });
-  it('hashes new staff passwords and audits created roles', async () => {
+  it('creates a staff member pending initial password setup and audits assigned roles', async () => {
     repo.create.mockResolvedValue({ id: 'staff-2', email: 'new@example.test', roles: [{ role: 'ANALYST' }] });
-    await expect(service.create({ email: 'new@example.test', password: 'password', name: 'New', roles: ['ANALYST'] }, 'admin-1')).resolves.toEqual({
+    await expect(service.create({ email: 'new@example.test', name: 'New', roles: ['ANALYST'] }, 'admin-1')).resolves.toEqual({
       id: 'staff-2', email: 'new@example.test', roles: ['ANALYST'], translatorLanguages: [],
     });
-    expect(hash).toHaveBeenCalledWith('password', 12);
-    expect(repo.create.mock.calls[0][0]).toMatchObject({ email: 'new@example.test', passwordHash: 'hashed-password' });
+    expect(hash).not.toHaveBeenCalled();
+    expect(repo.create.mock.calls[0][0]).toMatchObject({ email: 'new@example.test', passwordHash: '!tenalink:password-setup-required' });
     expect(audit.log).toHaveBeenCalledWith('admin-1', 'STAFF_CREATED', 'Staff', 'staff-2', { email: 'new@example.test', roles: ['ANALYST'], translatorLanguages: [] });
   });
   it('maps duplicate email errors on create and update', async () => {
     repo.create.mockRejectedValue({ code: 'P2002' });
-    await expect(service.create({ email: 'used@example.test', password: 'password', roles: [] }, 'admin-1')).rejects.toBeInstanceOf(ConflictError);
+    await expect(service.create({ email: 'used@example.test', roles: [] }, 'admin-1')).rejects.toBeInstanceOf(ConflictError);
     repo.findById.mockResolvedValue({ id: 'staff-1', roles: [] }); repo.update.mockRejectedValue({ code: 'P2002' });
     await expect(service.update('staff-1', { email: 'used@example.test' }, 'admin-1')).rejects.toBeInstanceOf(ConflictError);
   });

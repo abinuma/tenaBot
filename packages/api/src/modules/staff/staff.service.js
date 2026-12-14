@@ -1,10 +1,9 @@
-import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { ConflictError, NotFoundError, ValidationError } from '../../utils/apiError.js';
 import { parsePagination } from '../../utils/pagination.js';
 import auditService from '../audit/audit.service.js';
 import authRepository from '../auth/auth.repository.js';
-import authService from '../auth/auth.service.js';
+import { PASSWORD_SETUP_REQUIRED } from '../auth/auth.constants.js';
 import staffRepository from './staff.repository.js';
 
 const BCRYPT_COST = 12;
@@ -39,9 +38,7 @@ export class StaffService {
     if (data.roles.includes('TRANSLATOR')) {
       await this.requireActiveTranslatorLanguages(data.translatorLanguages);
     }
-    const passwordHash = data.password
-      ? await bcrypt.hash(data.password, BCRYPT_COST)
-      : await bcrypt.hash(randomBytes(32).toString('hex'), BCRYPT_COST);
+    const passwordHash = PASSWORD_SETUP_REQUIRED;
 
     const staffData = {
       email: data.email,
@@ -67,12 +64,7 @@ export class StaffService {
         translatorLanguages: (staff.translatorLanguages || []).map(({ langCode }) => langCode),
       });
 
-      const staffDto = toStaffDto(staff);
-      if (staffDto.roles.includes('TRANSLATOR')) {
-        const magicLink = await authService.generateMagicLink(staff.id, actorId);
-        return { ...staffDto, magicLink };
-      }
-      return staffDto;
+      return toStaffDto(staff);
     } catch (postCreateErr) {
       try {
         await staffRepository.delete(staff.id);
@@ -135,7 +127,7 @@ export class StaffService {
 
     if (!isActive) {
       await authRepository.revokeAllStaffSessions(existing.id);
-      await authRepository.invalidateUnusedMagicLinks(existing.id);
+      await authRepository.invalidateUnusedSetupLinks(existing.id);
     }
 
     const staff = await staffRepository.update(id, { isActive });
@@ -148,13 +140,9 @@ export class StaffService {
   async revokeSessions(id, actorId) {
     const staff = await this.requireStaff(id);
     await authRepository.revokeAllStaffSessions(staff.id);
-    await authRepository.invalidateUnusedMagicLinks(staff.id);
+    await authRepository.invalidateUnusedSetupLinks(staff.id);
     await auditService.log(actorId, 'STAFF_SESSIONS_REVOKED', 'Staff', staff.id);
     return { id: staff.id, revoked: true };
-  }
-
-  async generateMagicLink(id, actorId) {
-    return authService.generateMagicLink(id, actorId);
   }
 
   async updatePassword(id, password, actorId) {

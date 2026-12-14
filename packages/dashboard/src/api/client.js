@@ -140,16 +140,19 @@ export async function apiRequest(path, options = {}) {
 }
 
 export const authApi = {
+  async beginLogin(email) {
+    return rawRequest('/auth/login/start', { method: 'POST', body: { email }, token: null });
+  },
   async login({ email, password }) {
     const tokens = await rawRequest('/auth/login', { method: 'POST', body: { email, password }, token: null });
     if (!tokens?.accessToken || !tokens?.refreshToken) throw new ApiError('Invalid session. Please sign in again.', { code: 'INVALID_SESSION' });
     persistTokens(tokens);
     return tokens;
   },
-  async verifyMagicLink(token) {
-    const result = await rawRequest('/auth/magic-login/verify', {
+  async completeAccountSetup({ token, password, confirmPassword }) {
+    const result = await rawRequest('/auth/account-setup/complete', {
       method: 'POST',
-      body: { token },
+      body: { token, password, confirmPassword },
       token: null,
     });
     if (result?.accessToken && result?.refreshToken) {
@@ -157,12 +160,14 @@ export const authApi = {
     }
     return result;
   },
-  async requestMagicLink(email) {
-    return rawRequest('/auth/magic-link/request', {
-      method: 'POST',
-      body: { email },
-      token: null,
-    });
+  startGoogleLogin() {
+    window.location.assign(`${API_BASE_URL}${API_PREFIX}/auth/google`);
+  },
+  async completeGoogleLogin() {
+    const tokens = await rawRequest('/auth/refresh', { method: 'POST', body: {}, token: null });
+    if (!tokens?.accessToken || !tokens?.refreshToken) throw new ApiError('Invalid session. Please sign in again.', { code: 'INVALID_SESSION' });
+    persistTokens(tokens);
+    return tokens;
   },
   async refresh() {
     return renewSession();
@@ -183,9 +188,6 @@ export const authApi = {
 };
 
 export const staffApi = {
-  async generateMagicLink(staffId) {
-    return apiRequest(`/staff/${staffId}/magic-link`, { method: 'POST' });
-  },
   async revokeSessions(staffId) {
     return apiRequest(`/staff/${staffId}/revoke-sessions`, { method: 'POST' });
   },

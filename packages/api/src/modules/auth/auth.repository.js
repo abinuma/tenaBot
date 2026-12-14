@@ -1,4 +1,5 @@
 import db from '../../config/database.js';
+import { PASSWORD_SETUP_REQUIRED } from './auth.constants.js';
 
 const STAFF_WITH_ROLES = Object.freeze({ roles: true });
 
@@ -33,11 +34,11 @@ export class AuthRepository {
     });
   }
 
-  async createMagicLink(data) {
+  async createSetupLink(data) {
     return db.magicLink.create({ data });
   }
 
-  async findMagicLinkByHash(tokenHash) {
+  async findSetupLinkByHash(tokenHash) {
     return db.magicLink.findUnique({
       where: { tokenHash },
       include: {
@@ -51,26 +52,30 @@ export class AuthRepository {
     });
   }
 
-  async markMagicLinkUsed(id) {
-    return db.magicLink.update({
-      where: { id },
-      data: { usedAt: new Date() },
+  async completeAccountSetup({ linkId, staffId, passwordHash }) {
+    return db.$transaction(async transaction => {
+      const consumed = await transaction.magicLink.updateMany({
+        where: { id: linkId, staffId, usedAt: null, expiresAt: { gt: new Date() } },
+        data: { usedAt: new Date() },
+      });
+      if (consumed.count !== 1) return false;
+
+      const updated = await transaction.staff.updateMany({
+        where: { id: staffId, isActive: true, passwordHash: PASSWORD_SETUP_REQUIRED },
+        data: { passwordHash },
+      });
+      if (updated.count !== 1) return false;
+      return true;
     });
   }
 
-  async invalidateUnusedMagicLinks(staffId) {
+  async invalidateUnusedSetupLinks(staffId) {
     return db.magicLink.updateMany({
       where: { staffId, usedAt: null },
       data: { usedAt: new Date() },
     });
   }
 
-  async findLatestMagicLink(staffId) {
-    return db.magicLink.findFirst({
-      where: { staffId },
-      orderBy: { createdAt: 'desc' },
-    });
-  }
 }
 
 export default new AuthRepository();

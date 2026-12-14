@@ -54,19 +54,34 @@ export function AuthProvider({ children }) {
     [loadStaff]
   );
 
-  const verifyMagicLink = useCallback(
-    async token => {
+  const completeGoogleLogin = useCallback(async () => {
+    setStatus('authenticating');
+    setError(null);
+    try {
+      await authApi.completeGoogleLogin();
+      await loadStaff();
+      return true;
+    } catch (loginError) {
+      setStaff(null);
+      setStatus('signed-out');
+      setError(loginError);
+      throw loginError;
+    }
+  }, [loadStaff]);
+
+  const completeAccountSetup = useCallback(
+    async setup => {
       setStatus('authenticating');
       setError(null);
       try {
-        const result = await authApi.verifyMagicLink(token);
+        const result = await authApi.completeAccountSetup(setup);
         await loadStaff();
         return result;
-      } catch (verifyError) {
+      } catch (setupError) {
         setStaff(null);
         setStatus('signed-out');
-        setError(verifyError);
-        throw verifyError;
+        setError(setupError);
+        throw setupError;
       }
     },
     [loadStaff]
@@ -90,10 +105,11 @@ export function AuthProvider({ children }) {
       isLoading: status === 'loading' || status === 'authenticating',
       error,
       login,
-      verifyMagicLink,
+      completeGoogleLogin,
+      completeAccountSetup,
       logout,
     }),
-    [status, staff, error, login, verifyMagicLink, logout]
+    [status, staff, error, login, completeGoogleLogin, completeAccountSetup, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

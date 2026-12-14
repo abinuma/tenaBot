@@ -10,6 +10,7 @@ vi.mock('bcrypt', () => ({ default: { hash, compare } }));
 vi.mock('../../src/modules/auth/auth.repository.js', () => ({ default: repo }));
 const { AuthService } = await import('../../src/modules/auth/auth.service.js');
 const { AuthenticationError } = await import('../../src/utils/apiError.js');
+const { PASSWORD_SETUP_REQUIRED } = await import('../../src/modules/auth/auth.constants.js');
 
 const staff = { id: 'staff-1', email: 'staff@example.test', isActive: true, passwordHash: 'password-hash', roles: [{ role: 'SUPER_ADMIN' }] };
 const refreshToken = (id = 'session-old') => jwt.sign(
@@ -30,6 +31,11 @@ describe('AuthService', () => {
     await expect(service.login({ email: staff.email, password: 'bad' })).rejects.toBeInstanceOf(AuthenticationError);
     repo.findStaffByEmail.mockResolvedValue(staff);
     await expect(service.login({ email: staff.email, password: 'bad' })).rejects.toBeInstanceOf(AuthenticationError);
+  });
+  it('rejects password login until initial account setup is complete', async () => {
+    repo.findStaffByEmail.mockResolvedValue({ ...staff, passwordHash: PASSWORD_SETUP_REQUIRED });
+    await expect(service.login({ email: staff.email, password: 'anything' })).rejects.toBeInstanceOf(AuthenticationError);
+    expect(compare).not.toHaveBeenCalled();
   });
   it('issues access and refresh tokens and persists a hashed refresh session', async () => {
     repo.findStaffByEmail.mockResolvedValue(staff); compare.mockResolvedValue(true);

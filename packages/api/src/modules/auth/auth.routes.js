@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { loginRateLimiter } from '../../middleware/rateLimiter.js';
 import validate from '../../middleware/validate.js';
-import { login, logout, me, refresh, requestMagicLink, verifyMagicLink } from './auth.controller.js';
+import { beginLogin, completeAccountSetup, googleCallback, googleStart, login, logout, me, refresh } from './auth.controller.js';
 import { authenticate } from '../../middleware/authenticate.js';
-import { loginSchema, logoutSchema, refreshSchema, requestMagicLinkSchema, verifyMagicLinkSchema } from './auth.validation.js';
+import { beginLoginSchema, completeAccountSetupSchema, loginSchema, logoutSchema, refreshSchema } from './auth.validation.js';
 
 const authRouter = Router();
 
@@ -61,6 +61,80 @@ authRouter.get('/me', authenticate, me);
  *         $ref: '#/components/responses/RateLimited'
  */
 authRouter.post('/login', loginRateLimiter, validate(loginSchema), login);
+
+/**
+ * @openapi
+ * /api/v1/auth/login/start:
+ *   post:
+ *     tags: [Authentication]
+ *     summary: Start staff sign-in or initial account setup
+ *     description: Sends a one-time password setup link when the matching active staff account has not created a password. The response is generic to avoid revealing account existence.
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/LoginStartRequest'
+ *     responses:
+ *       200:
+ *         description: Sign-in flow started.
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ */
+authRouter.post('/login/start', loginRateLimiter, validate(beginLoginSchema), beginLogin);
+
+/**
+ * @openapi
+ * /api/v1/auth/account-setup/complete:
+ *   post:
+ *     tags: [Authentication]
+ *     summary: Create a staff password from a setup link
+ *     description: Consumes a valid, unused account setup link, stores a password hash, and issues a normal staff session.
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/AccountSetupRequest'
+ *     responses:
+ *       200:
+ *         description: Password created and staff session issued.
+ *       401:
+ *         $ref: '#/components/responses/AuthenticationError'
+ *       400:
+ *         $ref: '#/components/responses/ValidationError'
+ */
+authRouter.post('/account-setup/complete', loginRateLimiter, validate(completeAccountSetupSchema), completeAccountSetup);
+
+/**
+ * @openapi
+ * /api/v1/auth/google:
+ *   get:
+ *     tags: [Authentication]
+ *     summary: Begin Google staff sign-in
+ *     description: Redirects to Google OAuth with a random state value for CSRF protection.
+ *     security: []
+ *     responses:
+ *       302:
+ *         description: Redirect to Google consent.
+ */
+authRouter.get('/google', loginRateLimiter, googleStart);
+
+/**
+ * @openapi
+ * /api/v1/auth/google/callback:
+ *   get:
+ *     tags: [Authentication]
+ *     summary: Complete Google staff sign-in
+ *     description: Verifies the OAuth state and Google email, then redirects to the dashboard for an active staff account.
+ *     security: []
+ *     responses:
+ *       302:
+ *         description: Redirect to the dashboard sign-in completion page.
+ */
+authRouter.get('/google/callback', loginRateLimiter, googleCallback);
 /**
  * @openapi
  * /api/v1/auth/refresh:
@@ -121,59 +195,5 @@ authRouter.post('/refresh', loginRateLimiter, validate(refreshSchema), refresh);
  *         $ref: '#/components/responses/RateLimited'
  */
 authRouter.post('/logout', loginRateLimiter, validate(logoutSchema), logout);
-
-/**
- * @openapi
- * /api/v1/auth/magic-login/verify:
- *   post:
- *     tags: [Authentication]
- *     summary: Verify and redeem a translator magic login link
- *     description: >
- *       Verifies the one-time magic login token, invalidates it immediately,
- *       and establishes a persistent 20-day session with HTTP-only secure cookies.
- *     security: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [token]
- *             properties:
- *               token:
- *                 type: string
- *     responses:
- *       200:
- *         description: Translator authenticated and 20-day session created.
- *       401:
- *         $ref: '#/components/responses/AuthenticationError'
- */
-authRouter.post('/magic-login/verify', loginRateLimiter, validate(verifyMagicLinkSchema), verifyMagicLink);
-
-/**
- * @openapi
- * /api/v1/auth/magic-link/request:
- *   post:
- *     tags: [Authentication]
- *     summary: Request a new magic login link for an active translator
- *     description: >
- *       Allows an active translator whose session has expired to register a request for a new link.
- *     security: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [email]
- *             properties:
- *               email:
- *                 type: string
- *                 format: email
- *     responses:
- *       200:
- *         description: Request received.
- */
-authRouter.post('/magic-link/request', loginRateLimiter, validate(requestMagicLinkSchema), requestMagicLink);
 
 export default authRouter;

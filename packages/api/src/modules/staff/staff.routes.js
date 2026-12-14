@@ -4,7 +4,6 @@ import authorize from '../../middleware/authorize.js';
 import validate from '../../middleware/validate.js';
 import {
   create,
-  generateMagicLink,
   list,
   revokeSessions,
   setActive,
@@ -59,8 +58,8 @@ staffRouter.get('/', validate(listStaffSchema, 'query'), list);
  *     summary: Create a staff account
  *     description: >
  *       Creates the account with the given roles and writes a `STAFF_CREATED` audit
- *       entry. Translator accounts require one or more active translatorLanguages.
- *       Passwords must be 4 to 128 characters. Requires SUPER_ADMIN.
+ *       entry. Staff can create their password through the emailed initial setup link.
+ *       Translator accounts require one or more active translatorLanguages. Requires SUPER_ADMIN.
  *     security:
  *       - BearerAuth: []
  *     requestBody:
@@ -205,27 +204,6 @@ staffRouter.put(
   validate(staffIdParamsSchema, 'params'),
   validate(updateStaffPasswordSchema),
   updatePassword
-);
-
-/**
- * @openapi
- * /api/v1/staff/{id}/magic-link:
- *   post:
- *     tags: [Staff]
- *     summary: Generate a one-time magic login link for a translator
- *     description: Generates a 24-hour one-time login link for an active translator. Requires SUPER_ADMIN.
- *     security:
- *       - BearerAuth: []
- *     parameters:
- *       - $ref: '#/components/parameters/IdParam'
- *     responses:
- *       200:
- *         description: Magic link details including URL and expiration.
- */
-staffRouter.post(
-  '/:id/magic-link',
-  validate(staffIdParamsSchema, 'params'),
-  generateMagicLink
 );
 
 /**

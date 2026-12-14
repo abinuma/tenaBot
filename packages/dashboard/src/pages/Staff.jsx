@@ -4,7 +4,6 @@ import Pagination from '../components/common/Pagination.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import { FormField } from '../components/forms/FormField.jsx';
 import { apiRequest, staffApi } from '../api/client.js';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useApiResource, usePaginatedResource } from '../hooks/useApiResource.js';
 import { ALL_ROLE_LABELS, ROLE_LABELS } from '../utils/roles.js';
 import { useToast } from '../context/ToastContext.jsx';
@@ -14,19 +13,16 @@ const ROLES = Object.keys(ROLE_LABELS);
 const EMPTY_FORM = {
   email: '',
   name: '',
-  password: '',
   roles: ['TRANSLATOR'],
   translatorLanguages: [],
 };
 
 export default function Staff() {
-  const { staff: currentStaff } = useAuth();
   const { showSuccess } = useToast();
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [passwordTarget, setPasswordTarget] = useState(null);
   const [password, setPassword] = useState('');
-  const [loginLinkModal, setLoginLinkModal] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -55,7 +51,6 @@ export default function Staff() {
     setForm({
       email: member.email,
       name: member.name ?? '',
-      password: '',
       roles: member.roles ?? [],
       translatorLanguages: member.translatorLanguages ?? [],
     });
@@ -102,28 +97,19 @@ export default function Staff() {
         showSuccess('Staff updated');
       } else {
         const name = form.name.trim();
-        const res = await apiRequest('/staff', {
+        await apiRequest('/staff', {
           method: 'POST',
           body: {
             email: form.email,
             ...(name ? { name } : {}),
             roles: form.roles,
             translatorLanguages: form.roles.includes('TRANSLATOR') ? form.translatorLanguages : [],
-            ...(form.password ? { password: form.password } : {}),
           },
         });
         closeForm();
         await resource.reload();
 
-        if (res?.magicLink) {
-          setLoginLinkModal({
-            email: form.email,
-            ...res.magicLink,
-          });
-          showSuccess('Translator created');
-        } else {
-          showSuccess('Staff created');
-        }
+        showSuccess('Staff created. They can set a password from the sign-in page.');
       }
     } catch (saveError) {
       setError(saveError.message);
@@ -144,23 +130,6 @@ export default function Staff() {
       showSuccess(member.isActive ? 'Staff deactivated' : 'Staff activated');
     } catch (changeError) {
       setError(changeError.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleGenerateLoginLink(member) {
-    setBusy(true);
-    setError('');
-    try {
-      const res = await staffApi.generateMagicLink(member.id);
-      setLoginLinkModal({
-        email: member.email,
-        ...res,
-      });
-      showSuccess('Link generated');
-    } catch (err) {
-      setError(err.message || 'Could not generate login link');
     } finally {
       setBusy(false);
     }
@@ -247,7 +216,6 @@ export default function Staff() {
       label: 'Actions',
       align: 'right',
       render: member => {
-        const isTranslator = member.roles.includes('TRANSLATOR');
         const isSuperAdmin = member.roles.includes('SUPER_ADMIN');
 
         return (
@@ -259,17 +227,6 @@ export default function Staff() {
             >
               Edit
             </button>
-
-            {!isSuperAdmin && isTranslator && (
-              <button
-                className="text-[10px] font-bold text-emerald-700 hover:underline"
-                type="button"
-                disabled={busy || !member.isActive}
-                onClick={() => handleGenerateLoginLink(member)}
-              >
-                Login link
-              </button>
-            )}
 
             {!isSuperAdmin && (
               <>
@@ -400,22 +357,6 @@ export default function Staff() {
                 onChange={event => setForm({ ...form, email: event.target.value })}
               />
 
-              {/* Password field: required for Super Admin, omitted/passwordless for Translators */}
-              {!editing && form.roles.includes('SUPER_ADMIN') && (
-                <FormField
-                  id="staff-password"
-                  label="Super Admin Password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={4}
-                  maxLength={128}
-                  value={form.password}
-                  onChange={event => setForm({ ...form, password: event.target.value })}
-                  hint="Use at least 4 characters. Keep this administrator password secure."
-                />
-              )}
-
               <fieldset className="grid gap-2 rounded-lg border border-slate-200 p-4">
                 <legend className="px-1 text-[11px] font-bold text-slate-700">
                   Assigned role
@@ -502,7 +443,6 @@ export default function Staff() {
                   disabled={
                     busy ||
                     form.roles.length === 0 ||
-                    (form.roles.includes('SUPER_ADMIN') && !editing && !form.password) ||
                     (form.roles.includes('TRANSLATOR') && form.translatorLanguages.length === 0)
                   }
                 >
@@ -510,87 +450,6 @@ export default function Staff() {
                 </button>
               </div>
             </form>
-          </section>
-        </div>
-      )}
-
-      {/* Login Link Share Modal */}
-      {loginLinkModal && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-slate-950/40 p-4"
-          role="presentation"
-          onMouseDown={event => {
-            if (event.target === event.currentTarget && !busy) setLoginLinkModal(null);
-          }}
-        >
-          <section
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="login-link-modal-title"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div>
-                <h2 id="login-link-modal-title" className="m-0 font-serif text-xl font-medium text-ink">
-                  Translator Login Link
-                </h2>
-                <p className="m-0 mt-0.5 text-xs text-slate-500">
-                  Ready to share with <strong>{loginLinkModal.email}</strong>
-                </p>
-              </div>
-              <button
-                type="button"
-                className="text-slate-400 hover:text-slate-600 text-lg font-bold"
-                onClick={() => setLoginLinkModal(null)}
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 leading-relaxed">
-                <span className="font-bold">⏱ 24-Hour One-Time Link:</span> This link expires in 24 hours and is invalidated immediately once used to log in. It creates a persistent <strong>20-day session</strong> for the translator.
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                  One-Time Login Link
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    readOnly
-                    value={loginLinkModal.url}
-                    className="h-10 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-mono text-slate-700 select-all outline-none"
-                    onClick={e => e.target.select()}
-                  />
-                  <button
-                    type="button"
-                    className="rounded-lg bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 shrink-0"
-                    onClick={() => {
-                      navigator.clipboard.writeText(loginLinkModal.url);
-                      showSuccess('Link copied');
-                    }}
-                  >
-                    Copy Link
-                  </button>
-                </div>
-              </div>
-
-              <p className="text-[11px] text-slate-500 m-0">
-                You can copy and send this link through any communication channel (Telegram, WhatsApp, email, SMS, etc.). The translator will be authenticated automatically without a password.
-              </p>
-            </div>
-
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                onClick={() => setLoginLinkModal(null)}
-              >
-                Done
-              </button>
-            </div>
           </section>
         </div>
       )}

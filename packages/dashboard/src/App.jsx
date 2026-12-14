@@ -12,7 +12,8 @@ import ProfileOptions from './pages/ProfileOptions.jsx';
 import AuditLogs from './pages/AuditLogs.jsx';
 import Forbidden from './pages/Forbidden.jsx';
 import Login from './pages/Login.jsx';
-import MagicLogin from './pages/MagicLogin.jsx';
+import AccountSetup from './pages/AccountSetup.jsx';
+import GoogleCallback from './pages/GoogleCallback.jsx';
 import PlaceholderPage from './pages/PlaceholderPage.jsx';
 
 const workspaceRoles = {
@@ -28,7 +29,8 @@ const workspaceRoles = {
 
 export const router = createBrowserRouter([
   { path: '/login', element: <Login /> },
-  { path: '/magic-login', element: <MagicLogin /> },
+  { path: '/account-setup', element: <AccountSetup /> },
+  { path: '/google-callback', element: <GoogleCallback /> },
   { path: '/forbidden', element: <Forbidden /> },
   {
     element: <ProtectedRoute />,

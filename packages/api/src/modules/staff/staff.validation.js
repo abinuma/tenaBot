@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { ROLES } from '../../utils/constants.js';
 
-export const ASSIGNABLE_STAFF_ROLES = Object.freeze(['SUPER_ADMIN', 'TRANSLATOR']);
-const role = z.enum(ASSIGNABLE_STAFF_ROLES);
-const roles = z.array(role).min(1).max(ASSIGNABLE_STAFF_ROLES.length).refine(values => new Set(values).size === values.length, {
+export const ASSIGNABLE_STAFF_ROLES = Object.freeze(ROLES);
+const role = z.enum(ROLES);
+const roles = z.array(role).min(1).max(ROLES.length).refine(values => new Set(values).size === values.length, {
   message: 'Roles must not contain duplicates',
 });
 const email = z.string().trim().toLowerCase().email().max(254);
@@ -29,7 +29,6 @@ export const listStaffSchema = z
 export const createStaffSchema = z
   .object({
     email,
-    password: password.optional(),
     name: name.optional(),
     roles,
     translatorLanguages: translatorLanguages.default([]),
@@ -37,16 +36,6 @@ export const createStaffSchema = z
   .strict()
   .superRefine((data, context) => {
     const isTranslator = data.roles.includes('TRANSLATOR');
-    const isSuperAdmin = data.roles.includes('SUPER_ADMIN');
-
-    if (isSuperAdmin && !data.password) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['password'],
-        message: 'Password is required for Super Admin accounts.',
-      });
-    }
-
     if (isTranslator && data.translatorLanguages.length === 0) {
       context.addIssue({
         code: z.ZodIssueCode.custom,

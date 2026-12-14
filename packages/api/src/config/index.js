@@ -31,6 +31,16 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  DASHBOARD_URL: z.string().url().optional(),
+  EMAIL_HOST: z.string().min(1).optional(),
+  EMAIL_PORT: z.coerce.number().int().positive().optional(),
+  EMAIL_USER: z.string().min(1).optional(),
+  EMAIL_PASSWORD: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().email().optional(),
+  EMAIL_FROM_NAME: z.string().min(1).optional(),
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  GOOGLE_REDIRECT_URI: z.string().url().optional(),
 });
 
 export function loadConfig(overrides = process.env) {
@@ -64,6 +74,20 @@ export function loadConfig(overrides = process.env) {
       refreshExpiry: env.JWT_REFRESH_EXPIRY,
     }),
     corsOrigin: env.CORS_ORIGIN,
+    dashboardUrl: (env.DASHBOARD_URL || env.CORS_ORIGIN).replace(/\/+$/, ''),
+    email: deepFreeze({
+      host: env.EMAIL_HOST,
+      port: env.EMAIL_PORT,
+      user: env.EMAIL_USER,
+      password: env.EMAIL_PASSWORD,
+      from: env.EMAIL_FROM,
+      fromName: env.EMAIL_FROM_NAME || 'TenaLink',
+    }),
+    google: deepFreeze({
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+      redirectUri: env.GOOGLE_REDIRECT_URI,
+    }),
     botApiKey: env.BOT_API_KEY,
     telegram: deepFreeze({
       botToken: env.TELEGRAM_BOT_TOKEN,

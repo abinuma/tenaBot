@@ -76,7 +76,7 @@ const isProbe = path => path === '/health' || path === '/ready';
 
 /**
  * Operations that deliberately carry `security: []`: the two probes, and the
- * three auth endpoints, which authenticate with credentials in the body rather
+ * auth endpoints, which authenticate with credentials in the body or OAuth state rather
  * than a bearer token. A new public endpoint has to be listed here on purpose.
  */
 const PUBLIC_OPERATIONS = new Set([
@@ -85,6 +85,10 @@ const PUBLIC_OPERATIONS = new Set([
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/refresh',
   'POST /api/v1/auth/logout',
+  'POST /api/v1/auth/login/start',
+  'POST /api/v1/auth/account-setup/complete',
+  'GET /api/v1/auth/google',
+  'GET /api/v1/auth/google/callback',
 ]);
 
 describe('OpenAPI document', () => {
@@ -164,7 +168,7 @@ describe('operation quality', () => {
       .filter(({ operation }) => {
         const codes = Object.keys(operation.responses ?? {});
         return (
-          !operation.summary || !operation.description || !codes.some(code => code.startsWith('2'))
+          !operation.summary || !operation.description || !codes.some(code => code.startsWith('2') || code.startsWith('3'))
         );
       })
       .map(({ key }) => key);

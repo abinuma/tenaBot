@@ -13,6 +13,13 @@ export const refreshSchema = z.object({ refreshToken: z.string().min(1).optional
 
 export const logoutSchema = refreshSchema;
 
-export const verifyMagicLinkSchema = z.object({ token: z.string().trim().min(10).max(256) }).strict();
+export const beginLoginSchema = z.object({ email }).strict();
 
-export const requestMagicLinkSchema = z.object({ email }).strict();
+export const completeAccountSetupSchema = z.object({
+  token: z.string().trim().min(16).max(256),
+  password: z.string().min(8).max(128),
+  confirmPassword: z.string().min(8).max(128),
+}).strict().refine(data => data.password === data.confirmPassword, {
+  path: ['confirmPassword'],
+  message: 'Passwords do not match.',
+});
