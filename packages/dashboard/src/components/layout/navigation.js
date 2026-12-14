@@ -23,7 +23,7 @@ export const NAVIGATION = Object.freeze([
   {
     label: 'Bot texts',
     to: '/system-texts',
-    icon: '/language.svg',
+    icon: '/comment-dots-regular-full.svg',
     roles: ['SUPER_ADMIN', 'CONTENT_MANAGER', 'TRANSLATOR'],
   },
   // TODO: Temporarily hidden from the dashboard navigation. Implementation is preserved in
