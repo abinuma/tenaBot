@@ -13,7 +13,10 @@ export const refreshSchema = z.object({ refreshToken: z.string().min(1).optional
 
 export const logoutSchema = refreshSchema;
 
-export const beginLoginSchema = z.object({ email }).strict();
+export const beginLoginSchema = z.object({
+  email,
+  sendSetupLink: z.boolean().default(false),
+}).strict();
 
 export const completeAccountSetupSchema = z.object({
   token: z.string().trim().min(16).max(256),

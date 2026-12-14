@@ -43,10 +43,18 @@ describe('Staff account setup and Google authentication', () => {
     mailer.sendAccountSetupEmail.mockResolvedValue(undefined);
   });
 
-  it('emails an expiring one-time setup link only to an active account pending setup', async () => {
+  it('identifies an active account pending setup without sending email before requested', async () => {
     repo.findStaffByEmail.mockResolvedValue(staff);
     const result = await service.beginLogin(staff.email);
-    expect(result.message).toContain('instructions have been sent');
+    expect(result).toEqual({ setupRequired: true });
+    expect(mailer.sendAccountSetupEmail).not.toHaveBeenCalled();
+    expect(repo.createSetupLink).not.toHaveBeenCalled();
+  });
+
+  it('emails an expiring one-time setup link only when requested for an account pending setup', async () => {
+    repo.findStaffByEmail.mockResolvedValue(staff);
+    const result = await service.beginLogin(staff.email, { sendSetupLink: true });
+    expect(result).toEqual({ setupRequired: true });
     expect(repo.createSetupLink).toHaveBeenCalledWith(expect.objectContaining({
       staffId: staff.id, tokenHash: expect.any(String), expiresAt: expect.any(Date),
     }));
@@ -55,13 +63,16 @@ describe('Staff account setup and Google authentication', () => {
     expect(repo.invalidateUnusedSetupLinks).toHaveBeenCalledWith(staff.id);
   });
 
-  it('returns a generic response without sending mail for unknown or already set up accounts', async () => {
+  it('does not send or create setup links for unknown or already set up accounts', async () => {
     repo.findStaffByEmail.mockResolvedValue(null);
     const unknown = await service.beginLogin('unknown@example.test');
     repo.findStaffByEmail.mockResolvedValue({ ...staff, passwordHash: 'bcrypt-hash' });
     const existing = await service.beginLogin(staff.email);
-    expect(unknown).toEqual(existing);
+    expect(unknown).toEqual({ setupRequired: false });
+    expect(existing).toEqual({ setupRequired: false });
     expect(mailer.sendAccountSetupEmail).not.toHaveBeenCalled();
+    expect(repo.createSetupLink).not.toHaveBeenCalled();
+    expect(repo.invalidateUnusedSetupLinks).not.toHaveBeenCalled();
   });
 
   it('consumes a valid setup link, hashes the new password, and creates a session', async () => {

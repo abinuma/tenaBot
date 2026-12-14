@@ -68,7 +68,7 @@ authRouter.post('/login', loginRateLimiter, validate(loginSchema), login);
  *   post:
  *     tags: [Authentication]
  *     summary: Start staff sign-in or initial account setup
- *     description: Sends a one-time password setup link when the matching active staff account has not created a password. The response is generic to avoid revealing account existence.
+ *     description: Checks whether the entered staff account needs initial password setup. Sends a setup link only when requested for an active account still pending setup.
  *     security: []
  *     requestBody:
  *       required: true
@@ -79,6 +79,10 @@ authRouter.post('/login', loginRateLimiter, validate(loginSchema), login);
  *     responses:
  *       200:
  *         description: Sign-in flow started.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/LoginStartResponse'
  *       400:
  *         $ref: '#/components/responses/ValidationError'
  */

@@ -48,7 +48,9 @@ export async function logout(req, res, next) {
 
 export async function beginLogin(req, res, next) {
   try {
-    success(res, await authService.beginLogin(req.validated.body.email));
+    success(res, await authService.beginLogin(req.validated.body.email, {
+      sendSetupLink: req.validated.body.sendSetupLink,
+    }));
   } catch (err) {
     next(err);
   }

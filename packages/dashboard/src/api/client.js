@@ -140,8 +140,8 @@ export async function apiRequest(path, options = {}) {
 }
 
 export const authApi = {
-  async beginLogin(email) {
-    return rawRequest('/auth/login/start', { method: 'POST', body: { email }, token: null });
+  async beginLogin(email, sendSetupLink = false) {
+    return rawRequest('/auth/login/start', { method: 'POST', body: { email, sendSetupLink }, token: null });
   },
   async login({ email, password }) {
     const tokens = await rawRequest('/auth/login', { method: 'POST', body: { email, password }, token: null });

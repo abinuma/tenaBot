@@ -530,7 +530,6 @@ components:
           type: string
           format: email
           maxLength: 254
-          example: admin@tenalink.et
         password:
           type: string
           minLength: 1
@@ -546,6 +545,17 @@ components:
           type: string
           format: email
           maxLength: 254
+        sendSetupLink:
+          type: boolean
+          default: false
+          description: Set true only after the sign-in page reports that password setup is pending.
+    LoginStartResponse:
+      type: object
+      required: [setupRequired]
+      properties:
+        setupRequired:
+          type: boolean
+          description: True only for an active staff account awaiting initial password setup.
     AccountSetupRequest:
       type: object
       additionalProperties: false
