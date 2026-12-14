@@ -46,7 +46,7 @@ describe('Staff account setup and Google authentication', () => {
   it('identifies an active account pending setup without sending email before requested', async () => {
     repo.findStaffByEmail.mockResolvedValue(staff);
     const result = await service.beginLogin(staff.email);
-    expect(result).toEqual({ setupRequired: true });
+    expect(result).toEqual({ accountFound: true, setupRequired: true });
     expect(mailer.sendAccountSetupEmail).not.toHaveBeenCalled();
     expect(repo.createSetupLink).not.toHaveBeenCalled();
   });
@@ -54,7 +54,7 @@ describe('Staff account setup and Google authentication', () => {
   it('emails an expiring one-time setup link only when requested for an account pending setup', async () => {
     repo.findStaffByEmail.mockResolvedValue(staff);
     const result = await service.beginLogin(staff.email, { sendSetupLink: true });
-    expect(result).toEqual({ setupRequired: true });
+    expect(result).toEqual({ accountFound: true, setupRequired: true });
     expect(repo.createSetupLink).toHaveBeenCalledWith(expect.objectContaining({
       staffId: staff.id, tokenHash: expect.any(String), expiresAt: expect.any(Date),
     }));
@@ -68,8 +68,8 @@ describe('Staff account setup and Google authentication', () => {
     const unknown = await service.beginLogin('unknown@example.test');
     repo.findStaffByEmail.mockResolvedValue({ ...staff, passwordHash: 'bcrypt-hash' });
     const existing = await service.beginLogin(staff.email);
-    expect(unknown).toEqual({ setupRequired: false });
-    expect(existing).toEqual({ setupRequired: false });
+    expect(unknown).toEqual({ accountFound: false, setupRequired: false });
+    expect(existing).toEqual({ accountFound: true, setupRequired: false });
     expect(mailer.sendAccountSetupEmail).not.toHaveBeenCalled();
     expect(repo.createSetupLink).not.toHaveBeenCalled();
     expect(repo.invalidateUnusedSetupLinks).not.toHaveBeenCalled();

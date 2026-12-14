@@ -160,8 +160,9 @@ export class AuthService {
 
   async beginLogin(email, { sendSetupLink = false } = {}) {
     const staff = await authRepository.findStaffByEmail(email.trim().toLowerCase());
-    if (staff?.isActive && staff.passwordHash === PASSWORD_SETUP_REQUIRED) {
-      if (!sendSetupLink) return { setupRequired: true };
+    const accountFound = Boolean(staff?.isActive);
+    const setupRequired = Boolean(accountFound && staff.passwordHash === PASSWORD_SETUP_REQUIRED);
+    if (setupRequired && sendSetupLink) {
       await authRepository.invalidateUnusedSetupLinks(staff.id);
       const rawToken = `${ACCOUNT_SETUP_TOKEN_PREFIX}${randomBytes(32).toString('base64url')}`;
       const tokenHash = createHash('sha256').update(rawToken).digest('hex');
@@ -179,7 +180,7 @@ export class AuthService {
       }
       await auditService.log(staff.id, 'STAFF_ACCOUNT_SETUP_EMAIL_SENT', 'Staff', staff.id);
     }
-    return { setupRequired: false };
+    return { accountFound, setupRequired };
   }
 
   async completeAccountSetup({ token, password }) {

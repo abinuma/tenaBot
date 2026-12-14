@@ -24,6 +24,10 @@ export default function Login() {
     setSubmitting(true);
     try {
       const result = await authApi.beginLogin(email.trim());
+      if (!result.accountFound) {
+        setError('No active staff account is registered with this email.');
+        return;
+      }
       setStage(result.setupRequired ? 'setup' : 'password');
     } catch (requestError) {
       setError(requestError.message || 'Could not continue. Please try again.');
@@ -56,7 +60,10 @@ export default function Login() {
     setSubmitting(true);
     try {
       const result = await authApi.beginLogin(email.trim(), true);
-      if (result.setupRequired) {
+      if (!result.accountFound) {
+        setStage('email');
+        setError('No active staff account is registered with this email.');
+      } else if (result.setupRequired) {
         setSetupNotice('Setup link sent. Check your email to create your password.');
       } else {
         setStage('password');

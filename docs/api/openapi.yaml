@@ -551,8 +551,11 @@ components:
           description: Set true only after the sign-in page reports that password setup is pending.
     LoginStartResponse:
       type: object
-      required: [setupRequired]
+      required: [accountFound, setupRequired]
       properties:
+        accountFound:
+          type: boolean
+          description: True when the email belongs to an active staff account.
         setupRequired:
           type: boolean
           description: True only for an active staff account awaiting initial password setup.
