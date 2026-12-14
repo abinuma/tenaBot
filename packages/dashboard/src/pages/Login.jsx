@@ -93,7 +93,7 @@ export default function Login() {
           onClick={() => authApi.startGoogleLogin()}
           disabled={submitting}
         >
-          <span aria-hidden="true" className="text-base font-bold text-brand-600">G</span>
+          <img className="h-5 w-5 object-contain" src="/google-svgrepo-com.svg" alt="" aria-hidden="true" />
           Continue with Google
         </button>
         <div className="my-5 flex items-center gap-3 text-[10px] text-slate-400"><span className="h-px flex-1 bg-slate-200" />OR USE EMAIL<span className="h-px flex-1 bg-slate-200" /></div>

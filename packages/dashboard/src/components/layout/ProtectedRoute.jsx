@@ -12,13 +12,13 @@ export default function ProtectedRoute({ roles = [] }) {
         className="grid min-h-screen place-items-center bg-canvas p-6"
         aria-live="polite"
       >
-        <p className="flex items-center gap-3 text-sm text-slate-500" role="status">
+        <div className="flex flex-col items-center gap-3 text-sm text-slate-500" role="status">
           <span
-            className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600"
+            className="h-8 w-8 animate-spin rounded-full border-4 border-slate-300 border-t-brand-600"
             aria-hidden="true"
           />
-          Restoring your staff session…
-        </p>
+          <p className="m-0">Please wait…</p>
+        </div>
       </main>
     );
   if (!isAuthenticated) {
