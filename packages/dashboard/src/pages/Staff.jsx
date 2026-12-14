@@ -109,7 +109,7 @@ export default function Staff() {
         closeForm();
         await resource.reload();
 
-        showSuccess('Staff created. They can set a password from the sign-in page.');
+        showSuccess('Staff created.');
       }
     } catch (saveError) {
       setError(saveError.message);
