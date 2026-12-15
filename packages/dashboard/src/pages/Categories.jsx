@@ -2347,9 +2347,6 @@ export default function Categories() {
                 </div>
               </div>
             </div>
-              <span className="text-[11px] text-slate-500">
-                Showing {visibleCategories.length} {visibleCategories.length === 1 ? 'topic' : 'topics'}
-              </span>
             </div>
           )}
           <DataTable
