@@ -2282,109 +2282,99 @@ export default function Categories() {
         (selectedCategory &&
           !isSpecialActionPage &&
           (visibleCategories.length > 0 || !selectedCategory.articleCount))) && (
-        <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
+        <div className="space-y-4">
           {!categoryId && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-semibold text-slate-700" htmlFor="browse-language-select">
-                    Browse language:
-                  </label>
-                  <select
-                    id="browse-language-select"
-                    className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-brand-700 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-50"
-                    value={effectiveSourceLanguageCode}
-                    onChange={event => {
-                      const newLang = event.target.value;
-                      setSourceLanguageCode(newLang);
-                      try { localStorage.setItem('tenalink_category_browse_lang', newLang); } catch (_) {}
-                    }}
-                  >
-                    {activeLanguages.map(language => (
-                      <option key={language.code} value={language.code}>
-                        {language.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div className="flex flex-col justify-between gap-4 py-3 sm:flex-row sm:items-end sm:py-4">
+              <div className="grid gap-1.5">
+                <label className="text-[11px] font-semibold text-slate-600" htmlFor="browse-language-select">
+                  Browse Language
+                </label>
+                <select
+                  id="browse-language-select"
+                  className="h-10 w-full max-w-sm rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-50"
+                  value={effectiveSourceLanguageCode}
+                  onChange={event => {
+                    const newLang = event.target.value;
+                    setSourceLanguageCode(newLang);
+                    try { localStorage.setItem('tenalink_category_browse_lang', newLang); } catch (_) {}
+                  }}
+                >
+                  {activeLanguages.map(language => (
+                    <option key={language.code} value={language.code}>
+                      {language.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-700">Filter by sex:</span>
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium">
-                  <button
-                    type="button"
-                    className={`rounded-md px-3 py-1.5 transition-colors ${
-                      sexFilter === 'male'
-                        ? 'bg-white font-bold text-brand-700 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                    onClick={() => setSexFilter('male')}
-                  >
-                    Male
-                  </button>
-                  <button
-                    type="button"
-                    className={`rounded-md px-3 py-1.5 transition-colors ${
-                      sexFilter === 'female'
-                        ? 'bg-white font-bold text-brand-700 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                    onClick={() => setSexFilter('female')}
-                  >
-                    Female
-                  </button>
-                  <button
-                    type="button"
-                    className={`rounded-md px-3 py-1.5 transition-colors ${
-                      sexFilter === 'all'
-                        ? 'bg-white font-bold text-brand-700 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                    onClick={() => setSexFilter('all')}
-                  >
-                    All
-                  </button>
+              <div className="grid justify-items-start gap-1.5 sm:justify-items-end">
+                <span className="w-full text-left text-[11px] font-semibold text-slate-600">Filter by Sex</span>
+                <div
+                  className="inline-flex h-10 w-full max-w-xs items-center rounded-lg border border-slate-200 bg-white p-1 text-xs font-medium"
+                  role="group"
+                  aria-label="Filter by sex"
+                >
+                  {[
+                    ['all', 'All'],
+                    ['female', 'Female'],
+                    ['male', 'Male'],
+                  ].map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={sexFilter === value}
+                      className={`h-full flex-1 rounded-md px-3 transition-colors ${
+                        sexFilter === value
+                          ? 'bg-brand-600 font-bold text-white shadow-sm'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                      onClick={() => setSexFilter(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
-            </div>
           )}
-          <DataTable
-            columns={columns}
-            rows={localizedVisibleCategories}
-            loading={resource.loading}
-            error={resource.error}
-            onRetry={() => resource.reload().catch(() => {})}
-            rowDrag={{
-              canDrag: () => canManageCategories && !busy && visibleCategories.length > 1,
-              getLabel: category => categoryLabel(category, effectiveSourceLanguageCode),
-              draggedId: draggedCategoryId,
-              overId: dragOverCategoryId,
-              onDragStart: category => setDraggedCategoryId(category.id),
-              onDragOver: category => setDragOverCategoryId(category.id),
-              onDragEnd: () => {
-                setDraggedCategoryId(null);
-                setDragOverCategoryId(null);
-              },
-              onDrop: category => {
-                const draggedCategory = categories.find(item => item.id === draggedCategoryId);
-                setDraggedCategoryId(null);
-                setDragOverCategoryId(null);
-                if (draggedCategory && draggedCategory.id !== category.id) {
-                  reorderCategoryAtTarget(draggedCategory, category);
-                }
-              },
-            }}
-            emptyTitle={selectedCategory ? 'No child topics yet' : 'No root topics yet'}
-            emptyDescription={
-              selectedCategory
-                ? isScopedTranslator
-                  ? ''
-                  : 'Add a child topic to continue this branch of the topic hierarchy.'
-                : 'Create the first root topic to organize the content library.'
-            }
-          />
-        </section>
+          <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-5">
+            <DataTable
+              columns={columns}
+              rows={localizedVisibleCategories}
+              loading={resource.loading}
+              error={resource.error}
+              onRetry={() => resource.reload().catch(() => {})}
+              rowDrag={{
+                canDrag: () => canManageCategories && !busy && visibleCategories.length > 1,
+                getLabel: category => categoryLabel(category, effectiveSourceLanguageCode),
+                draggedId: draggedCategoryId,
+                overId: dragOverCategoryId,
+                onDragStart: category => setDraggedCategoryId(category.id),
+                onDragOver: category => setDragOverCategoryId(category.id),
+                onDragEnd: () => {
+                  setDraggedCategoryId(null);
+                  setDragOverCategoryId(null);
+                },
+                onDrop: category => {
+                  const draggedCategory = categories.find(item => item.id === draggedCategoryId);
+                  setDraggedCategoryId(null);
+                  setDragOverCategoryId(null);
+                  if (draggedCategory && draggedCategory.id !== category.id) {
+                    reorderCategoryAtTarget(draggedCategory, category);
+                  }
+                },
+              }}
+              emptyTitle={selectedCategory ? 'No child topics yet' : 'No root topics yet'}
+              emptyDescription={
+                selectedCategory
+                  ? isScopedTranslator
+                    ? ''
+                    : 'Add a child topic to continue this branch of the topic hierarchy.'
+                  : 'Create the first root topic to organize the content library.'
+              }
+            />
+          </section>
+        </div>
       )}
       {canManageCategories &&
         selectedCategory &&
