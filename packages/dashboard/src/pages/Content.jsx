@@ -55,7 +55,6 @@ export default function Content() {
   const [sourceLanguageCode, setSourceLanguageCode] = useState('en');
   const [targetLanguageCode, setTargetLanguageCode] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [translationStatusFilter, setTranslationStatusFilter] = useState('');
   const [translationLanguageFilter, setTranslationLanguageFilter] = useState('');
   const [query, setQuery] = useState('');
   const [formOpen, setFormOpen] = useState(false);
@@ -95,7 +94,6 @@ export default function Content() {
     : translationLanguageFilter;
   const contentQuery = new URLSearchParams();
   if (statusFilter) contentQuery.set('contentStatus', statusFilter);
-  if (translationStatusFilter) contentQuery.set('translationStatus', translationStatusFilter);
   if (effectiveTranslationLanguageFilter) {
     contentQuery.set('translationLangCode', effectiveTranslationLanguageFilter);
   }
@@ -132,7 +130,7 @@ export default function Content() {
 
   useEffect(() => {
     list.setPage(1);
-  }, [statusFilter, translationStatusFilter, effectiveTranslationLanguageFilter, list.setPage]);
+  }, [statusFilter, effectiveTranslationLanguageFilter, list.setPage]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -579,16 +577,6 @@ export default function Content() {
               ))}
             </select>
           )}
-          <select
-            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs"
-            value={translationStatusFilter}
-            onChange={event => setTranslationStatusFilter(event.target.value)}
-            aria-label="Filter by translation status"
-          >
-            <option value="">All translation articles</option>
-            <option value="PUBLISHED">Published</option>
-            <option value="UNPUBLISHED">Unpublished</option>
-          </select>
         </div>
         <DataTable
           columns={columns}
@@ -598,7 +586,7 @@ export default function Content() {
           onRetry={() => list.reload().catch(() => {})}
           emptyTitle="No content found"
           emptyDescription={
-            query || statusFilter || translationStatusFilter || translationLanguageFilter
+            query || statusFilter || translationLanguageFilter
               ? 'Try changing the search or filter.'
               : 'Create the first content item to start the review workflow.'
           }
