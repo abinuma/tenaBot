@@ -33,6 +33,10 @@ function titleOf(content, langCode = 'en') {
   );
 }
 
+function exactTitleOf(content, langCode) {
+  return content.translations?.find(item => item.langCode === langCode)?.title ?? '';
+}
+
 function originalTitleOf(content, fallbackLangCode = 'en') {
   return titleOf(
     content,
@@ -423,18 +427,23 @@ export default function Content() {
     {
       key: 'title',
       label: 'Content',
-      render: item => (
-        <button
-          className="block text-left text-xs font-semibold text-slate-700 hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
-          type="button"
-          onClick={() => setViewingContent(item)}
-          aria-label={`View ${isScopedTranslator ? titleOf(item, effectiveSourceLanguageCode) : originalTitleOf(item, effectiveSourceLanguageCode)} and its translations`}
-        >
-          {isScopedTranslator
+      render: item => {
+        const title = effectiveTranslationLanguageFilter
+          ? exactTitleOf(item, effectiveTranslationLanguageFilter)
+          : isScopedTranslator
             ? titleOf(item, effectiveSourceLanguageCode)
-            : originalTitleOf(item, effectiveSourceLanguageCode)}
-        </button>
-      ),
+            : originalTitleOf(item, effectiveSourceLanguageCode);
+        return (
+          <button
+            className="block text-left text-xs font-semibold text-slate-700 hover:text-brand-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+            type="button"
+            onClick={() => setViewingContent(item)}
+            aria-label={title ? `View ${title} and its translations` : 'View content and its translations'}
+          >
+            {title}
+          </button>
+        );
+      },
     },
     {
       key: 'translations',
