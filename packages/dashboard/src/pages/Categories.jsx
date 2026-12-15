@@ -1567,14 +1567,14 @@ export default function Categories() {
             align: 'right',
             render: (category, drag) => (
               <span
-                className={`inline-flex h-7 w-7 items-center justify-center rounded border border-slate-200 text-slate-500 ${drag.dragEnabled && !busy ? 'cursor-grab active:cursor-grabbing hover:bg-slate-50' : 'cursor-not-allowed opacity-40'}`}
+                className={`inline-flex h-7 w-7 items-center justify-center rounded border border-black bg-black text-white ${drag.dragEnabled && !busy ? 'cursor-grab active:cursor-grabbing hover:bg-slate-800' : 'cursor-not-allowed opacity-40'}`}
                 draggable={drag.dragEnabled && !busy}
                 title="Drag to reorder"
                 aria-label={`Drag ${categoryLabel(category)} to reorder`}
                 onDragStart={drag.onDragStart}
                 onDragEnd={drag.onDragEnd}
               >
-                <img className="h-4 w-4 dark:invert" src="/drag-vertical-svgrepo-com.svg" alt="" aria-hidden="true" />
+                <img className="h-4 w-4 invert" src="/drag-vertical-svgrepo-com.svg" alt="" aria-hidden="true" />
               </span>
             ),
           },
@@ -1747,69 +1747,56 @@ export default function Categories() {
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      {selectedCategory && (
+        <div className="flex items-center justify-between gap-3">
+          <button
+            className="category-back-button inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-white shadow-sm"
+            type="button"
+            aria-label={
+              selectedCategory.parentCategoryId
+                ? 'Back to parent topic'
+                : 'Back to all root topics'
+            }
+            onClick={() =>
+              navigate(
+                selectedCategory.parentCategoryId
+                  ? `/categories/${selectedCategory.parentCategoryId}`
+                  : '/categories'
+              )
+            }
+          >
+            <BackIcon />
+          </button>
+          {canManageCategories && effectiveSourceLanguageCode && (
+            <span
+              className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-slate-700 shadow-sm dark:border-slate-700 "
+              title="Browsing language for this topic and its child topics"
+              aria-label={`Browsing in: ${languages.find(language => language.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode}`}
+            >
+              Browsing in: {languages.find(language => language.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode}
+            </span>
+          )}
+        </div>
+      )}
+      <header
+        className={`${selectedCategory
+          ? 'rounded-t-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 sm:p-6'
+          : 'flex flex-wrap items-end justify-between gap-3'}`}
+      >
         <div className="min-w-0 flex-1">
           {selectedCategory && (
-            <div className="mb-1 flex items-center justify-between gap-3">
-              <button
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-slate-100"
-                type="button"
-                aria-label={
-                  selectedCategory.parentCategoryId
-                    ? 'Back to parent topic'
-                    : 'Back to all root topics'
-                }
-                onClick={() =>
-                  navigate(
-                    selectedCategory.parentCategoryId
-                      ? `/categories/${selectedCategory.parentCategoryId}`
-                      : '/categories'
-                  )
-                }
-              >
-                <BackIcon />
-              </button>
-              {canManageCategories && effectiveSourceLanguageCode && (
-                <span
-                  className="ml-auto rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700"
-                  title="Browsing language for this topic and its child topics"
-                  aria-label={`Browsing language: ${languages.find(language => language.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode}`}
-                >
-                  Browsing in: {languages.find(language => language.code === effectiveSourceLanguageCode)?.name ?? effectiveSourceLanguageCode}
-                </span>
-              )}
-            </div>
-          )}
-          <h1 className="m-0 font-serif text-3xl font-medium text-ink">
-            {selectedCategory
-              ? categoryLabel(selectedCategory, effectiveSourceLanguageCode)
-              : 'Categories'}
-          </h1>
-          {selectedCategory && !isScopedTranslator && isSpecialActionPage && (
-            <p className="mb-0 mt-2 text-xs text-slate-500">
-              {isAppDownloadPage
-                ? 'Manage this app download option.'
-                : 'Manage this question/idea submission option.'}
-            </p>
-          )}
-          {selectedCategory && (
             <nav
-              className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5"
+              className="mb-4 rounded-lg   bg-white px-3 py-2  "
               aria-label="Topic hierarchy"
             >
-              <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-slate-400">
-                Topic location
-              </p>
-              {selectedTrail.length === 1 ? (
-                <p className="m-0 text-xs font-normal text-black">
-                  Root topic/category ·{' '}
-                  {categoryLabel(selectedCategory, effectiveSourceLanguageCode)}
-                </p>
-              ) : (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <span className="rounded-md border border-rose-100 bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate- dark:border-slate-700 ">
+                  Topic location
+                </span>
                 <ol className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 p-0 text-xs">
                   {selectedTrail.map((topic, index) => (
                     <li className="flex items-center gap-2" key={topic.id}>
-                      {index > 0 && (
+                      {(index > 0 || selectedTrail.length === 1) && (
                         <span className="text-slate-400" aria-hidden="true">
                           ›
                         </span>
@@ -1823,16 +1810,26 @@ export default function Categories() {
                           className="font-normal text-black hover:underline"
                           to={`/categories/${topic.id}`}
                         >
-                          {index === 0
-                            ? `Root category: ${categoryLabel(topic, effectiveSourceLanguageCode)}`
-                            : categoryLabel(topic, effectiveSourceLanguageCode)}
+                          {categoryLabel(topic, effectiveSourceLanguageCode)}
                         </Link>
                       )}
                     </li>
                   ))}
                 </ol>
-              )}
+              </div>
             </nav>
+          )}
+          <h1 className="mb-2 mt-0 font-serif text-3xl font-medium text-ink">
+            {selectedCategory
+              ? categoryLabel(selectedCategory, effectiveSourceLanguageCode)
+              : 'Categories'}
+          </h1>
+          {selectedCategory && !isScopedTranslator && isSpecialActionPage && (
+            <p className="mb-0 mt-2 text-xs text-slate-500">
+              {isAppDownloadPage
+                ? 'Manage this app download option.'
+                : 'Manage this question/idea submission option.'}
+            </p>
           )}
         </div>
         {!selectedCategory && canManageCategories && (
@@ -1920,7 +1917,7 @@ export default function Categories() {
       )}
 
       {selectedCategory && (
-        <section className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-4">
+        <section className={`${!isScopedTranslator ? '!-mt-5 rounded-b-2xl rounded-t-none border-x border-b border-t-0 border-slate-200 bg-white px-5 pb-5 pt-3 shadow-sm dark:border-slate-700 ' : 'rounded-xl border border-slate-200 bg-white p-4'} flex flex-wrap items-center gap-2`}>
           {canManageCategories && !isSpecialActionPage && !selectedCategory.articleCount && (
             <button
               className="rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50"
@@ -1930,34 +1927,6 @@ export default function Categories() {
             >
               Add Subtopic
             </button>
-          )}
-          {canManageCategories && selectedCategory.actionType === 'TOPIC' && (
-            <label className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">
-              <input
-                type="checkbox"
-                checked={Boolean(selectedCategory.showAppDownload)}
-                disabled={busy}
-                onChange={event =>
-                  toggleCategoryAppDownload(selectedCategory, event.target.checked)
-                }
-              />
-              Enable App Download
-            </label>
-          )}
-          {canManageCategories &&
-            selectedCategory.actionType === 'TOPIC' &&
-            hasQuestionSubmissionTopicChild && (
-            <label className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">
-              <input
-                type="checkbox"
-                checked={Boolean(selectedCategory.showQuestionSubmission)}
-                disabled={busy}
-                onChange={event =>
-                  toggleCategoryQuestionSubmission(selectedCategory, event.target.checked)
-                }
-              />
-              Enable Questions
-            </label>
           )}
           {canManageCategories &&
             !isSpecialActionPage &&
@@ -1991,6 +1960,17 @@ export default function Categories() {
               Translate topic
             </button>
           )}
+          {roles.includes('SUPER_ADMIN') && (
+            <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
+              <input
+                className="h-4 w-4 accent-brand-600"
+                type="checkbox"
+                checked={showCategoryTranslation}
+                onChange={event => setShowCategoryTranslation(event.target.checked)}
+              />
+              See translation
+            </label>
+          )}
           {isScopedTranslator && selectedSourceTranslation && (
             <button
               className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
@@ -2013,13 +1993,57 @@ export default function Categories() {
           )}
           {canManageCategories && (
             <button
-              className="rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+              className="ml-auto rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
               type="button"
               disabled={busy}
               onClick={() => deleteCategory(selectedCategory)}
             >
               Delete topic
             </button>
+          )}
+          {canManageCategories && selectedCategory.actionType === 'TOPIC' && (
+            <div className="order-last flex w-full flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-slate-700">
+              <div className="flex min-h-9 flex-1 basis-[calc(50%-0.5rem)] items-center px-2">
+                <label className="inline-flex cursor-pointer items-center gap-3 text-xs font-semibold text-slate-700">
+                  <span>Enable App Download</span>
+                  <input
+                    className="peer sr-only"
+                    type="checkbox"
+                    role="switch"
+                    checked={Boolean(selectedCategory.showAppDownload)}
+                    disabled={busy}
+                    onChange={event =>
+                      toggleCategoryAppDownload(selectedCategory, event.target.checked)
+                    }
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="relative h-5 w-9 shrink-0 cursor-pointer rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-brand-600 peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
+                  />
+                </label>
+              </div>
+              {hasQuestionSubmissionTopicChild && (
+                <div className="flex min-h-9 flex-1 basis-[calc(50%-0.5rem)] items-center px-2">
+                  <label className="inline-flex cursor-pointer items-center gap-3 text-xs font-semibold text-slate-700">
+                    <span>Enable Questions</span>
+                    <input
+                      className="peer sr-only"
+                      type="checkbox"
+                      role="switch"
+                      checked={Boolean(selectedCategory.showQuestionSubmission)}
+                      disabled={busy}
+                      onChange={event =>
+                        toggleCategoryQuestionSubmission(selectedCategory, event.target.checked)
+                      }
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="relative h-5 w-9 shrink-0 cursor-pointer rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-brand-600 peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50"
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
           )}
         </section>
       )}
@@ -2156,18 +2180,7 @@ export default function Categories() {
         </section>
       )}
 
-      {roles.includes('SUPER_ADMIN') && selectedCategory && (
-        <div className="space-y-3">
-          <label className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700">
-            <input
-              className="h-4 w-4 accent-brand-600"
-              type="checkbox"
-              checked={showCategoryTranslation}
-              onChange={event => setShowCategoryTranslation(event.target.checked)}
-            />
-            See translation
-          </label>
-          {showCategoryTranslation && (
+      {roles.includes('SUPER_ADMIN') && selectedCategory && showCategoryTranslation && (
             <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
@@ -2240,8 +2253,6 @@ export default function Categories() {
               )}
             </section>
           )}
-        </div>
-      )}
 
       {(error ||
         (!resource.error && !articleResource.error && (languagesResource.error || ageGroupsResource.error || religionsResource.error)) ||

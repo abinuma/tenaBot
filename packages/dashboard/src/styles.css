@@ -30,6 +30,12 @@ textarea:disabled,
 
 .dark .bg-canvas { background-color: #111113 !important; }
 .dark .bg-white { background-color: #1b1b1f !important; }
+.category-back-button {
+  background-color: #bf3976 !important;
+  border-color: #bf3976 !important;
+}
+.category-back-button:hover { background-color: #a82f68 !important; }
+.category-back-button svg { color: #fff !important; }
 .dark .text-ink { color: #f4f4f5 !important; }
 
 .dark .text-slate-900,
