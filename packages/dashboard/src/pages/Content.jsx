@@ -842,6 +842,7 @@ export default function Content() {
         <ContentTranslationsModal
           content={viewingContent}
           languages={languages}
+          categories={categories}
           allowedLanguageCodes={
             isScopedTranslator
               ? [

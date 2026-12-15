@@ -10,6 +10,7 @@ function formatUpdatedAt(value) {
 export default function ContentTranslationsModal({
   content,
   languages = [],
+  categories = [],
   allowedLanguageCodes,
   renderTranslationStatus,
   renderTranslationActions,
@@ -29,12 +30,7 @@ export default function ContentTranslationsModal({
       if (right.langCode === sourceLanguageCode) return 1;
       return left.langCode.localeCompare(right.langCode);
     });
-  const sourceTranslation =
-    (allowedLanguageCodes?.length === 1
-      ? translations.find(item => item.langCode === allowedLanguageCodes[0])
-      : null) ??
-    translations.find(item => item.langCode === sourceLanguageCode) ??
-    translations[0];
+  const category = categories.find(item => item.id === content.categoryId) ?? content.category;
 
   return (
     <div
@@ -51,16 +47,6 @@ export default function ContentTranslationsModal({
         aria-labelledby="content-translations-title"
       >
         <header className="mb-5 flex items-start justify-between gap-4">
-          <div>
-            <p className="mb-2 mt-0 text-xs font-bold leading-5 tracking-wide text-brand-600">
-              {languages.find(item => item.code === sourceTranslation?.langCode)?.name
-                ?? sourceTranslation?.langCode
-                ?? 'Unknown language'}
-            </p>
-            <p className="mb-0 mt-2 text-xs text-slate-500">
-              {content.category?.slug ?? (content.contentType === 'INTRODUCTION' ? 'Root level' : 'Category unavailable')}
-            </p>
-          </div>
           <button
             className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             type="button"
@@ -73,13 +59,22 @@ export default function ContentTranslationsModal({
         <div className="grid gap-3">
           {visibleTranslations.map(translation => {
             const language = languages.find(item => item.code === translation.langCode);
+            const categoryName = category?.translations?.find(item => item.langCode === translation.langCode)?.name;
             return (
               <article className="rounded-xl border border-slate-200 p-4" key={translation.langCode}>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {renderTranslationStatus?.(translation) ?? <StatusBadge status={translation.status} />}
-                    <span className="text-[10px] text-slate-500">Updated {formatUpdatedAt(translation.updatedAt)}</span>
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="mb-1 mt-0 text-xs font-bold leading-5 tracking-wide text-brand-600">
+                      {language?.name ?? translation.langCode ?? 'Unknown language'}
+                    </p>
+                    <p className="m-0 text-xs text-slate-500">
+                      {categoryName ?? category?.slug ?? (content.contentType === 'INTRODUCTION' ? 'Root level' : 'Category unavailable')}
+                    </p>
                   </div>
+                  {renderTranslationStatus?.(translation) ?? <StatusBadge status={translation.status} />}
+                </div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] text-slate-500">Updated {formatUpdatedAt(translation.updatedAt)}</span>
                 </div>                
                 <p className="m-0 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-600">{translation.body}</p>
                 {renderTranslationVisibility?.(translation)}

@@ -3195,6 +3195,7 @@ export default function Categories() {
         <ContentTranslationsModal
           content={viewingArticle}
           languages={languages}
+          categories={categories}
           allowedLanguageCodes={[effectiveSourceLanguageCode]}
           error={error}
           renderTranslationStatus={translation => {
