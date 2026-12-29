@@ -1,0 +1,19 @@
+FROM node:20-bookworm-slim
+
+WORKDIR /app
+
+COPY package*.json ./
+COPY packages/api/package*.json packages/api/
+COPY packages/bot/package*.json packages/bot/
+COPY packages/dashboard/package*.json packages/dashboard/
+
+RUN npm ci --ignore-scripts
+
+COPY packages/bot packages/bot
+
+WORKDIR /app/packages/bot
+
+ENV NODE_ENV=production
+EXPOSE 10000
+
+CMD ["node", "src/index.js"]

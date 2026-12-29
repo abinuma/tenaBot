@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+**/.env
+.git
+.gitignore
+coverage
+**/coverage
+packages/api/src/generated
+.agents
+.claude
+.gemini
+.windsurf
+*.log
