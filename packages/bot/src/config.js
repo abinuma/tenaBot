@@ -18,6 +18,20 @@ try {
   throw new Error('API_BASE_URL must be a valid http or https URL');
 }
 
+let ragApiUrl = null;
+const rawRagApiUrl = process.env.RAG_API_URL?.trim();
+if (rawRagApiUrl) {
+  try {
+    const parsedRagUrl = new URL(rawRagApiUrl);
+    if (!['http:', 'https:'].includes(parsedRagUrl.protocol)) {
+      throw new Error('Unsupported protocol');
+    }
+    ragApiUrl = parsedRagUrl.toString().replace(/\/$/, '');
+  } catch {
+    throw new Error('RAG_API_URL must be a valid http or https URL');
+  }
+}
+
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'];
 const logLevel = process.env.LOG_LEVEL?.trim() || 'info';
 if (!LOG_LEVELS.includes(logLevel)) {
@@ -57,6 +71,8 @@ const config = Object.freeze({
   femaleAppStoreUrl: getStoreUrl('FEMALE_APP_STORE_URL', appStoreUrl),
   femalePlayStoreUrl: getStoreUrl('FEMALE_PLAY_STORE_URL', playStoreUrl),
   apiTimeoutMs: Number(process.env.API_TIMEOUT_MS || 10_000),
+  ragApiUrl,
+  ragTimeoutMs: Number(process.env.RAG_TIMEOUT_MS || 30_000),
   apiMaxRetries: process.env.NODE_ENV === 'test' ? 0 : Number(process.env.API_MAX_RETRIES || 25),
   apiRetryDelayMs: process.env.NODE_ENV === 'test' ? 10 : Number(process.env.API_RETRY_DELAY_MS || 3000),
   logLevel,

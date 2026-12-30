@@ -8,6 +8,7 @@ import registerStartHandler from './handlers/start.js';
 import { registerLanguageHandlers, showLanguageMenu } from './handlers/language.js';
 import { registerContentHandlers } from './handlers/content.js';
 import { registerQuestionHandlers } from './handlers/question.js';
+import { registerRagHandlers } from './handlers/rag.js';
 import { registerAppDownloadHandler } from './handlers/appDownload.js';
 import { registerDevResetHandler, registerProfileHandlers, startProfileSetup } from './handlers/profile.js';
 import { createLogger } from './utils/logger.js';
@@ -28,6 +29,7 @@ registerLanguageHandlers(bot, { onboardingLanguageSelected: continueFirstTimeSet
 registerContentHandlers(bot);
 registerQuestionHandlers(bot);
 registerAppDownloadHandler(bot);
+registerRagHandlers(bot);
 
 bot.catch(friendlyErrorHandler);
 

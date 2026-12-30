@@ -51,10 +51,53 @@ services:
     environment:
       NODE_ENV: production
       API_BASE_URL: http://api:3000
+      RAG_API_URL: http://rag:3001
       PORT: 10000
     depends_on:
       api:
         condition: service_healthy
+      rag:
+        condition: service_healthy
+    networks:
+      - tenalink
+
+  rag_postgres:
+    image: pgvector/pgvector:pg15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${RAG_POSTGRES_DB:-tenalink_rag}
+      POSTGRES_USER: ${RAG_POSTGRES_USER:-tenalink_rag}
+      POSTGRES_PASSWORD: ${RAG_POSTGRES_PASSWORD:-${POSTGRES_PASSWORD}}
+    volumes:
+      - rag_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - tenalink
+
+  rag:
+    build:
+      context: .
+      dockerfile: Dockerfile.rag
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://${RAG_POSTGRES_USER:-tenalink_rag}:${RAG_POSTGRES_PASSWORD:-${POSTGRES_PASSWORD}}@rag_postgres:5432/${RAG_POSTGRES_DB:-tenalink_rag}?schema=public
+    depends_on:
+      rag_postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     networks:
       - tenalink
 
@@ -79,3 +122,4 @@ networks:
 
 volumes:
   postgres_data:
+  rag_postgres_data:

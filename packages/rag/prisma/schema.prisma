@@ -1,0 +1,81 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+/// RAG corpus document (ingest-ready Markdown front matter).
+model RagDocument {
+  id                 String     @id
+  title              String
+  domain             String
+  tradition          String?
+  version            Int        @default(1)
+  sourceFile         String?
+  sourceLanguage     String?
+  translationMethod  String?    @db.Text
+  scriptureVersion   String?
+  reviewStatus       String?    @db.Text
+  language           String     @default("en")
+  sourcePages        Int?
+  prepared           String?
+  superseded         Boolean    @default(false)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+  chunks             RagChunk[]
+
+  @@index([domain, tradition])
+  @@index([domain, superseded])
+  @@map("rag_documents")
+}
+
+/// RAG chunk + Gemini embedding (vector(768) via pgvector).
+model RagChunk {
+  id           String                      @id @default(uuid())
+  documentId   String
+  orderIndex   Int
+  textEn       String                      @db.Text
+  section      String?
+  page         Int?
+  domain       String
+  tradition    String?
+  embedding    Unsupported("vector(768)")?
+  tsv          Unsupported("tsvector")?
+  createdAt    DateTime                    @default(now())
+  updatedAt    DateTime                    @updatedAt
+  document     RagDocument                 @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, orderIndex])
+  @@index([domain, tradition])
+  @@map("rag_chunks")
+}
+
+/// Glossary for FTS expansion.
+model RagGlossaryTerm {
+  id           String   @id @default(uuid())
+  domain       String
+  canonicalEn  String
+  synonymsEn   String[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([domain, canonicalEn])
+  @@index([domain])
+  @@map("rag_glossary_terms")
+}
+
+/// Sticky refuse after crisis/dosage. userId stores the host subject id.
+model RagStickySafety {
+  userId    String   @id
+  kind      String
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+  @@map("rag_sticky_safety")
+}

@@ -1,0 +1,24 @@
+FROM node:20-bookworm-slim
+
+WORKDIR /app
+
+COPY packages/rag/package.json ./
+RUN npm install --ignore-scripts
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY packages/rag/tsconfig*.json ./
+COPY packages/rag/prisma ./prisma
+COPY packages/rag/rag ./rag
+COPY packages/rag/src ./src
+
+RUN npm run db:generate
+RUN npm run build
+
+ENV NODE_ENV=production
+ENV PORT=3001
+EXPOSE 3001
+
+CMD ["node", "dist/main.js"]
