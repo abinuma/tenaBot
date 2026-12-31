@@ -31,6 +31,7 @@ export declare class GeminiClient {
         }>;
         responseLanguageCode: string;
         responseLanguageName?: string;
+        strictScript?: boolean;
         requireCitations?: boolean;
     }): Promise<Call2Result>;
     call2CiteOnly(params: {
@@ -62,4 +63,6 @@ export declare class GeminiClient {
 export declare function buildCall2LanguageInstruction(params: {
     responseLanguageCode: string;
     responseLanguageName?: string;
+    strictScript?: boolean;
 }): string;
+export declare function answerUsesAllowedScript(answer: string, languageCode: string): boolean;

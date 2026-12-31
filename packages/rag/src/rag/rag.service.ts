@@ -32,7 +32,7 @@ import {
   redactUngroundedQuantities,
 } from './gates/dosage.rules';
 import { passesPreLlmGate } from './gates/pre-llm.gate';
-import { GeminiClient } from './gemini/gemini.client';
+import { answerUsesAllowedScript, GeminiClient } from './gemini/gemini.client';
 import { GlossaryService } from './glossary/glossary.service';
 import { isRagUnsupportedLanguageCode } from './language/rag-supported-lang';
 import { resolveAnswerLanguageCode } from './language/detect-query-language';
@@ -356,6 +356,26 @@ export class RagService {
             responseLanguageName: answerLangName,
           });
 
+      if (!answerUsesAllowedScript(call2.answer, answerLangCode || 'en')) {
+        this.logger.warn(
+          `Call2 returned mixed/invalid script for ${answerLangCode || 'en'} — retrying with strict script rules`,
+        );
+        call2 = await this.gemini.call2Generate({
+          questionEn: call1.faithfulTranslation,
+          chunks: call2Chunks,
+          responseLanguageCode: answerLangCode || 'en',
+          responseLanguageName: answerLangName,
+          strictScript: true,
+        });
+      }
+
+      if (!answerUsesAllowedScript(call2.answer, answerLangCode || 'en')) {
+        this.logger.warn(
+          `Call2 still returned invalid script for ${answerLangCode || 'en'} — refusing answer`,
+        );
+        return this.scriptValidationRefusal(answerLangCode || 'en');
+      }
+
       const allowed = new Set(answerChunks.map((c) => c.id));
       let used = [
         ...new Set(
@@ -522,5 +542,19 @@ export class RagService {
       default:
         return 'I cannot answer that safely here. Please talk to a person.';
     }
+  }
+
+  private scriptValidationRefusal(languageCode: string): RagAskResponseDto {
+    const code = languageCode.trim().toLowerCase();
+    const answer = code === 'am'
+      ? 'ይቅርታ፣ መልሱን በትክክለኛው ፊደል ማቅረብ አልቻልኩም። እባክዎ እንደገና ይሞክሩ።'
+      : code === 'ti'
+        ? 'ይቕሬታ፣ ነቲ መልሲ ብትኽክለኛ ፊደል ከቕርቦ ኣይከኣልኩን። በጃኹም እንደገና ፈትኑ።'
+        : code === 'so'
+          ? 'Waan ka xumahay, jawaabta kuma soo saari karin qoraalka saxda ah. Fadlan mar kale isku day.'
+          : code === 'or' || code === 'om'
+            ? 'Sorry, ani deebii kana qubee sirriin kennuu hin dandeenye. Maaloo irra deebiʼii yaali.'
+            : 'Sorry, I could not provide the answer in the required language script. Please try again.';
+    return { status: 'refuse', escalate: false, refuseKind: 'validation', answer };
   }
 }

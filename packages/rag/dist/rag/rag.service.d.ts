@@ -25,4 +25,5 @@ export declare class RagService {
     private refuse;
     private emergency;
     private refuseCopy;
+    private scriptValidationRefusal;
 }

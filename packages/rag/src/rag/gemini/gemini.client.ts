@@ -141,6 +141,7 @@ export class GeminiClient {
     /** User language for the final answer (retrieval stays English). */
     responseLanguageCode: string;
     responseLanguageName?: string;
+    strictScript?: boolean;
     /** Stricter reminder used on citation retry — still fail-closed if empty. */
     requireCitations?: boolean;
   }): Promise<Call2Result> {
@@ -168,6 +169,7 @@ export class GeminiClient {
       buildCall2LanguageInstruction({
         responseLanguageCode: params.responseLanguageCode,
         responseLanguageName: params.responseLanguageName,
+        strictScript: params.strictScript,
       }),
       `Question:\n${params.questionEn}`,
       `Chunks:\n${corpus}`,
@@ -466,6 +468,7 @@ export class GeminiClient {
 export function buildCall2LanguageInstruction(params: {
   responseLanguageCode: string;
   responseLanguageName?: string;
+  strictScript?: boolean;
 }): string {
   const code = (params.responseLanguageCode || 'en').trim() || 'en';
   const name = params.responseLanguageName?.trim();
@@ -479,14 +482,32 @@ export function buildCall2LanguageInstruction(params: {
         : codeLower === 'or' || codeLower === 'so' || codeLower === 'aa'
           ? `Write natural ${label} wording; do not leave the answer in English.`
           : 'Do not answer in English unless the user language code is en.';
+  const scriptRule =
+    codeLower === 'am' || codeLower === 'ti'
+      ? 'Use only Ethiopic/Geʽez characters plus ordinary punctuation, spaces, and digits. Never use Arabic, Latin, Chinese, Cyrillic, or any other script.'
+      : codeLower === 'en' || codeLower === 'or' || codeLower === 'om' || codeLower === 'so'
+        ? 'Use only Latin characters plus ordinary punctuation, spaces, and digits. Never use Arabic, Ethiopic, Chinese, Cyrillic, or any other script.'
+        : 'Use only characters from the selected language script plus ordinary punctuation, spaces, and digits. Never mix scripts.';
   return [
     `CRITICAL: The "answer" field MUST be written entirely in the user's language: ${label}.`,
     mustNative,
+    scriptRule,
+    params.strictScript ? 'CRITICAL RETRY: The previous answer used an invalid script. Rewrite the entire answer using only the allowed script.' : '',
     'The chunks are English; translate/synthesize faithfully into that language only.',
     'Do not invent facts, dosages, numbers, or citations; keep medical meaning accurate and grounded in the chunks.',
     'If the chunks are insufficient, say so briefly in the user language — do not pad with ungrounded advice.',
     'If you cannot write in that language, still attempt it — never default the whole answer to English.',
   ].join(' ');
+}
+
+/** True when an answer uses only the script permitted for its response language. */
+export function answerUsesAllowedScript(answer: string, languageCode: string): boolean {
+  const code = (languageCode || 'en').trim().toLowerCase();
+  const allowed = code === 'am' || code === 'ti' ? 'Ethiopic' : 'Latin';
+  const pattern = allowed === 'Ethiopic'
+    ? /^[\p{Script=Ethiopic}\p{Script=Common}\p{Script=Inherited}\s]*$/u
+    : /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}\s]*$/u;
+  return pattern.test(answer ?? '');
 }
 
 function l2Normalize(values: number[]): number[] {
