@@ -2477,8 +2477,8 @@ className={`${selectedCategory
                   setDraggedCategoryId(null);
                   setDragOverCategoryId(null);
                 },
-                onDrop: category => {
-                  const draggedCategory = categories.find(item => item.id === draggedCategoryId);
+                onDrop: (category, touchDraggedCategory) => {
+                  const draggedCategory = touchDraggedCategory ?? categories.find(item => item.id === draggedCategoryId);
                   setDraggedCategoryId(null);
                   setDragOverCategoryId(null);
                   if (draggedCategory && draggedCategory.id !== category.id) {

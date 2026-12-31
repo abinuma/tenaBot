@@ -59,7 +59,7 @@ export default function DataTable({
       const targetRow = element?.closest?.('tr[data-row-drag-id]');
       const targetId = targetRow?.dataset.rowDragId;
       const target = rows.find(item => String(item.id) === targetId);
-      if (shouldDrop && target && target.id !== active.row.id) rowDrag.onDrop?.(target);
+      if (shouldDrop && target && target.id !== active.row.id) rowDrag.onDrop?.(target, active.row);
       active.preview?.remove();
       touchDragRef.current = null;
       rowDrag.onDragEnd?.();
