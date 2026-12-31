@@ -233,6 +233,34 @@ export default function AppLayout() {
                 </nav>
               </div>
               <div className="border-t border-slate-200 pt-4">
+                <button
+                  className="mb-3 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-slate-600 transition-colors hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                  type="button"
+                  aria-label={nightMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                  aria-pressed={nightMode}
+                  onClick={() => setNightMode(value => !value)}
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="relative grid h-8 w-8 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+                      <img
+                        className={`pointer-events-none absolute h-4 w-4 dark:invert ${nightMode ? 'opacity-100' : 'opacity-0'}`}
+                        src="/sun.svg"
+                        alt=""
+                        aria-hidden="true"
+                      />
+                      <img
+                        className={`pointer-events-none absolute h-4 w-4 ${nightMode ? 'opacity-0' : 'opacity-100'}`}
+                        src="/moon.svg"
+                        alt=""
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span>{nightMode ? 'Bright mode' : 'Dark mode'}</span>
+                  </span>
+                  <span className={`relative h-6 w-11 rounded-full transition-colors ${nightMode ? 'bg-brand-600' : 'bg-slate-200 dark:bg-slate-700'}`} aria-hidden="true">
+                    <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${nightMode ? 'translate-x-6' : 'translate-x-1'}`} />
+                  </span>
+                </button>
                 <p className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-[1.2px] text-slate-400">Account</p>
                 <div className="px-3 py-2">
                   <p className="m-0 text-sm font-bold text-slate-800">{staff?.name || 'Workspace Admin'}</p>
