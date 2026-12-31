@@ -24,6 +24,34 @@ export default function DataTable({
     event.currentTarget.setPointerCapture?.(event.pointerId);
     rowDrag.onDragStart?.(row);
 
+    const preview = document.createElement('div');
+    preview.textContent = rowDrag.getLabel?.(row) ?? row.slug ?? '';
+    Object.assign(preview.style, {
+      position: 'fixed',
+      zIndex: '9999',
+      pointerEvents: 'none',
+      maxWidth: 'min(320px, calc(100vw - 32px))',
+      overflow: 'hidden',
+      padding: '8px 12px',
+      border: '1px solid #e2e8f0',
+      borderRadius: '8px',
+      background: '#ffffff',
+      boxShadow: '0 8px 24px rgba(15, 23, 42, 0.2)',
+      color: '#1e293b',
+      font: '600 12px system-ui, sans-serif',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      transform: 'translate(12px, 12px)',
+    });
+    document.body.append(preview);
+    touchDragRef.current.preview = preview;
+
+    const movePreview = moveEvent => {
+      preview.style.left = `${moveEvent.clientX}px`;
+      preview.style.top = `${moveEvent.clientY}px`;
+    };
+    movePreview(event);
+
     const finish = (dropEvent, shouldDrop) => {
       const active = touchDragRef.current;
       if (!active || active.pointerId !== dropEvent.pointerId) return;
@@ -32,9 +60,11 @@ export default function DataTable({
       const targetId = targetRow?.dataset.rowDragId;
       const target = rows.find(item => String(item.id) === targetId);
       if (shouldDrop && target && target.id !== active.row.id) rowDrag.onDrop?.(target);
+      active.preview?.remove();
       touchDragRef.current = null;
       rowDrag.onDragEnd?.();
       document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointermove', movePreview);
       document.removeEventListener('pointerup', up);
       document.removeEventListener('pointercancel', cancel);
     };
@@ -51,6 +81,7 @@ export default function DataTable({
     const up = upEvent => finish(upEvent, true);
     const cancel = cancelEvent => finish(cancelEvent, false);
     document.addEventListener('pointermove', move, { passive: false });
+    document.addEventListener('pointermove', movePreview, { passive: true });
     document.addEventListener('pointerup', up, { passive: false });
     document.addEventListener('pointercancel', cancel, { passive: false });
   }
