@@ -41,9 +41,9 @@ export class RagAskRequestDto {
   @MaxLength(80)
   languageName?: string;
 
-  @ApiProperty({ enum: ['clinical', 'religion'] })
-  @IsIn(['clinical', 'religion'])
-  domain!: 'clinical' | 'religion';
+  @ApiProperty({ enum: ['auto', 'clinical', 'religion'] })
+  @IsIn(['auto', 'clinical', 'religion'])
+  domain!: 'auto' | 'clinical' | 'religion';
 
   @ApiPropertyOptional({
     description: 'Host religion / tradition. Mapped to catholic | muslim | protestant.',

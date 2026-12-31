@@ -29,6 +29,10 @@ const rrf_service_1 = require("./retrieval/rrf.service");
 const map_tradition_1 = require("./tradition/map-tradition");
 const language_names_1 = require("./language/language-names");
 const detect_query_language_2 = require("./language/detect-query-language");
+const FAITH_INTENT_PATTERN = /\b(?:faith|relig(?:ion|ious)|catholic|muslim|islam|christ(?:ian|ianity)|protestant|orthodox|church|bible|quran|koran|scripture|prayer|pray|fast(?:ing)?|hijab|modesty|virginity|abstinence|according to my (?:faith|religion)|according to (?:islam|christianity|catholicism))\b/i;
+function resolveAutoDomain(text) {
+    return FAITH_INTENT_PATTERN.test(text) ? 'religion' : 'clinical';
+}
 let RagService = RagService_1 = class RagService {
     constructor(prisma, config, gemini, glossary, retrieval, stickySafety) {
         this.prisma = prisma;
@@ -93,10 +97,7 @@ let RagService = RagService_1 = class RagService {
                 message: 'Language is not supported for RAG',
             });
         }
-        const tradition = dto.tradition ?? (0, map_tradition_1.mapUserReligionToTradition)(dto.religionType);
-        if (dto.domain === 'religion' && !tradition) {
-            return this.refuse('out_of_scope');
-        }
+        let domain = dto.domain === 'religion' ? 'religion' : 'clinical';
         const priorUserTexts = dto.priorTurns
             ?.filter((t) => t.role === 'user')
             .map((t) => t.text) ?? [];
@@ -172,6 +173,14 @@ let RagService = RagService_1 = class RagService {
             if ((0, emergency_rules_1.anyEmergencyHit)([call1.faithfulTranslation], 'user')) {
                 return this.emergency(userId, true);
             }
+            if (dto.domain === 'auto') {
+                domain = resolveAutoDomain(call1.faithfulTranslation);
+                this.logger.debug(`Auto domain selected: ${domain}`);
+            }
+            const tradition = dto.tradition ?? (0, map_tradition_1.mapUserReligionToTradition)(dto.religionType);
+            if (domain === 'religion' && !tradition) {
+                return this.refuse('out_of_scope');
+            }
             if (stickyDosage) {
                 return this.refuse('dosage_intent', userId, false);
             }
@@ -182,15 +191,15 @@ let RagService = RagService_1 = class RagService {
             ])) {
                 return this.refuse('dosage_intent', userId, historyOmitted);
             }
-            const { retrievalQuery } = await this.glossary.buildRetrievalQuery(dto.domain, call1.faithfulTranslation, call1.expansionTerms);
+            const { retrievalQuery } = await this.glossary.buildRetrievalQuery(domain, call1.faithfulTranslation, call1.expansionTerms);
             const followUpRewrite = priorUserTexts.length > 0;
             const skipOriginalLeg = followUpRewrite ||
                 (answerLangCode.length > 0 &&
                     !(0, extractive_1.isEnglishLanguageCode)(answerLangCode));
             const rerankOn = this.isRerankEnabled();
             const retrieved = await this.retrieval.hybridRetrieve({
-                domain: dto.domain,
-                tradition: dto.domain === 'religion' ? tradition : null,
+                domain,
+                tradition: domain === 'religion' ? tradition : null,
                 faithfulTranslation: call1.faithfulTranslation,
                 retrievalQuery,
                 originalQuery: dto.query,

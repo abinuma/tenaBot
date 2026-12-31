@@ -88,6 +88,7 @@ export function registerLanguageHandlers(bot, { onboardingLanguageSelected } = {
         contentPage: null,
         onboardingLanguageSelection: false,
         ragMode: ragActive,
+        ragDomain: null,
         ...(ragActive ? { botFlow: null } : {}),
       });
 

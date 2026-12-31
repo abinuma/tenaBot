@@ -44,6 +44,15 @@ import { mapUserReligionToTradition } from './tradition/map-tradition';
 import { languageDisplayName } from './language/language-names';
 import { normalizeLanguageCode } from './language/detect-query-language';
 
+// The question is classified after Call1 has translated it into English. Keep
+// this intentionally conservative: ordinary health questions stay clinical;
+// religion is selected only when the user explicitly mentions faith/tradition.
+const FAITH_INTENT_PATTERN = /\b(?:faith|relig(?:ion|ious)|catholic|muslim|islam|christ(?:ian|ianity)|protestant|orthodox|church|bible|quran|koran|scripture|prayer|pray|fast(?:ing)?|hijab|modesty|virginity|abstinence|according to my (?:faith|religion)|according to (?:islam|christianity|catholicism))\b/i;
+
+function resolveAutoDomain(text: string): 'clinical' | 'religion' {
+  return FAITH_INTENT_PATTERN.test(text) ? 'religion' : 'clinical';
+}
+
 @Injectable()
 export class RagService {
   private readonly logger = new Logger(RagService.name);
@@ -127,11 +136,8 @@ export class RagService {
       });
     }
 
-    const tradition =
-      dto.tradition ?? mapUserReligionToTradition(dto.religionType);
-    if (dto.domain === 'religion' && !tradition) {
-      return this.refuse('out_of_scope');
-    }
+    let domain: 'clinical' | 'religion' =
+      dto.domain === 'religion' ? 'religion' : 'clinical';
 
     const priorUserTexts =
       dto.priorTurns
@@ -236,6 +242,17 @@ export class RagService {
         return this.emergency(userId, true);
       }
 
+      if (dto.domain === 'auto') {
+        domain = resolveAutoDomain(call1.faithfulTranslation);
+        this.logger.debug(`Auto domain selected: ${domain}`);
+      }
+
+      const tradition =
+        dto.tradition ?? mapUserReligionToTradition(dto.religionType);
+      if (domain === 'religion' && !tradition) {
+        return this.refuse('out_of_scope');
+      }
+
       if (stickyDosage) {
         return this.refuse('dosage_intent', userId, false);
       }
@@ -251,7 +268,7 @@ export class RagService {
       }
 
       const { retrievalQuery } = await this.glossary.buildRetrievalQuery(
-        dto.domain,
+        domain,
         call1.faithfulTranslation,
         call1.expansionTerms,
       );
@@ -266,8 +283,8 @@ export class RagService {
 
       const rerankOn = this.isRerankEnabled();
       const retrieved = await this.retrieval.hybridRetrieve({
-        domain: dto.domain,
-        tradition: dto.domain === 'religion' ? tradition : null,
+        domain,
+        tradition: domain === 'religion' ? tradition : null,
         faithfulTranslation: call1.faithfulTranslation,
         retrievalQuery,
         originalQuery: dto.query,

@@ -29,13 +29,12 @@ import {
   refreshCategoryLocation,
 } from '../utils/categoryNavigation.js';
 import { replySequentially } from '../utils/telegram.js';
-import { getRootWelcomeText, getQuestionSubmissionText } from '../data/staticTexts.js';
+import { getQuestionSubmissionText } from '../data/staticTexts.js';
 import { createLogger } from '../utils/logger.js';
 import { profileComplete, startProfileSetup } from './profile.js';
 import { showAppDownloadOptions } from './appDownload.js';
 import { startQuestionIdeaFlow } from './question.js';
-import { isRagLanguage, RAG_BROWSE_TREE, showRagPrompt } from './rag.js';
-import { isRagConfigured } from '../ragClient.js';
+import { RAG_BROWSE_TREE } from './rag.js';
 
 const log = createLogger('content');
 import {
@@ -599,9 +598,6 @@ export function registerContentHandlers(bot) {
     buttonPattern('buttons.learn'),
     withFriendlyErrors(ctx => {
       if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
-      if (isRagConfigured() && isRagLanguage(resolveChatLanguage(ctx))) {
-        return showRagPrompt(ctx);
-      }
       return showTopicList(ctx);
     })
   );
@@ -612,9 +608,6 @@ export function registerContentHandlers(bot) {
     withFriendlyErrors(async ctx => {
       await answerQuietly(ctx);
       if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
-      if (isRagConfigured() && isRagLanguage(resolveChatLanguage(ctx))) {
-        return showRagPrompt(ctx);
-      }
       return showTopicList(ctx);
     })
   );

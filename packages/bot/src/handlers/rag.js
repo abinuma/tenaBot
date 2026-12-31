@@ -1,4 +1,3 @@
-import { Markup } from 'telegraf';
 import { askRag, isRagConfigured } from '../ragClient.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
@@ -12,21 +11,10 @@ export const RAG_SUPPORTED_LANGUAGES = new Set(['en', 'am', 'om', 'or', 'ti', 's
 const MAX_PRIOR_TURNS = 6;
 const TELEGRAM_MAX_LENGTH = 4096;
 
-const DOMAIN_CLINICAL = 'rag_domain_clinical';
-const DOMAIN_RELIGION = 'rag_domain_religion';
 export const RAG_BROWSE_TREE = 'rag_browse_tree';
 
 export function showRagPrompt(ctx) {
-  return ctx.reply(
-    'You can ask me a health question directly by typing below, or choose a mode:',
-    Markup.inlineKeyboard([
-      [
-        Markup.button.callback('Health (Clinical)', DOMAIN_CLINICAL),
-        Markup.button.callback('Faith & Health', DOMAIN_RELIGION),
-      ],
-      [Markup.button.callback('Browse Topics (Tree)', RAG_BROWSE_TREE)],
-    ])
-  );
+  return ctx.reply('You can ask me any health question directly by typing below.');
 }
 
 export function isRagLanguage(langCode) {
@@ -70,24 +58,6 @@ export function registerRagHandlers(bot) {
     })
   );
 
-  bot.action(
-    DOMAIN_CLINICAL,
-    withFriendlyErrors(async ctx => {
-      await ctx.answerCbQuery();
-      updateChatSession(ctx.chat?.id, { ragDomain: 'clinical' });
-      return ctx.reply('Clinical Q&A selected. Send your health question.');
-    })
-  );
-
-  bot.action(
-    DOMAIN_RELIGION,
-    withFriendlyErrors(async ctx => {
-      await ctx.answerCbQuery();
-      updateChatSession(ctx.chat?.id, { ragDomain: 'religion' });
-      return ctx.reply('Faith & Health Q&A selected. Send your question.');
-    })
-  );
-
   bot.on(
     'text',
     withFriendlyErrors(async (ctx, next) => {
@@ -111,16 +81,9 @@ export function registerRagHandlers(bot) {
 async function handleRagQuery(ctx, query, langCode) {
   const chatId = ctx.chat?.id;
   const session = getChatSession(chatId) ?? {};
-  const domain = session.ragDomain === 'religion' ? 'religion' : 'clinical';
   const rawReligion = ctx.state.user?.profile?.religion?.trim();
   const religionType =
     rawReligion && rawReligion.toLowerCase() !== 'not provided' ? rawReligion : undefined;
-
-  if (domain === 'religion' && !religionType) {
-    return ctx.reply(
-      'Please set your religion in your Profile first to ask Faith & Health questions, or use /ask to switch to Health (Clinical).'
-    );
-  }
 
   const subjectId = ctx.state.user?.id ?? ctx.state.telegramChatId ?? String(chatId ?? 'anonymous');
   const priorTurns = Array.isArray(session.ragTurns) ? session.ragTurns.slice(-MAX_PRIOR_TURNS) : [];
@@ -132,7 +95,7 @@ async function handleRagQuery(ctx, query, langCode) {
       subjectId,
       query,
       languageCode: langCode,
-      domain,
+      domain: 'auto',
       religionType,
       priorTurns,
     });

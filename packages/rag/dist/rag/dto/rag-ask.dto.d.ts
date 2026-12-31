@@ -6,7 +6,7 @@ export declare class RagAskRequestDto {
     query: string;
     languageCode: string;
     languageName?: string;
-    domain: 'clinical' | 'religion';
+    domain: 'auto' | 'clinical' | 'religion';
     religionType?: string;
     tradition?: 'catholic' | 'muslim' | 'protestant';
     priorTurns?: RagPriorTurnDto[];

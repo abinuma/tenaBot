@@ -25,9 +25,9 @@ describe('formatRagReply & splitTelegramMessage', () => {
         { title: 'Medical', section: 'Cycle', page: 12 },
       ],
     });
-    expect(text).toContain('Rest and hydration help.');
-    expect(text).toBe('Answer');
-    expect(text.match(/Medical — Cycle — p\.12/g)).toHaveLength(1);
+    expect(text).toBe('Rest and hydration help.');
+    expect(text).not.toContain('Sources:');
+    expect(text).not.toContain('Medical — Cycle — p.12');
   });
 
   it('omits citations on refuse or emergency responses', () => {

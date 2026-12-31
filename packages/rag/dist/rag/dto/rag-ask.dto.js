@@ -52,8 +52,8 @@ __decorate([
     __metadata("design:type", String)
 ], RagAskRequestDto.prototype, "languageName", void 0);
 __decorate([
-    (0, swagger_1.ApiProperty)({ enum: ['clinical', 'religion'] }),
-    (0, class_validator_1.IsIn)(['clinical', 'religion']),
+    (0, swagger_1.ApiProperty)({ enum: ['auto', 'clinical', 'religion'] }),
+    (0, class_validator_1.IsIn)(['auto', 'clinical', 'religion']),
     __metadata("design:type", String)
 ], RagAskRequestDto.prototype, "domain", void 0);
 __decorate([
