@@ -1747,6 +1747,116 @@ export default function Categories() {
 
   return (
     <div className="space-y-5">
+      {!selectedCategory && !formOpen && (
+        <div className="-mx-4 -my-6 flex flex-col gap-6 px-4 py-4 md:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="m-0 font-serif text-[28px] font-bold leading-[34px] tracking-[-0.25px] text-slate-800">
+              Categories
+            </h1>
+            {canManageCategories && (
+              <button
+                className="inline-flex shrink-0 items-center justify-center rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700"
+                type="button"
+                onClick={startRootTopic}
+              >
+                Add root topic
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="grid min-w-[140px] flex-1 gap-1 text-[12px] font-bold text-slate-600" htmlFor="mobile-browse-language">
+              Browse Language
+              <select
+                id="mobile-browse-language"
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-normal text-slate-800 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+                value={effectiveSourceLanguageCode}
+                onChange={event => {
+                  const newLang = event.target.value;
+                  setSourceLanguageCode(newLang);
+                  try { localStorage.setItem('tenalink_category_browse_lang', newLang); } catch (_) {}
+                }}
+              >
+                {activeLanguages.map(language => <option key={language.code} value={language.code}>{language.name}</option>)}
+              </select>
+            </label>
+            <div className="grid gap-1">
+              <span className="text-[12px] font-bold text-slate-600">Filter by Sex</span>
+              <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1" role="group" aria-label="Filter by sex">
+                {[['all', 'All'], ['female', 'Female'], ['male', 'Male']].map(([value, label]) => (
+                  <button
+                    key={value}
+                    className={`rounded-md px-2 py-1.5 text-[11px] font-bold ${sexFilter === value ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+                    type="button"
+                    aria-pressed={sexFilter === value}
+                    onClick={() => setSexFilter(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm" aria-label="Root topics list">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+              <span className="text-[12px] font-bold uppercase tracking-[0.6px] text-slate-400">Topic / Subtopic</span>
+              <span className="text-[12px] tabular-nums text-slate-400">{localizedVisibleCategories.length} items</span>
+            </div>
+            {resource.loading && localizedVisibleCategories.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-slate-400" role="status">Loading topics…</div>
+            ) : resource.error && localizedVisibleCategories.length === 0 ? (
+              <div className="p-4" role="alert">
+                <p className="m-0 text-xs text-rose-800">{formatErrorMessage(resource.error)}</p>
+                <button className="mt-2 text-xs font-bold text-brand-700" type="button" onClick={() => resource.reload().catch(() => {})}>Try again</button>
+              </div>
+            ) : localizedVisibleCategories.length === 0 ? (
+              <p className="m-0 px-4 py-8 text-center text-sm text-slate-600">No root topics yet</p>
+            ) : (
+              <div className="divide-y divide-slate-200">
+                {localizedVisibleCategories.map(category => (
+                  <div className="flex flex-col gap-3 p-4" key={category.id}>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        {canManageCategories && (
+                          <span className="rounded bg-slate-100 px-2 py-1 font-mono text-[12px] text-slate-800">
+                            {categoryIds.get(category.id)}
+                          </span>
+                        )}
+                        <span className="text-[13px] tabular-nums text-slate-600">
+                          {translationCount(category.translations, effectiveSourceLanguageCode)} translation{translationCount(category.translations, effectiveSourceLanguageCode) === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      {canManageCategories && (
+                        <span className="inline-flex h-9 w-9 items-center justify-center rounded text-xl text-slate-400" aria-label={`Reorder ${categoryIds.get(category.id)} topic`}>
+                          ⋮⋮
+                        </span>
+                      )}
+                    </div>
+                    <Link className="text-[15px] font-bold leading-5 text-slate-800 hover:text-brand-700 hover:underline" to={`/categories/${category.id}`}>
+                      {categoryLabel(category, effectiveSourceLanguageCode)}
+                    </Link>
+                    <div className="flex items-center justify-end">
+                      {canManageCategories ? (
+                        <button
+                          className={`rounded px-2 py-1 text-xs font-bold ${category.isActive ? 'text-rose-700 hover:bg-rose-50' : 'text-emerald-700 hover:bg-emerald-50'}`}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => toggleActive(category)}
+                        >
+                          {category.isActive ? 'Deactivate' : 'Activate'}
+                        </button>
+                      ) : <StatusBadge status={category.isActive ? 'ACTIVE' : 'INACTIVE'} />}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      <div className={!selectedCategory && !formOpen ? 'hidden md:block' : ''}>
       {selectedCategory && (
         <div className="flex items-center justify-between gap-3">
           <button
@@ -3274,6 +3384,7 @@ className={`${selectedCategory
           }}
         />
       )}
+      </div>
     </div>
   );
 }

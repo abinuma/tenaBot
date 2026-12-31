@@ -164,6 +164,79 @@ export default function Languages() {
 
   return (
     <div className="space-y-5">
+      <div className="-mx-4 -my-6 flex flex-col gap-6 px-4 py-4 md:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="m-0 font-serif text-[28px] font-bold leading-[34px] tracking-[-0.25px] text-slate-800">Languages</h1>
+          {canManage && (
+            <button className="inline-flex shrink-0 items-center justify-center rounded-lg bg-brand-600 px-3 py-2 text-xs font-bold text-white hover:bg-brand-700" type="button" onClick={startNewLanguage}>
+              Add language
+            </button>
+          )}
+        </div>
+
+        <section className="grid grid-cols-2 gap-3" aria-label="Language metrics">
+          <article className="flex min-h-[104px] flex-col justify-between gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[13px] text-slate-600">Configured languages</span>
+            <strong className="font-serif text-[28px] font-bold leading-none text-slate-800">{resource.loading ? '…' : languages.length}</strong>
+          </article>
+          <article className="flex min-h-[104px] flex-col justify-between gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+            <span className="text-[13px] text-slate-600">Currently active</span>
+            <strong className="font-serif text-[28px] font-bold leading-none text-brand-700">{resource.loading ? '…' : activeCount}</strong>
+          </article>
+        </section>
+
+        {error && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert">
+            <span>{error}</span>
+            <button className="font-bold text-rose-900" type="button" onClick={() => { setError(''); resource.reload(); }}>Retry</button>
+          </div>
+        )}
+
+        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm" aria-label="Configured languages list">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2">
+            <span className="text-[12px] font-bold uppercase tracking-[0.6px] text-slate-400">Language</span>
+            <span className="text-[12px] font-bold uppercase tracking-[0.6px] text-slate-400">Status</span>
+          </div>
+          {resource.loading && languages.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-400" role="status">Loading languages…</div>
+          ) : resource.error && languages.length === 0 ? (
+            <div className="p-4" role="alert">
+              <p className="m-0 text-xs text-rose-800">{resource.error.message}</p>
+              <button className="mt-2 text-xs font-bold text-brand-700" type="button" onClick={() => resource.reload().catch(() => {})}>Try again</button>
+            </div>
+          ) : languages.length === 0 ? (
+            <p className="m-0 px-4 py-8 text-center text-sm text-slate-600">No languages configured</p>
+          ) : (
+            <div className="divide-y divide-slate-200">
+              {languages.map(language => (
+                <div className="flex flex-col gap-2 p-4" key={language.code}>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="shrink-0 rounded bg-slate-100 px-2 py-1 font-mono text-[13px] text-slate-600">{language.code}</span>
+                      <span className="truncate text-[15px] font-bold text-slate-800">{language.name}</span>
+                    </div>
+                    <StatusBadge status={language.isActive ? 'ACTIVE' : 'INACTIVE'} />
+                  </div>
+                  {canManage && (
+                    <div className="flex items-center justify-end gap-4">
+                      <button className="text-xs font-bold text-brand-700 hover:underline disabled:opacity-50" type="button" disabled={busy} onClick={() => editLanguage(language)}>Edit</button>
+                      <button className="text-xs text-slate-700 hover:underline disabled:opacity-50" type="button" disabled={busy} onClick={() => toggleActive(language)}>{language.isActive ? 'Deactivate' : 'Activate'}</button>
+                      <button className="text-xs text-rose-700 hover:underline disabled:opacity-50" type="button" disabled={busy} onClick={() => deleteLanguage(language)}>Delete</button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <aside className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white p-4 shadow-sm" aria-label="Data protection notice">
+          <h2 className="m-0 text-[15px] font-bold text-slate-800">Existing data is protected</h2>
+          <p className="m-0 text-[13px] leading-[18px] text-slate-600">Languages referenced by users or translated content cannot be deleted. Deactivate them to remove them from new choices while preserving saved data. At least one language must stay active.</p>
+        </aside>
+      </div>
+
+      <div className="hidden md:block">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">Languages</h1>
@@ -231,6 +304,7 @@ export default function Languages() {
           Languages referenced by users or translated content cannot be deleted. Deactivate them to remove them from new choices while preserving saved data. At least one language must stay active.
         </p>
       </aside>
+      </div>
 
       {/* Language Form Modal */}
       {formOpen && (

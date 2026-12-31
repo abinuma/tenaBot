@@ -150,6 +150,136 @@ export default function Questions() {
 
   return (
     <div className="space-y-5">
+      <div className="-mx-4 -my-6 flex flex-col gap-6 px-4 py-4 md:hidden">
+        <h1 className="m-0 font-serif text-[28px] font-bold leading-[34px] tracking-[-0.25px] text-slate-800">
+          Questions
+        </h1>
+
+        <div
+          className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-2 shadow-sm"
+          role="tablist"
+          aria-label="Question status"
+        >
+          {STATUS_TABS.map(tab => {
+            const isActive = status === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`rounded-lg px-4 py-2 text-sm transition-colors ${
+                  isActive
+                    ? 'bg-brand-50 font-bold text-brand-700'
+                    : 'text-slate-600 hover:bg-slate-50'
+                }`}
+                onClick={() => {
+                  setSelected(null);
+                  setStatus(tab.value);
+                  queue.setPage(1);
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {(error || (queue.error && items.length > 0)) && (
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800" role="alert">
+            <span>{formatErrorMessage(error || queue.error)}</span>
+            <button className="font-bold text-brand-700" type="button" onClick={() => { setError(''); queue.reload().catch(() => {}); }}>
+              Retry
+            </button>
+          </div>
+        )}
+
+        <section
+          className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
+          role="tabpanel"
+          aria-label={`${status === 'PENDING' ? 'Pending' : 'Answered'} questions`}
+        >
+          {queue.loading && items.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-400" role="status">Loading questions…</div>
+          ) : queue.error && items.length === 0 ? (
+            <div className="p-4" role="alert">
+              <p className="m-0 text-xs text-rose-800">{formatErrorMessage(queue.error)}</p>
+              <button className="mt-2 text-xs font-bold text-brand-700" type="button" onClick={() => queue.reload().catch(() => {})}>Try again</button>
+            </div>
+          ) : items.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-slate-100 text-xl text-slate-400" aria-hidden="true">✓</span>
+              <p className="m-0 text-[15px] font-bold text-slate-800">
+                {status === 'PENDING' ? 'You’re all caught up' : 'No answered questions yet'}
+              </p>
+              <p className="m-0 text-[13px] text-slate-600">
+                {status === 'PENDING' ? 'New pending questions will appear here.' : 'Questions you review and respond to will appear here.'}
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="border-b border-slate-200 px-4 py-2 text-[12px] font-bold uppercase tracking-[0.6px] text-slate-400">
+                User question
+              </div>
+              <div className="divide-y divide-slate-200">
+                {items.map(question => (
+                  <article className="flex flex-col gap-3 p-4" key={question.id}>
+                    <div className="flex flex-col gap-1">
+                      <h2 className="m-0 line-clamp-2 text-[15px] font-bold leading-5 text-slate-800">
+                        {question.body}
+                      </h2>
+                      <p className="m-0 text-[13px] text-slate-400">{questionAge(question.createdAt)}</p>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusBadge status={question.status} />
+                      <span className="text-[13px] tabular-nums text-slate-600">{receivedAt(question.createdAt)}</span>
+                    </div>
+                    <div className="flex items-center justify-end border-t border-slate-200 pt-2">
+                      <button
+                        className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-bold text-brand-700 hover:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+                        type="button"
+                        onClick={() => openQuestion(question)}
+                      >
+                        {question.status === 'ANSWERED' ? 'View answer' : 'Review & respond'} <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+          {(pagination.total ?? 0) > (pagination.limit ?? 20) && (
+            <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3">
+              <p className="m-0 text-[13px] text-slate-600">
+                Showing <strong className="font-bold text-slate-800">{((pagination.page ?? queue.page) - 1) * (pagination.limit ?? 20) + 1}–{Math.min((pagination.page ?? queue.page) * (pagination.limit ?? 20), pagination.total ?? 0)}</strong>{' '}of <strong className="font-bold text-slate-800">{pagination.total}</strong> questions
+              </p>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg text-slate-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  type="button"
+                  aria-label="Previous page"
+                  disabled={(pagination.page ?? queue.page) <= 1}
+                  onClick={() => queue.setPage(Math.max(1, (pagination.page ?? queue.page) - 1))}
+                >
+                  ‹
+                </button>
+                <span className="text-[12px] font-bold tabular-nums text-slate-800">{pagination.page ?? queue.page} / {pagination.totalPages ?? Math.ceil((pagination.total ?? 0) / (pagination.limit ?? 20))}</span>
+                <button
+                  className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-[12px] font-bold text-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  type="button"
+                  aria-label="Next page"
+                  disabled={(pagination.page ?? queue.page) >= (pagination.totalPages ?? Math.ceil((pagination.total ?? 0) / (pagination.limit ?? 20)))}
+                  onClick={() => queue.setPage(Math.min(pagination.totalPages ?? 1, (pagination.page ?? queue.page) + 1))}
+                >
+                  Next <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="hidden md:block">
       <header className="space-y-3">
         <h1 className="m-0 font-serif text-3xl font-medium text-ink">Questions</h1>
         <div
@@ -233,6 +363,7 @@ export default function Questions() {
           label="questions"
         />
       </section>
+      </div>
 
       {selected && (
         <div

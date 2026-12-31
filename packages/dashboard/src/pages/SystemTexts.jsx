@@ -400,6 +400,88 @@ export default function SystemTexts() {
 
   return (
     <div className="space-y-5">
+      <div className="-mx-4 -my-6 flex flex-col gap-6 px-4 py-4 md:hidden">
+        <div className="flex flex-col gap-2">
+          <h1 className="m-0 font-serif text-[28px] font-bold leading-[34px] tracking-[-0.25px] text-slate-800">Bot text translations</h1>
+          <p className="m-0 text-[13px] leading-[18px] text-slate-600">Database-driven UI texts, buttons, and error messages for the Telegram bot.</p>
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <label className="shrink-0 text-[12px] font-bold text-slate-800" htmlFor="mobile-target-lang-select">Target language:</label>
+            <select
+              id="mobile-target-lang-select"
+              className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[12px] font-bold text-brand-700 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+              value={selectedLang}
+              onChange={event => setSelectedLang(event.target.value)}
+            >
+              {selectableLanguages.map(language => <option key={language.code} value={language.code}>{language.name} ({language.code.toUpperCase()})</option>)}
+            </select>
+          </div>
+        </div>
+
+        <section className="grid grid-cols-2 gap-3" aria-label="Translation status metrics">
+          {[
+            ['Total items', stats.total, 'text-slate-800', 'bg-white'],
+            ['Published', stats.published, 'text-emerald-700', 'bg-emerald-50/40'],
+            ['Drafts', stats.unpublished, 'text-amber-700', 'bg-amber-50/40'],
+            ['Missing', stats.missing, 'text-rose-700', 'bg-rose-50/40'],
+          ].map(([label, value, tone, surface]) => (
+            <article className={`flex min-h-[94px] flex-col justify-between gap-2 rounded-lg border border-slate-200 p-3 shadow-sm ${surface}`} key={label}>
+              <span className="text-[11px] font-bold uppercase tracking-[0.6px] text-slate-400">{label}</span>
+              <strong className={`font-serif text-[22px] font-bold leading-none ${tone}`}>{value}</strong>
+            </article>
+          ))}
+        </section>
+
+        <section className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3 shadow-sm" aria-label="Search and filter bot texts">
+          <input
+            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+            aria-label="Search English reference or translation"
+            placeholder="Search English reference or translation…"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+          />
+          <select className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600" value={typeFilter} onChange={event => setTypeFilter(event.target.value)} aria-label="Filter by bot text category">
+            <option value="buttons">Buttons</option>
+            <option value="system">System messages</option>
+          </select>
+        </section>
+
+        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm" aria-label="Bot text entries">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2">
+            <span className="text-[12px] font-bold uppercase tracking-[0.6px] text-slate-400">English Reference</span>
+            <span className="text-[12px] font-bold uppercase tracking-[0.6px] text-slate-400">Status</span>
+          </div>
+          {translationsLoading || keysResource.loading ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-400" role="status">Loading bot texts…</div>
+          ) : keysResource.error ? (
+            <div className="p-4" role="alert"><p className="m-0 text-xs text-rose-800">{keysResource.error.message}</p><button className="mt-2 text-xs font-bold text-brand-700" type="button" onClick={() => { keysResource.reload(); loadTranslations(selectedLang); }}>Try again</button></div>
+          ) : filteredRows.length === 0 ? (
+            <p className="m-0 px-4 py-8 text-center text-sm text-slate-600">No {typeFilter === 'buttons' ? 'buttons' : 'system messages'} match filter</p>
+          ) : (
+            <div className="divide-y divide-slate-200">
+              {filteredRows.map(row => {
+                const isMissing = row.status === 'MISSING';
+                return (
+                  <div className="flex flex-col gap-2 p-4" key={row.id}>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 text-[15px] font-bold text-slate-800">{row.english || 'None'}</span>
+                      {isMissing ? <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase text-slate-500">Missing</span> : <StatusBadge status={row.status} />}
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 truncate text-[13px] italic text-slate-400">{row.value || 'Untranslated'}</span>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <button className="text-xs font-bold text-brand-700 hover:underline disabled:opacity-50" type="button" disabled={busy} onClick={() => startEdit(row)}>{row.value ? 'Edit' : 'Translate'}</button>
+                        {canPublish && row.translation && <button className="text-xs text-slate-600 hover:underline disabled:opacity-50" type="button" disabled={busy} onClick={() => handleToggleStatus(row)}>{row.translation.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}</button>}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="hidden md:block">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">Bot text translations</h1>
@@ -485,6 +567,7 @@ export default function SystemTexts() {
         emptyDescription="Try clearing the search or changing the type filter."
         getRowKey={row => row.id}
       />
+      </div>
 
       {/* Edit/Translate Modal with Audience Selection */}
       {editingItem && (

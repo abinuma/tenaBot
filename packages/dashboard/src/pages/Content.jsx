@@ -456,6 +456,141 @@ export default function Content() {
 
   return (
     <div className="space-y-5">
+      <div className="-mx-4 -my-6 flex flex-col gap-6 px-4 py-4 md:hidden">
+        <h1 className="m-0 font-serif text-[28px] font-bold leading-[34px] tracking-[-0.25px] text-slate-800">
+          Content library
+        </h1>
+
+        <section
+          aria-label="Content items"
+          className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm"
+        >
+          <div className="flex flex-col gap-3 border-b border-slate-200 p-4">
+            <input
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+              aria-label="Search current page of content"
+              placeholder="Search this page by title or category"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+                value={statusFilter}
+                onChange={event => setStatusFilter(event.target.value)}
+                aria-label="Filter by original article status"
+              >
+                <option value="">All original articles</option>
+                {['DRAFT', 'PUBLISHED'].map(status => (
+                  <option key={status} value={status}>{status.replaceAll('_', ' ')}</option>
+                ))}
+              </select>
+              {!isScopedTranslator ? (
+                <select
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+                  value={translationLanguageFilter}
+                  onChange={event => setTranslationLanguageFilter(event.target.value)}
+                  aria-label="Filter by original or translation language"
+                >
+                  <option value="">All languages</option>
+                  {languages.map(language => (
+                    <option key={language.code} value={language.code}>{language.name}</option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
+                  value={effectiveTargetLanguageCode}
+                  onChange={event => setTargetLanguageCode(event.target.value)}
+                  aria-label="Filter by translation language"
+                  disabled={!translatorTargetLanguages.length || formOpen}
+                >
+                  {translatorTargetLanguages.map(code => (
+                    <option key={code} value={code}>
+                      {languages.find(language => language.code === code)?.name ?? code}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-6 border-b border-slate-200 px-4 py-2">
+            <span className="min-w-0 flex-1 text-[12px] font-bold uppercase tracking-[0.6px] text-slate-400">Content</span>
+            <span className="w-24 shrink-0 text-center text-[12px] font-bold uppercase tracking-[0.6px] text-slate-400">Translations</span>
+          </div>
+
+          {list.loading && visibleRecords.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-400" role="status">Loading records…</div>
+          ) : list.error && visibleRecords.length === 0 ? (
+            <div className="p-4" role="alert">
+              <p className="m-0 text-xs text-rose-800">{formatErrorMessage(list.error)}</p>
+              <button className="mt-2 text-xs font-bold text-brand-700" type="button" onClick={() => list.reload().catch(() => {})}>Try again</button>
+            </div>
+          ) : visibleRecords.length === 0 ? (
+            <p className="m-0 px-4 py-6 text-center text-sm text-slate-600">No matching content items found.</p>
+          ) : (
+            <div className="divide-y divide-slate-200">
+              {visibleRecords.map(item => {
+                const title = effectiveTranslationLanguageFilter
+                  ? exactTitleOf(item, effectiveTranslationLanguageFilter)
+                  : isScopedTranslator
+                    ? titleOf(item, effectiveSourceLanguageCode)
+                    : originalTitleOf(item, effectiveSourceLanguageCode);
+                return (
+                  <button
+                    key={item.id}
+                    className="flex w-full items-center justify-between gap-6 px-4 py-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+                    type="button"
+                    onClick={() => setViewingContent(item)}
+                    aria-label={title ? `View ${title} and its translations` : 'View content and its translations'}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{title}</span>
+                    <span className="w-24 shrink-0 text-center text-sm tabular-nums text-slate-800">
+                      {translationCount(item.translations, item.sourceLangCode)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {(pagination.total ?? 0) > (pagination.limit ?? 10) && (
+            <div className="flex flex-col gap-3 border-t border-slate-200 px-4 py-3">
+              <p className="m-0 text-[13px] text-slate-600">
+                Showing <strong className="font-bold text-slate-800">
+                  {pagination.total === 0 ? 0 : ((pagination.page ?? list.page) - 1) * (pagination.limit ?? 10) + 1}–{Math.min((pagination.page ?? list.page) * (pagination.limit ?? 10), pagination.total ?? 0)}
+                </strong>{' '}of <strong className="font-bold text-slate-800">{pagination.total}</strong> content items
+              </p>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg text-slate-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  type="button"
+                  aria-label="Previous page"
+                  disabled={(pagination.page ?? list.page) <= 1}
+                  onClick={() => list.setPage(Math.max(1, (pagination.page ?? list.page) - 1))}
+                >
+                  ‹
+                </button>
+                <span className="text-[12px] font-bold tabular-nums text-slate-800">
+                  {pagination.page ?? list.page} / {pagination.totalPages ?? Math.ceil((pagination.total ?? 0) / (pagination.limit ?? 10))}
+                </span>
+                <button
+                  className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-[12px] font-bold text-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  type="button"
+                  aria-label="Next page"
+                  disabled={(pagination.page ?? list.page) >= (pagination.totalPages ?? Math.ceil((pagination.total ?? 0) / (pagination.limit ?? 10)))}
+                  onClick={() => list.setPage(Math.min(pagination.totalPages ?? 1, (pagination.page ?? list.page) + 1))}
+                >
+                  Next <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="hidden md:block">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="m-0 font-serif text-3xl font-medium text-ink">Content library</h1>
@@ -600,6 +735,7 @@ export default function Content() {
           label="content items"
         />
       </section>
+      </div>
 
       {formOpen && (
         <div

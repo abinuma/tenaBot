@@ -143,6 +143,67 @@ export default function Dashboard() {
 
   return (
     <div>
+      <div className="md:hidden">
+        {metrics.length > 0 ? (
+          <section className="grid grid-cols-2 items-stretch gap-3" aria-label="Workspace summary">
+            {metrics.map(metric => (
+              <article
+                className={`flex min-h-[122px] flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm ${metric.label === 'Pending questions' ? 'col-span-2 min-h-[88px] flex-row items-center' : ''}`}
+                key={metric.label}
+              >
+                <div className={`flex items-start justify-between gap-1 ${metric.label === 'Pending questions' ? 'flex-1' : ''}`}>
+                  <span className="text-[13px] leading-5 text-slate-500">{metric.label}</span>
+                  <span
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-base ${metric.tone === 'peach' ? 'bg-orange-50 text-orange-800' : metric.tone === 'blue' ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-50 text-brand-700'}`}
+                    aria-hidden="true"
+                  >
+                    {metric.icon}
+                  </span>
+                </div>
+                <strong className="font-serif text-[28px] font-semibold leading-none text-slate-800">
+                  {metric.error ? '—' : metric.loading ? <span className="inline-block h-7 w-14 animate-pulse rounded bg-slate-100" /> : metric.value.toLocaleString()}
+                </strong>
+              </article>
+            ))}
+          </section>
+        ) : (
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-500">
+            Your account is active. Your workspace summaries will appear here as your staff responsibilities are assigned.
+          </section>
+        )}
+
+        {canManageContent && (
+          <section className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-labelledby="mobile-recent-content-heading">
+            <header className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-4">
+              <h2 id="mobile-recent-content-heading" className="m-0 font-serif text-lg font-semibold leading-6 text-slate-800">Recently updated content</h2>
+              <Link to="/content" className="inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs font-bold text-brand-700 hover:bg-brand-50">
+                View all <span aria-hidden="true">→</span>
+              </Link>
+            </header>
+            {content.loading && contentItems.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-slate-400" role="status">Loading records…</div>
+            ) : content.error && contentItems.length === 0 ? (
+              <div className="p-4"><ResourceError error={content.error} retry={() => content.reload().catch(() => {})} /></div>
+            ) : contentItems.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-slate-500">No content yet</div>
+            ) : (
+              <div className="divide-y divide-slate-200">
+                {contentItems.map(item => (
+                  <div className="px-4 py-4" key={item.id}>
+                    <h3 className="m-0 text-[15px] font-bold leading-5 text-slate-800">{item.translations?.[0]?.title || 'Untitled content'}</h3>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <StatusBadge status={item.status} />
+                      <span className="text-sm tabular-nums text-slate-400">{formatDate(item.updatedAt)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      <div className="hidden md:block">
       {metrics.length > 0 ? (
         <section
           className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3.5"
@@ -249,6 +310,8 @@ export default function Dashboard() {
           </article>
         )}
       </section>
+
+      </div>
 
     </div>
   );
