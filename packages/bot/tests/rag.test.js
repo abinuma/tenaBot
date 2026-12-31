@@ -16,7 +16,7 @@ describe('RAG language routing', () => {
 });
 
 describe('formatRagReply & splitTelegramMessage', () => {
-  it('formats ok response with deduplicated citations', () => {
+  it('returns only the answer text', () => {
     const text = formatRagReply({
       status: 'ok',
       answer: 'Rest and hydration help.',
@@ -26,7 +26,7 @@ describe('formatRagReply & splitTelegramMessage', () => {
       ],
     });
     expect(text).toContain('Rest and hydration help.');
-    expect(text).toContain('Sources:\n• Medical — Cycle — p.12');
+    expect(text).toBe('Answer');
     expect(text.match(/Medical — Cycle — p\.12/g)).toHaveLength(1);
   });
 

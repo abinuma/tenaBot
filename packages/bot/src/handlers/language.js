@@ -9,6 +9,8 @@ import { CALLBACK, DEFAULT_LANGUAGE, LANGUAGES_PATTERN } from '../utils/constant
 import { getLanguages } from '../utils/languages.js';
 import { refreshCategoryLocation } from '../utils/categoryNavigation.js';
 import { getLanguageOptionLabel } from '../data/staticTexts.js';
+import { isRagConfigured } from '../ragClient.js';
+import { isRagLanguage, showRagPrompt } from './rag.js';
 
 function profileIncomplete(user) {
   const profile = user?.profile;
@@ -76,6 +78,7 @@ export function registerLanguageHandlers(bot, { onboardingLanguageSelected } = {
       const user = await apiClient.registerUser(ctx.state.telegramChatId, langCode);
       ctx.state.user = user;
       updateCachedUser(user);
+      const ragActive = isRagConfigured() && isRagLanguage(langCode);
       updateChatSession(ctx.chat?.id, {
         language: langCode,
         browsingLanguageOverride: null,
@@ -84,11 +87,20 @@ export function registerLanguageHandlers(bot, { onboardingLanguageSelected } = {
         topicName: null,
         contentPage: null,
         onboardingLanguageSelection: false,
+        ragMode: ragActive,
+        ...(ragActive ? { botFlow: null } : {}),
       });
 
       // The confirmation is shown in the language that was just chosen, which is what
       // makes the switch feel immediate.
       await ctx.answerCbQuery(t(langCode, 'language.setToast', { name: selectedLanguageName }));
+      if (ragActive) {
+        await ctx.reply(
+          t(langCode, 'language.changed', { name: selectedLanguageName }),
+          buildPersistentKeyboard(langCode)
+        );
+        return showRagPrompt(ctx);
+      }
       if (isOnboardingLanguageSelection) {
         // The following welcome text is already in the selected language, so it
         // confirms the choice without repeating it in a separate message.

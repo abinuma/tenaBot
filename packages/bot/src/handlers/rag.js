@@ -18,7 +18,7 @@ export const RAG_BROWSE_TREE = 'rag_browse_tree';
 
 export function showRagPrompt(ctx) {
   return ctx.reply(
-    'Ask me any health question directly, or choose a topic mode below:',
+    'You can ask me a health question directly by typing below, or choose a mode:',
     Markup.inlineKeyboard([
       [
         Markup.button.callback('Health (Clinical)', DOMAIN_CLINICAL),
@@ -49,24 +49,7 @@ export function splitTelegramMessage(text, maxLength = TELEGRAM_MAX_LENGTH) {
 }
 
 export function formatRagReply(res) {
-  const answer = res?.answer?.trim() || 'I could not find an answer right now.';
-  if (res?.status !== 'ok' || !Array.isArray(res?.citations) || res.citations.length === 0) {
-    return answer;
-  }
-
-  const seen = new Set();
-  const refs = [];
-  for (const c of res.citations) {
-    const label = [c.title, c.section, c.page ? `p.${c.page}` : null]
-      .filter(Boolean)
-      .join(' — ');
-    if (label && !seen.has(label)) {
-      seen.add(label);
-      refs.push(`• ${label}`);
-    }
-  }
-
-  return refs.length > 0 ? `${answer}\n\nSources:\n${refs.slice(0, 3).join('\n')}` : answer;
+  return res?.answer?.trim() || 'I could not find an answer right now.';
 }
 
 export function registerRagHandlers(bot) {
