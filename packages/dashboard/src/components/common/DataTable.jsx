@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import EmptyState from './EmptyState.jsx';
 import { formatErrorMessage } from '../../utils/formatError.js';
 
@@ -13,6 +14,47 @@ export default function DataTable({
   rowDrag,
   rowHover = true,
 }) {
+  const touchDragRef = useRef(null);
+
+  function beginTouchDrag(event, row, dragEnabled) {
+    if (!rowDrag || !dragEnabled || event.pointerType === 'mouse') return;
+    event.preventDefault();
+    event.stopPropagation();
+    touchDragRef.current = { pointerId: event.pointerId, row };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    rowDrag.onDragStart?.(row);
+
+    const finish = (dropEvent, shouldDrop) => {
+      const active = touchDragRef.current;
+      if (!active || active.pointerId !== dropEvent.pointerId) return;
+      const element = document.elementFromPoint(dropEvent.clientX, dropEvent.clientY);
+      const targetRow = element?.closest?.('tr[data-row-drag-id]');
+      const targetId = targetRow?.dataset.rowDragId;
+      const target = rows.find(item => String(item.id) === targetId);
+      if (shouldDrop && target && target.id !== active.row.id) rowDrag.onDrop?.(target);
+      touchDragRef.current = null;
+      rowDrag.onDragEnd?.();
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', cancel);
+    };
+    const move = moveEvent => {
+      const active = touchDragRef.current;
+      if (!active || active.pointerId !== moveEvent.pointerId) return;
+      moveEvent.preventDefault();
+      const element = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+      const targetRow = element?.closest?.('tr[data-row-drag-id]');
+      const targetId = targetRow?.dataset.rowDragId;
+      const target = rows.find(item => String(item.id) === targetId);
+      if (target && target.id !== active.row.id) rowDrag.onDragOver?.(target);
+    };
+    const up = upEvent => finish(upEvent, true);
+    const cancel = cancelEvent => finish(cancelEvent, false);
+    document.addEventListener('pointermove', move, { passive: false });
+    document.addEventListener('pointerup', up, { passive: false });
+    document.addEventListener('pointercancel', cancel, { passive: false });
+  }
+
   if (loading && rows.length === 0)
     return (
       <div className="px-3 py-7 text-center text-[11px] text-slate-400" role="status">
@@ -61,6 +103,7 @@ export default function DataTable({
             const dragEnabled = rowDrag?.canDrag?.(row) ?? false;
             return (
             <tr
+              data-row-drag-id={rowDrag ? row.id : undefined}
               className={`${rowHover ? 'hover:bg-slate-50/70' : ''} ${rowDrag?.draggedId != null && rowDrag.draggedId === row.id ? 'opacity-50' : ''} ${rowDrag?.overId === row.id ? 'bg-brand-50' : ''}`}
               key={getRowKey ? getRowKey(row) : (row.id ?? index)}
               onDragOver={event => {
@@ -111,6 +154,7 @@ export default function DataTable({
                           rowDrag.onDragStart?.(row);
                         },
                         onDragEnd: () => rowDrag.onDragEnd?.(),
+                        onTouchDragStart: event => beginTouchDrag(event, row, dragEnabled),
                       })
                     : row[column.key]}
                 </td>

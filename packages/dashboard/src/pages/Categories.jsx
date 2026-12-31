@@ -1567,12 +1567,13 @@ export default function Categories() {
             align: 'right',
             render: (category, drag) => (
               <span
-                className={`inline-flex h-7 w-7 items-center justify-center rounded border border-black bg-black text-white ${drag.dragEnabled && !busy ? 'cursor-grab active:cursor-grabbing hover:bg-slate-800' : 'cursor-not-allowed opacity-40'}`}
+                className={`inline-flex touch-none h-7 w-7 items-center justify-center rounded border border-black bg-black text-white ${drag.dragEnabled && !busy ? 'cursor-grab active:cursor-grabbing hover:bg-slate-800' : 'cursor-not-allowed opacity-40'}`}
                 draggable={drag.dragEnabled && !busy}
                 title="Drag to reorder"
                 aria-label={`Drag ${categoryLabel(category)} to reorder`}
                 onDragStart={drag.onDragStart}
                 onDragEnd={drag.onDragEnd}
+                onPointerDown={drag.onTouchDragStart}
               >
                 <img className="h-4 w-4 invert" src="/drag-vertical-svgrepo-com.svg" alt="" aria-hidden="true" />
               </span>
