@@ -14,6 +14,20 @@ const TELEGRAM_MAX_LENGTH = 4096;
 
 const DOMAIN_CLINICAL = 'rag_domain_clinical';
 const DOMAIN_RELIGION = 'rag_domain_religion';
+export const RAG_BROWSE_TREE = 'rag_browse_tree';
+
+export function showRagPrompt(ctx) {
+  return ctx.reply(
+    'Ask me any health question directly, or choose a topic mode below:',
+    Markup.inlineKeyboard([
+      [
+        Markup.button.callback('Health (Clinical)', DOMAIN_CLINICAL),
+        Markup.button.callback('Faith & Health', DOMAIN_RELIGION),
+      ],
+      [Markup.button.callback('Browse Topics (Tree)', RAG_BROWSE_TREE)],
+    ])
+  );
+}
 
 export function isRagLanguage(langCode) {
   return RAG_SUPPORTED_LANGUAGES.has((langCode ?? '').trim().toLowerCase());
@@ -69,15 +83,7 @@ export function registerRagHandlers(bot) {
         return handleRagQuery(ctx, inlineQuery, langCode);
       }
 
-      return ctx.reply(
-        'Choose a topic and send your question:',
-        Markup.inlineKeyboard([
-          [
-            Markup.button.callback('Health (Clinical)', DOMAIN_CLINICAL),
-            Markup.button.callback('Faith & Health', DOMAIN_RELIGION),
-          ],
-        ])
-      );
+      return showRagPrompt(ctx);
     })
   );
 

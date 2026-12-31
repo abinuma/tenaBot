@@ -34,6 +34,8 @@ import { createLogger } from '../utils/logger.js';
 import { profileComplete, startProfileSetup } from './profile.js';
 import { showAppDownloadOptions } from './appDownload.js';
 import { startQuestionIdeaFlow } from './question.js';
+import { isRagLanguage, RAG_BROWSE_TREE, showRagPrompt } from './rag.js';
+import { isRagConfigured } from '../ragClient.js';
 
 const log = createLogger('content');
 import {
@@ -597,6 +599,9 @@ export function registerContentHandlers(bot) {
     buttonPattern('buttons.learn'),
     withFriendlyErrors(ctx => {
       if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
+      if (isRagConfigured() && isRagLanguage(resolveChatLanguage(ctx))) {
+        return showRagPrompt(ctx);
+      }
       return showTopicList(ctx);
     })
   );
@@ -604,6 +609,18 @@ export function registerContentHandlers(bot) {
   // `learn` is kept for menus rendered by earlier versions of the bot.
   bot.action(
     CALLBACK.learn,
+    withFriendlyErrors(async ctx => {
+      await answerQuietly(ctx);
+      if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
+      if (isRagConfigured() && isRagLanguage(resolveChatLanguage(ctx))) {
+        return showRagPrompt(ctx);
+      }
+      return showTopicList(ctx);
+    })
+  );
+
+  bot.action(
+    RAG_BROWSE_TREE,
     withFriendlyErrors(async ctx => {
       await answerQuietly(ctx);
       if (!profileComplete(ctx.state.user)) return startProfileSetup(ctx);
