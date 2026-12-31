@@ -134,6 +134,9 @@ textarea:disabled,
 .dark .profile-icon {
   filter: brightness(0) invert(1) !important;
 }
+.dark .theme-sun-icon {
+  filter: brightness(0) invert(1) !important;
+}
 .dark .bg-emerald-50,
 .dark .bg-emerald-50\/70 { background-color: #17362d !important; }
 .dark .border-emerald-100 { border-color: #275b49 !important; }

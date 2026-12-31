@@ -112,7 +112,7 @@ export default function AppLayout() {
             onClick={() => setNightMode(value => !value)}
           >
             <img
-              className={`pointer-events-none absolute inset-0 m-auto h-5 w-5 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] dark:invert ${nightMode ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0'}`}
+              className={`theme-sun-icon pointer-events-none absolute inset-0 m-auto h-5 w-5 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${nightMode ? 'rotate-0 scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0'}`}
               src="/sun.svg"
               alt=""
               aria-hidden="true"
@@ -243,7 +243,7 @@ export default function AppLayout() {
                   <span className="flex items-center gap-3">
                     <span className="relative grid h-8 w-8 place-items-center overflow-hidden rounded-full border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
                       <img
-                        className={`pointer-events-none absolute h-4 w-4 dark:invert ${nightMode ? 'opacity-100' : 'opacity-0'}`}
+                        className={`theme-sun-icon pointer-events-none absolute h-4 w-4 ${nightMode ? 'opacity-100' : 'opacity-0'}`}
                         src="/sun.svg"
                         alt=""
                         aria-hidden="true"

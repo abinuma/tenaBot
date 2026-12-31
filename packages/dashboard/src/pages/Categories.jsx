@@ -1896,7 +1896,7 @@ className={`${selectedCategory
         <div className="min-w-0 flex-1">
           {selectedCategory && (
             <nav
-  className="mb-4 rounded-lg px-0 py-2"
+  className="mb-4 hidden rounded-lg px-0 py-2 md:block"
   aria-label="Topic hierarchy"
 >
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
