@@ -64,6 +64,8 @@ services:
   rag_postgres:
     image: pgvector/pgvector:pg15
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_DB: ${RAG_POSTGRES_DB:-tenalink_rag}
       POSTGRES_USER: ${RAG_POSTGRES_USER:-tenalink_rag}

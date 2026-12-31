@@ -10,6 +10,7 @@ const log = createLogger('rag-handler');
 // Other languages remain on the tree-browsing flow.
 export const RAG_SUPPORTED_LANGUAGES = new Set(['en', 'am', 'om', 'or', 'ti', 'so']);
 const MAX_PRIOR_TURNS = 6;
+const TELEGRAM_MAX_LENGTH = 4096;
 
 const DOMAIN_CLINICAL = 'rag_domain_clinical';
 const DOMAIN_RELIGION = 'rag_domain_religion';
@@ -18,7 +19,22 @@ export function isRagLanguage(langCode) {
   return RAG_SUPPORTED_LANGUAGES.has((langCode ?? '').trim().toLowerCase());
 }
 
-function formatRagReply(res) {
+export function splitTelegramMessage(text, maxLength = TELEGRAM_MAX_LENGTH) {
+  if (!text || text.length <= maxLength) return [text];
+  const parts = [];
+  let remaining = text;
+  while (remaining.length > maxLength) {
+    let splitAt = remaining.lastIndexOf('\n', maxLength);
+    if (splitAt <= 0) splitAt = remaining.lastIndexOf(' ', maxLength);
+    if (splitAt <= 0) splitAt = maxLength;
+    parts.push(remaining.slice(0, splitAt).trimEnd());
+    remaining = remaining.slice(splitAt).trimStart();
+  }
+  if (remaining) parts.push(remaining);
+  return parts;
+}
+
+export function formatRagReply(res) {
   const answer = res?.answer?.trim() || 'I could not find an answer right now.';
   if (res?.status !== 'ok' || !Array.isArray(res?.citations) || res.citations.length === 0) {
     return answer;
@@ -107,7 +123,16 @@ async function handleRagQuery(ctx, query, langCode) {
   const chatId = ctx.chat?.id;
   const session = getChatSession(chatId) ?? {};
   const domain = session.ragDomain === 'religion' ? 'religion' : 'clinical';
-  const religionType = ctx.state.user?.profile?.religion;
+  const rawReligion = ctx.state.user?.profile?.religion?.trim();
+  const religionType =
+    rawReligion && rawReligion.toLowerCase() !== 'not provided' ? rawReligion : undefined;
+
+  if (domain === 'religion' && !religionType) {
+    return ctx.reply(
+      'Please set your religion in your Profile first to ask Faith & Health questions, or use /ask to switch to Health (Clinical).'
+    );
+  }
+
   const subjectId = ctx.state.user?.id ?? ctx.state.telegramChatId ?? String(chatId ?? 'anonymous');
   const priorTurns = Array.isArray(session.ragTurns) ? session.ragTurns.slice(-MAX_PRIOR_TURNS) : [];
 
@@ -119,7 +144,7 @@ async function handleRagQuery(ctx, query, langCode) {
       query,
       languageCode: langCode,
       domain,
-      religionType: domain === 'religion' ? religionType : undefined,
+      religionType,
       priorTurns,
     });
 
@@ -132,7 +157,11 @@ async function handleRagQuery(ctx, query, langCode) {
       updateChatSession(chatId, { ragTurns: nextTurns });
     }
 
-    return ctx.reply(formatRagReply(res));
+    const formatted = formatRagReply(res);
+    for (const chunk of splitTelegramMessage(formatted)) {
+      await ctx.reply(chunk);
+    }
+    return;
   } catch (err) {
     log.warn({ err, status: err?.status }, 'Failed to get RAG response');
     if (err?.status === 503) {
