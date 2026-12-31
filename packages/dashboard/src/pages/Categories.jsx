@@ -1890,7 +1890,7 @@ export default function Categories() {
       )}
       <header
 className={`${selectedCategory
-  ? 'rounded-t-2xl border-x border-t border-b-0 border-slate-200 bg-[linear-gradient(180deg,#fbe3ef_0%,#fdeff6_40%,#fef8fb_75%,#ffffff_100%)] p-5 dark:border-slate-700 dark:bg-none sm:p-6'
+  ? 'category-detail-header rounded-t-2xl border-x border-t border-b-0 border-slate-200 bg-[linear-gradient(180deg,#fbe3ef_0%,#fdeff6_40%,#fef8fb_75%,#ffffff_100%)] p-5 dark:border-slate-700 dark:bg-none sm:p-6'
   : 'flex flex-wrap items-end justify-between gap-3'}`}
 >
         <div className="min-w-0 flex-1">
@@ -1929,7 +1929,7 @@ className={`${selectedCategory
               </div>
             </nav>
           )}
-          <h1 className="mb-2 mt-0 font-serif text-3xl font-medium text-ink">
+          <h1 className="category-detail-title mb-2 mt-0 font-serif text-3xl font-medium text-ink">
             {selectedCategory
               ? categoryLabel(selectedCategory, effectiveSourceLanguageCode)
               : 'Categories'}

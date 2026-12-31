@@ -188,8 +188,8 @@ export default function AppLayout() {
               aria-label="Close navigation menu"
               onClick={() => setMobileNavOpen(false)}
             />
-            <aside className="absolute right-0 top-0 flex h-full w-[288px] max-w-[85vw] flex-col justify-between border-l border-slate-200 bg-white p-4 shadow-xl">
-              <div>
+            <aside className="absolute right-0 top-0 flex h-full w-[288px] max-w-[85vw] flex-col justify-between overflow-y-auto overscroll-contain border-l border-slate-200 bg-white p-4 shadow-xl">
+              <div className="shrink-0">
                 <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-4">
                   <div className="flex items-center gap-2">
                     <BrandMark />
@@ -232,7 +232,7 @@ export default function AppLayout() {
                   ))}
                 </nav>
               </div>
-              <div className="border-t border-slate-200 pt-4">
+              <div className="shrink-0 border-t border-slate-200 pt-4">
                 <button
                   className="mb-3 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-slate-600 transition-colors hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
                   type="button"
