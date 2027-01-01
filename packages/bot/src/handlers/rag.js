@@ -1,3 +1,6 @@
+import { Markup } from 'telegraf';
+import apiClient from '../apiClient.js';
+import { updateCachedUser } from '../middleware/userContext.js';
 import { askRag, isRagConfigured } from '../ragClient.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
@@ -12,9 +15,58 @@ const MAX_PRIOR_TURNS = 6;
 const TELEGRAM_MAX_LENGTH = 4096;
 
 export const RAG_BROWSE_TREE = 'rag_browse_tree';
+const DOMAIN_CLINICAL = 'rag_domain_clinical';
+const DOMAIN_RELIGION = 'rag_domain_religion';
+const RELIGION_CHOICE_PATTERN = /^rag_religion_(catholic|muslim|protestant)$/;
+
+const RAG_RELIGION_OPTIONS = Object.freeze([
+  ['catholic', 'Catholic'],
+  ['muslim', 'Muslim/Islam'],
+  ['protestant', 'Protestant'],
+]);
+
+function savedReligion(ctx) {
+  const religion = ctx.state.user?.profile?.religion?.trim();
+  return religion && religion.toLowerCase() !== 'not provided' ? religion : undefined;
+}
+
+function ragModeKeyboard() {
+  return Markup.inlineKeyboard([
+    [
+      Markup.button.callback('Clinical', DOMAIN_CLINICAL),
+      Markup.button.callback('Religious', DOMAIN_RELIGION),
+    ],
+  ]);
+}
+
+function religionKeyboard() {
+  // These are intentionally RAG-only choices. The tree/profile religion UI is
+  // unchanged; this selection is persisted to the same profile field.
+  return Markup.inlineKeyboard([
+    RAG_RELIGION_OPTIONS.map(([code, label]) =>
+      Markup.button.callback(label, `rag_religion_${code}`)
+    ),
+  ]);
+}
 
 export function showRagPrompt(ctx) {
+  return ctx.reply(
+    'You can ask me any health question directly by typing below, or choose a mode:',
+    ragModeKeyboard()
+  );
+}
+
+export function showClinicalPrompt(ctx) {
   return ctx.reply('You can ask me any health question directly by typing below.');
+}
+
+function showReligionPrompt(ctx) {
+  return ctx.reply('Please choose your religious tradition:', religionKeyboard());
+}
+
+function selectRagDomain(ctx, domain) {
+  updateChatSession(ctx.chat?.id, { ragDomain: domain, ragTurns: [] });
+  return showClinicalPrompt(ctx);
 }
 
 export function isRagLanguage(langCode) {
@@ -58,6 +110,41 @@ export function registerRagHandlers(bot) {
     })
   );
 
+  bot.action(
+    DOMAIN_CLINICAL,
+    withFriendlyErrors(async ctx => {
+      await ctx.answerCbQuery();
+      return selectRagDomain(ctx, 'clinical');
+    })
+  );
+
+  bot.action(
+    DOMAIN_RELIGION,
+    withFriendlyErrors(async ctx => {
+      await ctx.answerCbQuery();
+      if (savedReligion(ctx)) {
+        updateChatSession(ctx.chat?.id, { ragDomain: 'religion', ragTurns: [] });
+        return showClinicalPrompt(ctx);
+      }
+      return showReligionPrompt(ctx);
+    })
+  );
+
+  bot.action(
+    RELIGION_CHOICE_PATTERN,
+    withFriendlyErrors(async ctx => {
+      await ctx.answerCbQuery();
+      if (getChatSession(ctx.chat?.id)?.ragDomain === 'clinical') return;
+
+      const religion = ctx.match[1];
+      const user = await apiClient.updateUserProfile(ctx.state.telegramChatId, { religion });
+      ctx.state.user = user;
+      updateCachedUser(user);
+      updateChatSession(ctx.chat?.id, { ragDomain: 'religion', ragTurns: [] });
+      return showClinicalPrompt(ctx);
+    })
+  );
+
   bot.on(
     'text',
     withFriendlyErrors(async (ctx, next) => {
@@ -81,9 +168,13 @@ export function registerRagHandlers(bot) {
 async function handleRagQuery(ctx, query, langCode) {
   const chatId = ctx.chat?.id;
   const session = getChatSession(chatId) ?? {};
-  const rawReligion = ctx.state.user?.profile?.religion?.trim();
-  const religionType =
-    rawReligion && rawReligion.toLowerCase() !== 'not provided' ? rawReligion : undefined;
+  const domain = session.ragDomain === 'religion'
+    ? 'religion'
+    : session.ragDomain === 'clinical'
+      ? 'clinical'
+      : null;
+  if (!domain) return showRagPrompt(ctx);
+  const religionType = savedReligion(ctx);
 
   const subjectId = ctx.state.user?.id ?? ctx.state.telegramChatId ?? String(chatId ?? 'anonymous');
   const priorTurns = Array.isArray(session.ragTurns) ? session.ragTurns.slice(-MAX_PRIOR_TURNS) : [];
@@ -95,7 +186,7 @@ async function handleRagQuery(ctx, query, langCode) {
       subjectId,
       query,
       languageCode: langCode,
-      domain: 'auto',
+      domain,
       religionType,
       priorTurns,
     });
@@ -112,6 +203,9 @@ async function handleRagQuery(ctx, query, langCode) {
     const formatted = formatRagReply(res);
     for (const chunk of splitTelegramMessage(formatted)) {
       await ctx.reply(chunk);
+    }
+    if (res?.status === 'refuse' && ['out_of_scope', 'weak_retrieval'].includes(res.refuseKind)) {
+      await ctx.reply('Would you like to switch context?', ragModeKeyboard());
     }
     return;
   } catch (err) {
