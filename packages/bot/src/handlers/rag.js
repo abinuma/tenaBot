@@ -200,11 +200,15 @@ async function handleRagQuery(ctx, query, langCode) {
       updateChatSession(chatId, { ragTurns: nextTurns });
     }
 
-    const formatted = formatRagReply(res);
+    const contextSwitchRefusal = ['out_of_scope', 'weak_retrieval', 'validation']
+      .includes(res?.refuseKind);
+    const formatted = res?.refuseKind === 'validation'
+      ? 'Try Clinical or Religious. If it persists, ask our professionals using the Question button below.'
+      : formatRagReply(res);
     for (const chunk of splitTelegramMessage(formatted)) {
       await ctx.reply(chunk);
     }
-    if (res?.status === 'refuse' && ['out_of_scope', 'weak_retrieval'].includes(res.refuseKind)) {
+    if (res?.status === 'refuse' && contextSwitchRefusal) {
       await ctx.reply('Would you like to switch context?', ragModeKeyboard());
     }
     return;
