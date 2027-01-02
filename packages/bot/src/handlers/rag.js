@@ -39,6 +39,7 @@ const RAG_TEXTS = Object.freeze({
     noAnswer: 'I could not find an answer right now.',
     serviceDisabled: 'The Q&A service is currently unavailable. Please try again later.',
     serviceError: 'Sorry, I could not process your question. Please try again later.',
+    appCta: 'For more information use our app:',
   },
   am: {
     clinical: 'ክሊኒካዊ',
@@ -51,6 +52,7 @@ const RAG_TEXTS = Object.freeze({
     noAnswer: 'አሁን መልስ ማግኘት አልቻልኩም።',
     serviceDisabled: 'የጥያቄና መልስ አገልግሎቱ አሁን አይገኝም። እባክዎ ቆይተው ይሞክሩ።',
     serviceError: 'ይቅርታ፣ ጥያቄዎን ማስኬድ አልቻልኩም። እባክዎ እንደገና ይሞክሩ።',
+    appCta: 'ለተጨማሪ መረጃ የሞባይል መተግበሪያችንን ይጠቀሙ፦',
   },
   om: {
     clinical: 'Kiliinikaa',
@@ -63,6 +65,7 @@ const RAG_TEXTS = Object.freeze({
     noAnswer: 'Amma deebii argachuu hin dandeenye.',
     serviceDisabled: 'Tajaajilli gaaffii fi deebii yeroo ammaa hin hojjetu. Maaloo yeroo biraa yaali.',
     serviceError: 'Dhiifama, gaaffii kee hojjechuu hin dandeenye. Maaloo irra deebi\'ii yaali.',
+    appCta: 'Odeeffannoo fayyaa dabalataaf, appii TenaLink buufadhuutii fayyadami:',
   },
   ti: {
     clinical: 'ክሊኒካዊ',
@@ -75,6 +78,7 @@ const RAG_TEXTS = Object.freeze({
     noAnswer: 'ሕጂ መልሲ ክረኽበልካ ኣይከኣልኩን።',
     serviceDisabled: 'ኣገልግሎት ሕቶን መልስን ኣብዚ ሰዓት ኣይሰርሕን እዩ። ጸኒሕኩም ፈትኑ።',
     serviceError: 'ይቕሬታ፣ ንሕቶኻ ክሰርሓሉ ኣይከኣልኩን። በጃኻ እንደገና ፈትን።',
+    appCta: 'ንዝያዳ ሓበሬታ ጥዕና፣ ናይ ቴናሊንክ መተግበሪ ኣውርድኩም ተጠቐሙ፦',
   },
   so: {
     clinical: 'Caafimaad',
@@ -87,6 +91,7 @@ const RAG_TEXTS = Object.freeze({
     noAnswer: 'Hadda jawaab ma heli karin.',
     serviceDisabled: 'Adeegga su\'aalaha iyo jawaabaha hadda ma shaqaynayo. Fadlan mar dambe isku day.',
     serviceError: 'Waan ka xumahay, su\'aashaada ma farsamayn karin. Fadlan mar kale isku day.',
+    appCta: 'Macluumaad caafimaad oo dheeraad ah, soo dejiso oo isticmaal app-ka TenaLink:',
   },
 });
 
@@ -310,10 +315,11 @@ async function handleRagQuery(ctx, query, langCode) {
     for (const [index, chunk] of chunks.entries()) {
       const keyboard = contextSwitchRefusal && index === chunks.length - 1
         ? contextSwitchKeyboard(domain, langCode)
-        : appButton && index === chunks.length - 1
-          ? appButton
-          : undefined;
+        : undefined;
       await ctx.reply(chunk, keyboard);
+    }
+    if (appButton) {
+      await ctx.reply(langTexts.appCta, appButton);
     }
     return;
   } catch (err) {
