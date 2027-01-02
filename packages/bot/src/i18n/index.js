@@ -4,6 +4,64 @@ import { EMERGENCY_FALLBACK_TEXTS } from './emergencyFallback.js';
 
 const log = createLogger('i18n');
 
+// RAG-supported language fallbacks for the persistent keyboard and app prompt.
+// Database translations still take precedence when they are available.
+const RAG_UI_FALLBACKS = Object.freeze({
+  en: {
+    'buttons.language': '🌐 Language',
+    'buttons.learn': '📚 Learn',
+    'buttons.question': '❓ Ask a Question',
+    'buttons.getApp': '📱 Get App',
+    'buttons.profile': '👤 My Profile',
+  },
+  am: {
+    'buttons.language': '🌐 ቋንቋ',
+    'buttons.learn': '📚 ተማር',
+    'buttons.question': '❓ ጥያቄ ይጠይቁ',
+    'buttons.getApp': '📱 የሞባይል መተግበሪያ ያግኙ',
+    'buttons.profile': '👤 መገለጫዬ',
+  },
+  om: {
+    'buttons.language': '🌐 Afaan',
+    'buttons.learn': '📚 Baradhu',
+    'buttons.question': '❓ Gaaffii gaafadhu',
+    'buttons.getApp': '📱 Appii argadhu',
+    'buttons.profile': '👤 Profaayila koo',
+    'appDownload.generic.buttonLabel': 'Appii argadhu',
+    'appDownload.generic.prompt': 'Appii TenaLink fayyadamuuf bakka buufattu filadhu:',
+    'appDownload.male.buttonLabel': 'Appii argadhu',
+    'appDownload.male.prompt': 'Appii TenaLink fayyadamuuf bakka buufattu filadhu:',
+    'appDownload.female.buttonLabel': 'Appii argadhu',
+    'appDownload.female.prompt': 'Appii TenaLink fayyadamuuf bakka buufattu filadhu:',
+  },
+  ti: {
+    'buttons.language': '🌐 ቋንቋ',
+    'buttons.learn': '📚 ተማሃር',
+    'buttons.question': '❓ ሕቶ ሕተት',
+    'buttons.getApp': '📱 መተግበሪ ኣግኝ',
+    'buttons.profile': '👤 መገለጺየ',
+    'appDownload.generic.buttonLabel': 'መተግበሪ ኣግኝ',
+    'appDownload.generic.prompt': 'ናይ ቴናሊንክ መተግበሪ ንምውራድ ቦታ ምረጽ፦',
+    'appDownload.male.buttonLabel': 'መተግበሪ ኣግኝ',
+    'appDownload.male.prompt': 'ናይ ቴናሊንክ መተግበሪ ንምውራድ ቦታ ምረጽ፦',
+    'appDownload.female.buttonLabel': 'መተግበሪ ኣግኝ',
+    'appDownload.female.prompt': 'ናይ ቴናሊንክ መተግበሪ ንምውራድ ቦታ ምረጽ፦',
+  },
+  so: {
+    'buttons.language': '🌐 Luuqad',
+    'buttons.learn': '📚 Baro',
+    'buttons.question': '❓ Weydii Su\'aal',
+    'buttons.getApp': '📱 Hel App-ka',
+    'buttons.profile': '👤 Profile-kayga',
+    'appDownload.generic.buttonLabel': 'Hel App-ka',
+    'appDownload.generic.prompt': 'Dooro meesha aad ka soo dejisanayso app-ka TenaLink:',
+    'appDownload.male.buttonLabel': 'Hel App-ka',
+    'appDownload.male.prompt': 'Dooro meesha aad ka soo dejisanayso app-ka TenaLink:',
+    'appDownload.female.buttonLabel': 'Hel App-ka',
+    'appDownload.female.prompt': 'Dooro meesha aad ka soo dejisanayso app-ka TenaLink:',
+  },
+});
+
 /**
  * In-memory translation store populated from the database via the API.
  * Structure: { [langCode]: { [key]: value } }
@@ -31,6 +89,11 @@ function resolveRawString(langCode, key) {
     if (typeof langCatalog[key] === 'string') return langCatalog[key];
     if (typeof langCatalog[`messages.${key}`] === 'string') return langCatalog[`messages.${key}`];
   }
+
+  const normalizedLangCode = (langCode ?? '').trim().toLowerCase();
+  const ragFallback = RAG_UI_FALLBACKS[normalizedLangCode]
+    ?? (normalizedLangCode === 'or' ? RAG_UI_FALLBACKS.om : undefined);
+  if (ragFallback && typeof ragFallback[key] === 'string') return ragFallback[key];
 
   // Check English fallback from loaded translations
   const enCatalog = loadedTranslations[FALLBACK_LANGUAGE];
