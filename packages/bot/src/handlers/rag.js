@@ -5,6 +5,8 @@ import { askRag, isRagConfigured } from '../ragClient.js';
 import { withFriendlyErrors } from '../middleware/errorHandler.js';
 import { getChatSession, resolveChatLanguage, updateChatSession } from '../session/chatSession.js';
 import { createLogger } from '../utils/logger.js';
+import { getAppDownloadText } from '../data/staticTexts.js';
+import { appDownloadCallback } from '../utils/callbackData.js';
 
 const log = createLogger('rag-handler');
 
@@ -20,48 +22,123 @@ const DOMAIN_RELIGION = 'rag_domain_religion';
 const RELIGION_CHOICE_PATTERN = /^rag_religion_(catholic|muslim|protestant)$/;
 
 const RAG_RELIGION_OPTIONS = Object.freeze([
-  ['catholic', 'Catholic'],
-  ['muslim', 'Muslim/Islam'],
-  ['protestant', 'Protestant'],
+  ['catholic', { en: 'Catholic', am: 'ካቶሊክ', om: 'Kaatolikii', ti: 'ካቶሊክ', so: 'Katoolik' }],
+  ['muslim', { en: 'Muslim/Islam', am: 'ሙስሊም/እስልምና', om: 'Musliimaa/Islaamaa', ti: 'ሙስሊም/እስልምና', so: 'Muslim/Islaam' }],
+  ['protestant', { en: 'Protestant', am: 'ፕሮቴስታንት', om: 'Protestantii', ti: 'ፕሮቴስታንት', so: 'Protestant' }],
 ]);
+
+const RAG_TEXTS = Object.freeze({
+  en: {
+    clinical: 'Clinical',
+    religious: 'Religious',
+    prompt: 'You can ask me any health question directly by typing below, or choose a mode:',
+    questionPrompt: 'You can ask me any health question directly by typing below.',
+    religionPrompt: 'Please choose your religious tradition:',
+    switch: target => `Try ${target}. If it persists, ask our professionals using the Question button below.`,
+    noAnswer: 'I could not find an answer right now.',
+    serviceDisabled: 'The Q&A service is currently unavailable. Please try again later.',
+    serviceError: 'Sorry, I could not process your question. Please try again later.',
+  },
+  am: {
+    clinical: 'ክሊኒካዊ',
+    religious: 'ሃይማኖታዊ',
+    prompt: 'ከታች በመጻፍ ማንኛውንም የጤና ጥያቄ መጠየቅ ይችላሉ። ወይም አንድ አይነት ይምረጡ፦',
+    questionPrompt: 'የጤና ጥያቄዎን ከታች በመጻፍ መጠየቅ ይችላሉ።',
+    religionPrompt: 'እባክዎ የሃይማኖት ትውፊትዎን ይምረጡ፦',
+    switch: target => `${target} ይሞክሩ። ካልተሳካ፣ ከታች ያለውን የጥያቄ ቁልፍ በመጠቀም ባለሙያዎቻችንን ይጠይቁ።`,
+    noAnswer: 'አሁን መልስ ማግኘት አልቻልኩም።',
+    serviceDisabled: 'የጥያቄና መልስ አገልግሎቱ አሁን አይገኝም። እባክዎ ቆይተው ይሞክሩ።',
+    serviceError: 'ይቅርታ፣ ጥያቄዎን ማስኬድ አልቻልኩም። እባክዎ እንደገና ይሞክሩ።',
+  },
+  om: {
+    clinical: 'Kiliinikaa',
+    religious: 'Amantii',
+    prompt: 'Gaaffii fayyaa kamiyyuu armaan gadii barreessuun gaafachuu dandeessa. Yookaan haala tokko filadhu:',
+    questionPrompt: 'Gaaffii fayyaa kee armaan gadii barreessi.',
+    religionPrompt: 'Maaloo amantii kee filadhu:',
+    switch: target => `${target} yaali. Yoo itti fufe, qabduu Gaaffii armaan gadii fayyadamuun ogeessota keenya gaafadhu.`,
+    noAnswer: 'Amma deebii argachuu hin dandeenye.',
+    serviceDisabled: 'Tajaajilli gaaffii fi deebii yeroo ammaa hin hojjetu. Maaloo yeroo biraa yaali.',
+    serviceError: 'Dhiifama, gaaffii kee hojjechuu hin dandeenye. Maaloo irra deebi\'ii yaali.',
+  },
+  ti: {
+    clinical: 'ክሊኒካዊ',
+    religious: 'ሃይማኖታዊ',
+    prompt: 'ኣብ ታሕቲ ብምጽሓፍ ዝኾነ ሕቶ ጥዕና ክትሓትት ትኽእል ኢኻ። ወይ ሞድ ምረጽ፦',
+    questionPrompt: 'ሕቶ ጥዕናኻ ኣብ ታሕቲ ጽሓፍ።',
+    religionPrompt: 'እባኻ ሃይማኖትካ ምረጽ፦',
+    switch: target => `${target} ፈትኑ። እንተ ቀጺሉ፣ ኣብ ታሕቲ ዘሎ ናይ ሕቶ መልክዒ ተጠቒምኩም ንሰብ ሞያና ሕተቱ።`,
+    noAnswer: 'ሕጂ መልሲ ክረኽበልካ ኣይከኣልኩን።',
+    serviceDisabled: 'ኣገልግሎት ሕቶን መልስን ኣብዚ ሰዓት ኣይሰርሕን እዩ። ጸኒሕኩም ፈትኑ።',
+    serviceError: 'ይቕሬታ፣ ንሕቶኻ ክሰርሓሉ ኣይከኣልኩን። በጃኻ እንደገና ፈትን።',
+  },
+  so: {
+    clinical: 'Caafimaad',
+    religious: 'Diineed',
+    prompt: 'Waxaad qori kartaa su\'aal kasta oo caafimaad ah hoos, ama dooro qaab:',
+    questionPrompt: 'Hoos ku qor su\'aashaada caafimaad.',
+    religionPrompt: 'Fadlan dooro diintaada:',
+    switch: target => `Isku day ${target}. Haddii ay sii socoto, isticmaal badhanka Su\'aal ee hoose si aad u weydiiso khubaradayada.`,
+    noAnswer: 'Hadda jawaab ma heli karin.',
+    serviceDisabled: 'Adeegga su\'aalaha iyo jawaabaha hadda ma shaqaynayo. Fadlan mar dambe isku day.',
+    serviceError: 'Waan ka xumahay, su\'aashaada ma farsamayn karin. Fadlan mar kale isku day.',
+  },
+});
+
+function ragTexts(langCode) {
+  const code = (langCode ?? '').trim().toLowerCase();
+  return RAG_TEXTS[code] ?? (code === 'or' ? RAG_TEXTS.om : RAG_TEXTS.en);
+}
 
 function savedReligion(ctx) {
   const religion = ctx.state.user?.profile?.religion?.trim();
   return religion && religion.toLowerCase() !== 'not provided' ? religion : undefined;
 }
 
-function ragModeKeyboard() {
+function ragModeKeyboard(langCode) {
+  const texts = ragTexts(langCode);
   return Markup.inlineKeyboard([
     [
-      Markup.button.callback('Clinical', DOMAIN_CLINICAL),
-      Markup.button.callback('Religious', DOMAIN_RELIGION),
+      Markup.button.callback(texts.clinical, DOMAIN_CLINICAL),
+      Markup.button.callback(texts.religious, DOMAIN_RELIGION),
     ],
   ]);
 }
 
-function religionKeyboard() {
+function contextSwitchKeyboard(domain, langCode) {
+  const texts = ragTexts(langCode);
+  const target = domain === 'religion' ? 'clinical' : 'religion';
+  const label = target === 'clinical' ? texts.clinical : texts.religious;
+  const callback = target === 'clinical' ? DOMAIN_CLINICAL : DOMAIN_RELIGION;
+  return Markup.inlineKeyboard([Markup.button.callback(label, callback)]);
+}
+
+function religionKeyboard(langCode) {
+  const code = (langCode ?? '').trim().toLowerCase();
   // These are intentionally RAG-only choices. The tree/profile religion UI is
   // unchanged; this selection is persisted to the same profile field.
   return Markup.inlineKeyboard([
-    RAG_RELIGION_OPTIONS.map(([code, label]) =>
-      Markup.button.callback(label, `rag_religion_${code}`)
+    RAG_RELIGION_OPTIONS.map(([religionCode, labels]) =>
+      Markup.button.callback(labels[code] ?? labels[code === 'or' ? 'om' : 'en'], `rag_religion_${religionCode}`)
     ),
   ]);
 }
 
 export function showRagPrompt(ctx) {
+  const langCode = resolveChatLanguage(ctx);
   return ctx.reply(
-    'You can ask me any health question directly by typing below, or choose a mode:',
-    ragModeKeyboard()
+    ragTexts(langCode).prompt,
+    ragModeKeyboard(langCode)
   );
 }
 
 export function showClinicalPrompt(ctx) {
-  return ctx.reply('You can ask me any health question directly by typing below.');
+  return ctx.reply(ragTexts(resolveChatLanguage(ctx)).questionPrompt);
 }
 
 function showReligionPrompt(ctx) {
-  return ctx.reply('Please choose your religious tradition:', religionKeyboard());
+  const langCode = resolveChatLanguage(ctx);
+  return ctx.reply(ragTexts(langCode).religionPrompt, religionKeyboard(langCode));
 }
 
 function selectRagDomain(ctx, domain) {
@@ -88,8 +165,8 @@ export function splitTelegramMessage(text, maxLength = TELEGRAM_MAX_LENGTH) {
   return parts;
 }
 
-export function formatRagReply(res) {
-  return res?.answer?.trim() || 'I could not find an answer right now.';
+export function formatRagReply(res, langCode = 'en') {
+  return res?.answer?.trim() || ragTexts(langCode).noAnswer;
 }
 
 export function registerRagHandlers(bot) {
@@ -202,22 +279,41 @@ async function handleRagQuery(ctx, query, langCode) {
 
     const contextSwitchRefusal = ['out_of_scope', 'weak_retrieval', 'validation']
       .includes(res?.refuseKind);
-    const formatted = res?.refuseKind === 'validation'
-      ? 'Try Clinical or Religious. If it persists, ask our professionals using the Question button below.'
-      : formatRagReply(res);
-    for (const chunk of splitTelegramMessage(formatted)) {
-      await ctx.reply(chunk);
-    }
-    if (res?.status === 'refuse' && contextSwitchRefusal) {
-      await ctx.reply('Would you like to switch context?', ragModeKeyboard());
+    const langTexts = ragTexts(langCode);
+    const switchTarget = domain === 'religion' ? langTexts.clinical : langTexts.religious;
+    const formatted = contextSwitchRefusal
+      ? langTexts.switch(switchTarget)
+      : formatRagReply(res, langCode);
+    const chunks = splitTelegramMessage(formatted);
+    const successfulAnswer = res?.status === 'ok' && Boolean(res?.answer?.trim());
+    const profileGender = ctx.state.user?.profile?.gender;
+    const appAudience = profileGender === 'male' || profileGender === 'female'
+      ? profileGender
+      : 'generic';
+    const appButton = successfulAnswer
+      ? Markup.inlineKeyboard([[
+        Markup.button.callback(
+          getAppDownloadText(langCode, appAudience).buttonLabel,
+          appDownloadCallback(langCode, appAudience),
+        ),
+      ]])
+      : undefined;
+    for (const [index, chunk] of chunks.entries()) {
+      const keyboard = contextSwitchRefusal && index === chunks.length - 1
+        ? contextSwitchKeyboard(domain, langCode)
+        : appButton && index === chunks.length - 1
+          ? appButton
+          : undefined;
+      await ctx.reply(chunk, keyboard);
     }
     return;
   } catch (err) {
     log.warn({ err, status: err?.status }, 'Failed to get RAG response');
+    const texts = ragTexts(langCode);
     if (err?.status === 503) {
-      return ctx.reply('Q&A service is currently disabled. Please browse the menu topics.');
+      return ctx.reply(texts.serviceDisabled);
     }
-    return ctx.reply('Sorry, I could not process your question right now. Please try again later.');
+    return ctx.reply(texts.serviceError);
   }
 }
 
