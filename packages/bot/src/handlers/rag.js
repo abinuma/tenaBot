@@ -33,6 +33,7 @@ const RAG_TEXTS = Object.freeze({
     religious: 'Religious',
     prompt: 'Select a context:',
     questionPrompt: 'You can ask me any health question directly by typing below.',
+    religiousQuestionPrompt: 'You can ask me a religious health question directly by typing below.',
     religionPrompt: 'Please choose your religious tradition:',
     languageSet: name => `Language set to ${name}.`,
     switch: target => `Try ${target}. If it persists, ask our professionals using the Question button below.`,
@@ -44,8 +45,9 @@ const RAG_TEXTS = Object.freeze({
   am: {
     clinical: 'ክሊኒካዊ',
     religious: 'ሃይማኖታዊ',
-    prompt: 'እባክዎ አንድ አይነት ይምረጡ፦',
+    prompt: 'እባክዎ አውድ ይምረጡ፦',
     questionPrompt: 'የጤና ጥያቄዎን ከታች በመጻፍ መጠየቅ ይችላሉ።',
+    religiousQuestionPrompt: 'ከሃይማኖት እና ጤና ጋር የተያያዘ ጥያቄዎን ከታች በመጻፍ መጠየቅ ይችላሉ።',
     religionPrompt: 'እባክዎ የሃይማኖት ትውፊትዎን ይምረጡ፦',
     languageSet: name => `ቋንቋ ወደ ${name} ተቀናብሯል።`,
     switch: target => `${target} ይሞክሩ። ካልተሳካ፣ ከታች ያለውን የጥያቄ ቁልፍ በመጠቀም ባለሙያዎቻችንን ይጠይቁ።`,
@@ -59,6 +61,7 @@ const RAG_TEXTS = Object.freeze({
     religious: 'Amantii',
     prompt: 'Maaloo haala tokko filadhu:',
     questionPrompt: 'Gaaffii fayyaa kee armaan gadii barreessi.',
+    religiousQuestionPrompt: 'Gaaffii fayyaa amantii wajjin walqabatu armaan gadii barreessi.',
     religionPrompt: 'Maaloo amantii kee filadhu:',
     languageSet: name => `Afaan gara ${name}tti qindaa'e.`,
     switch: target => `${target} yaali. Yoo itti fufe, qabduu Gaaffii armaan gadii fayyadamuun ogeessota keenya gaafadhu.`,
@@ -72,6 +75,7 @@ const RAG_TEXTS = Object.freeze({
     religious: 'ሃይማኖታዊ',
     prompt: 'በጃኻ ሓደ ኣገባብ ምረጽ፦',
     questionPrompt: 'ሕቶ ጥዕናኻ ኣብ ታሕቲ ጽሓፍ።',
+    religiousQuestionPrompt: 'ምስ ሃይማኖትን ጥዕናን ዝተኣሳሰረ ሕቶኻ ኣብ ታሕቲ ጽሓፍ።',
     religionPrompt: 'እባኻ ሃይማኖትካ ምረጽ፦',
     languageSet: name => `ቋንቋ ናብ ${name} ተዳልዩ።`,
     switch: target => `${target} ፈትኑ። እንተ ቀጺሉ፣ ኣብ ታሕቲ ዘሎ ናይ ሕቶ መልክዒ ተጠቒምኩም ንሰብ ሞያና ሕተቱ።`,
@@ -85,6 +89,7 @@ const RAG_TEXTS = Object.freeze({
     religious: 'Diineed',
     prompt: 'Fadlan dooro qaabka:',
     questionPrompt: 'Hoos ku qor su\'aashaada caafimaad.',
+    religiousQuestionPrompt: 'Hoos ku qor su\'aal caafimaad oo la xiriirta diinta.',
     religionPrompt: 'Fadlan dooro diintaada:',
     languageSet: name => `Luqadda waxaa loo dejiyay ${name}.`,
     switch: target => `Isku day ${target}. Haddii ay sii socoto, isticmaal badhanka Su\'aal ee hoose si aad u weydiiso khubaradayada.`,
@@ -148,6 +153,10 @@ export function showRagPrompt(ctx) {
 
 export function showClinicalPrompt(ctx) {
   return ctx.reply(ragTexts(resolveChatLanguage(ctx)).questionPrompt);
+}
+
+function showReligiousQuestionPrompt(ctx) {
+  return ctx.reply(ragTexts(resolveChatLanguage(ctx)).religiousQuestionPrompt);
 }
 
 function showReligionPrompt(ctx) {
@@ -215,7 +224,7 @@ export function registerRagHandlers(bot) {
       await ctx.answerCbQuery();
       if (savedReligion(ctx)) {
         updateChatSession(ctx.chat?.id, { ragDomain: 'religion', ragTurns: [] });
-        return showClinicalPrompt(ctx);
+        return showReligiousQuestionPrompt(ctx);
       }
       return showReligionPrompt(ctx);
     })
@@ -232,7 +241,7 @@ export function registerRagHandlers(bot) {
       ctx.state.user = user;
       updateCachedUser(user);
       updateChatSession(ctx.chat?.id, { ragDomain: 'religion', ragTurns: [] });
-      return showClinicalPrompt(ctx);
+      return showReligiousQuestionPrompt(ctx);
     })
   );
 
