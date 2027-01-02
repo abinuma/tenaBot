@@ -8,6 +8,7 @@ const log = createLogger('i18n');
 // Database translations still take precedence when they are available.
 const RAG_UI_FALLBACKS = Object.freeze({
   en: {
+    'language.setToast': 'Language set to {name}',
     'buttons.language': '🌐 Language',
     'buttons.learn': '📚 Learn',
     'buttons.question': '❓ Ask a Question',
@@ -15,6 +16,7 @@ const RAG_UI_FALLBACKS = Object.freeze({
     'buttons.profile': '👤 My Profile',
   },
   am: {
+    'language.setToast': 'ቋንቋ ወደ {name} ተቀናብሯል',
     'buttons.language': '🌐 ቋንቋ',
     'buttons.learn': '📚 ተማር',
     'buttons.question': '❓ ጥያቄ ይጠይቁ',
@@ -22,6 +24,7 @@ const RAG_UI_FALLBACKS = Object.freeze({
     'buttons.profile': '👤 መገለጫዬ',
   },
   om: {
+    'language.setToast': 'Afaan gara {name}tti qindaa\'e',
     'buttons.language': '🌐 Afaan',
     'buttons.learn': '📚 Baradhu',
     'buttons.question': '❓ Gaaffii gaafadhu',
@@ -35,6 +38,7 @@ const RAG_UI_FALLBACKS = Object.freeze({
     'appDownload.female.prompt': 'Appii TenaLink fayyadamuuf bakka buufattu filadhu:',
   },
   ti: {
+    'language.setToast': 'ቋንቋ ናብ {name} ተዳልዩ',
     'buttons.language': '🌐 ቋንቋ',
     'buttons.learn': '📚 ተማሃር',
     'buttons.question': '❓ ሕቶ ሕተት',
@@ -48,6 +52,7 @@ const RAG_UI_FALLBACKS = Object.freeze({
     'appDownload.female.prompt': 'ናይ ቴናሊንክ መተግበሪ ንምውራድ ቦታ ምረጽ፦',
   },
   so: {
+    'language.setToast': 'Luqadda waxaa loo dejiyay {name}',
     'buttons.language': '🌐 Luuqad',
     'buttons.learn': '📚 Baro',
     'buttons.question': '❓ Weydii Su\'aal',
@@ -268,6 +273,9 @@ export function buttonPattern(key) {
 // ── Backward-compatible helper functions ─────────────────────────────────
 
 export function getLanguageOptionLabel(langCode, languageCode, fallbackName) {
+  // The language menu receives fallbackName from the admin-managed Language.name
+  // field. Prefer that value so admin edits are reflected immediately.
+  if (fallbackName) return fallbackName;
   const label = t(langCode, `languageNames.${languageCode}`);
   if (label && label !== `languageNames.${languageCode}`) return label;
   return fallbackName ?? languageCode;
