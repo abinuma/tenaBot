@@ -7,6 +7,8 @@ function normalizeRagLanguageCode(langCode) {
   const code = (langCode ?? 'en').trim().toLowerCase();
   // Bot uses 'om' for Afaan Oromo; RAG language-names maps 'or' -> 'Afaan Oromo'.
   if (code === 'om') return 'or';
+  // The API language table may use ISO-639-2 or a display-name code for Somali.
+  if (code === 'som' || code === 'somali') return 'so';
   return code;
 }
 

@@ -97,7 +97,8 @@ function resolveRawString(langCode, key) {
 
   const normalizedLangCode = (langCode ?? '').trim().toLowerCase();
   const ragFallback = RAG_UI_FALLBACKS[normalizedLangCode]
-    ?? (normalizedLangCode === 'or' ? RAG_UI_FALLBACKS.om : undefined);
+    ?? (normalizedLangCode === 'or' ? RAG_UI_FALLBACKS.om : undefined)
+    ?? (['som', 'somali'].includes(normalizedLangCode) ? RAG_UI_FALLBACKS.so : undefined);
   if (ragFallback && typeof ragFallback[key] === 'string') return ragFallback[key];
 
   // Check English fallback from loaded translations

@@ -12,7 +12,7 @@ const log = createLogger('rag-handler');
 
 // Only the 5 RAG-supported languages route free-text queries to RAG.
 // Other languages remain on the tree-browsing flow.
-export const RAG_SUPPORTED_LANGUAGES = new Set(['en', 'am', 'om', 'or', 'ti', 'so']);
+export const RAG_SUPPORTED_LANGUAGES = new Set(['en', 'am', 'om', 'or', 'ti', 'so', 'som', 'somali']);
 const MAX_PRIOR_TURNS = 6;
 const TELEGRAM_MAX_LENGTH = 4096;
 
@@ -102,7 +102,7 @@ const RAG_TEXTS = Object.freeze({
 
 function ragTexts(langCode) {
   const code = (langCode ?? '').trim().toLowerCase();
-  return RAG_TEXTS[code] ?? (code === 'or' ? RAG_TEXTS.om : RAG_TEXTS.en);
+  return RAG_TEXTS[code] ?? (code === 'or' ? RAG_TEXTS.om : ['som', 'somali'].includes(code) ? RAG_TEXTS.so : RAG_TEXTS.en);
 }
 
 export function getRagLanguageSetText(langCode, languageName) {
