@@ -31,9 +31,10 @@ const RAG_TEXTS = Object.freeze({
   en: {
     clinical: 'Clinical',
     religious: 'Religious',
-    prompt: 'You can ask me any health question directly by typing below, or choose a mode:',
+    prompt: 'Select a context:',
     questionPrompt: 'You can ask me any health question directly by typing below.',
     religionPrompt: 'Please choose your religious tradition:',
+    languageSet: name => `Language set to ${name}.`,
     switch: target => `Try ${target}. If it persists, ask our professionals using the Question button below.`,
     noAnswer: 'I could not find an answer right now.',
     serviceDisabled: 'The Q&A service is currently unavailable. Please try again later.',
@@ -42,9 +43,10 @@ const RAG_TEXTS = Object.freeze({
   am: {
     clinical: 'ክሊኒካዊ',
     religious: 'ሃይማኖታዊ',
-    prompt: 'ከታች በመጻፍ ማንኛውንም የጤና ጥያቄ መጠየቅ ይችላሉ። ወይም አንድ አይነት ይምረጡ፦',
+    prompt: 'እባክዎ አንድ አይነት ይምረጡ፦',
     questionPrompt: 'የጤና ጥያቄዎን ከታች በመጻፍ መጠየቅ ይችላሉ።',
     religionPrompt: 'እባክዎ የሃይማኖት ትውፊትዎን ይምረጡ፦',
+    languageSet: name => `ቋንቋ ወደ ${name} ተቀናብሯል።`,
     switch: target => `${target} ይሞክሩ። ካልተሳካ፣ ከታች ያለውን የጥያቄ ቁልፍ በመጠቀም ባለሙያዎቻችንን ይጠይቁ።`,
     noAnswer: 'አሁን መልስ ማግኘት አልቻልኩም።',
     serviceDisabled: 'የጥያቄና መልስ አገልግሎቱ አሁን አይገኝም። እባክዎ ቆይተው ይሞክሩ።',
@@ -53,9 +55,10 @@ const RAG_TEXTS = Object.freeze({
   om: {
     clinical: 'Kiliinikaa',
     religious: 'Amantii',
-    prompt: 'Gaaffii fayyaa kamiyyuu armaan gadii barreessuun gaafachuu dandeessa. Yookaan haala tokko filadhu:',
+    prompt: 'Maaloo haala tokko filadhu:',
     questionPrompt: 'Gaaffii fayyaa kee armaan gadii barreessi.',
     religionPrompt: 'Maaloo amantii kee filadhu:',
+    languageSet: name => `Afaan gara ${name}tti qindaa'e.`,
     switch: target => `${target} yaali. Yoo itti fufe, qabduu Gaaffii armaan gadii fayyadamuun ogeessota keenya gaafadhu.`,
     noAnswer: 'Amma deebii argachuu hin dandeenye.',
     serviceDisabled: 'Tajaajilli gaaffii fi deebii yeroo ammaa hin hojjetu. Maaloo yeroo biraa yaali.',
@@ -64,9 +67,10 @@ const RAG_TEXTS = Object.freeze({
   ti: {
     clinical: 'ክሊኒካዊ',
     religious: 'ሃይማኖታዊ',
-    prompt: 'ኣብ ታሕቲ ብምጽሓፍ ዝኾነ ሕቶ ጥዕና ክትሓትት ትኽእል ኢኻ። ወይ ሞድ ምረጽ፦',
+    prompt: 'በጃኻ ሓደ ኣገባብ ምረጽ፦',
     questionPrompt: 'ሕቶ ጥዕናኻ ኣብ ታሕቲ ጽሓፍ።',
     religionPrompt: 'እባኻ ሃይማኖትካ ምረጽ፦',
+    languageSet: name => `ቋንቋ ናብ ${name} ተዳልዩ።`,
     switch: target => `${target} ፈትኑ። እንተ ቀጺሉ፣ ኣብ ታሕቲ ዘሎ ናይ ሕቶ መልክዒ ተጠቒምኩም ንሰብ ሞያና ሕተቱ።`,
     noAnswer: 'ሕጂ መልሲ ክረኽበልካ ኣይከኣልኩን።',
     serviceDisabled: 'ኣገልግሎት ሕቶን መልስን ኣብዚ ሰዓት ኣይሰርሕን እዩ። ጸኒሕኩም ፈትኑ።',
@@ -75,9 +79,10 @@ const RAG_TEXTS = Object.freeze({
   so: {
     clinical: 'Caafimaad',
     religious: 'Diineed',
-    prompt: 'Waxaad qori kartaa su\'aal kasta oo caafimaad ah hoos, ama dooro qaab:',
+    prompt: 'Fadlan dooro qaabka:',
     questionPrompt: 'Hoos ku qor su\'aashaada caafimaad.',
     religionPrompt: 'Fadlan dooro diintaada:',
+    languageSet: name => `Luqadda waxaa loo dejiyay ${name}.`,
     switch: target => `Isku day ${target}. Haddii ay sii socoto, isticmaal badhanka Su\'aal ee hoose si aad u weydiiso khubaradayada.`,
     noAnswer: 'Hadda jawaab ma heli karin.',
     serviceDisabled: 'Adeegga su\'aalaha iyo jawaabaha hadda ma shaqaynayo. Fadlan mar dambe isku day.',
@@ -88,6 +93,10 @@ const RAG_TEXTS = Object.freeze({
 function ragTexts(langCode) {
   const code = (langCode ?? '').trim().toLowerCase();
   return RAG_TEXTS[code] ?? (code === 'or' ? RAG_TEXTS.om : RAG_TEXTS.en);
+}
+
+export function getRagLanguageSetText(langCode, languageName) {
+  return ragTexts(langCode).languageSet(languageName);
 }
 
 function savedReligion(ctx) {

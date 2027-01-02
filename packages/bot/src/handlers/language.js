@@ -10,7 +10,7 @@ import { getLanguages } from '../utils/languages.js';
 import { refreshCategoryLocation } from '../utils/categoryNavigation.js';
 import { getLanguageOptionLabel } from '../data/staticTexts.js';
 import { isRagConfigured } from '../ragClient.js';
-import { isRagLanguage, showRagPrompt } from './rag.js';
+import { getRagLanguageSetText, isRagLanguage, showRagPrompt } from './rag.js';
 
 function profileIncomplete(user) {
   const profile = user?.profile;
@@ -97,7 +97,7 @@ export function registerLanguageHandlers(bot, { onboardingLanguageSelected } = {
       await ctx.answerCbQuery(t(langCode, 'language.setToast', { name: selectedLanguageName }));
       if (ragActive) {
         await ctx.reply(
-          t(langCode, 'language.changed', { name: selectedLanguageName }),
+          getRagLanguageSetText(langCode, selectedLanguageName),
           buildPersistentKeyboard(langCode)
         );
         return showRagPrompt(ctx);
